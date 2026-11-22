@@ -5891,6 +5891,8 @@ body.landing-only .content {
   margin: 0;
   font-size: 14px;
   line-height: 1.6;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .landing-page.is-hidden {

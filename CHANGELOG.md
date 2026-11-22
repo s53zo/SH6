@@ -2,6 +2,11 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.3.59 (2026-11-22)
+
+- Add the SH6 author’s fair-play statement and a link to the CQ WW statement in the Start page’s Privacy and Fair play box.
+- Bump application and cache references to v6.3.59.
+
 ## v6.3.58 (2026-11-10)
 
 - Show hourly QSO totals on operating-style timeline buttons, such as “150 QSO”, using the existing Qs by hour data. Keep hourly log navigation and widen the buttons and aligned ruler spacing.

@@ -145,22 +145,39 @@ function buildSlotMetrics(entry, scoreMode) {
 
 function buildUtcHourTimeline(entries, slotById, timeRange, maxBuckets) {
   const maps = new Map();
-  const keys = new Set();
+  const spans = [];
   entries.forEach((entry) => {
     const qsoMap = seriesMap(entry.derived.hourSeries, 'hour', 'qsos');
     const pointMap = seriesMap(entry.derived.hourPointSeries, 'hour', 'points');
-    qsoMap.forEach((_, key) => keys.add(key));
-    pointMap.forEach((_, key) => keys.add(key));
+    let start = Infinity;
+    let end = -Infinity;
+    for (const map of [qsoMap, pointMap]) {
+      for (const hour of map.keys()) {
+        start = Math.min(start, hour);
+        end = Math.max(end, hour);
+      }
+    }
+    if (Number.isFinite(start)) spans.push({ start, end });
     maps.set(entry.id, { qsoMap, pointMap });
   });
-  const ordered = Array.from(keys).filter(Number.isFinite).sort((a, b) => a - b);
-  if (!ordered.length) return { rows: [], totalEligible: 0, truncated: false };
-  const requestedStart = timeRange ? Math.floor(timeRange.startTs / 3600000) : ordered[0];
-  const requestedEnd = timeRange ? Math.floor(timeRange.endTs / 3600000) : ordered[ordered.length - 1];
-  const startHour = Math.min(requestedStart, requestedEnd);
-  const endHour = Math.max(requestedStart, requestedEnd);
-  const totalEligible = Math.max(0, endHour - startHour + 1);
-  const displayEndHour = Math.min(endHour, startHour + maxBuckets - 1);
+  if (!spans.length) return { rows: [], totalEligible: 0, truncated: false };
+  const periods = [];
+  for (const span of spans.sort((a, b) => a.start - b.start)) {
+    const last = periods.at(-1);
+    if (last && span.start <= last.end + 1) last.end = Math.max(last.end, span.end);
+    else periods.push(span);
+  }
+  const firstRequested = timeRange ? Math.floor(timeRange.startTs / 3600000) : -Infinity;
+  const lastRequested = timeRange ? Math.floor(timeRange.endTs / 3600000) : Infinity;
+  const hours = [];
+  let totalEligible = 0;
+  for (const period of periods) {
+    const start = Math.max(period.start, firstRequested);
+    const end = Math.min(period.end, lastRequested);
+    totalEligible += Math.max(0, end - start + 1);
+    for (let hour = start; hour <= end && hours.length < maxBuckets; hour++) hours.push(hour);
+  }
+  const startHour = hours[0];
   const running = new Map(entries.map((entry) => {
     const slotMaps = maps.get(entry.id);
     let qsos = 0;
@@ -170,7 +187,7 @@ function buildUtcHourTimeline(entries, slotById, timeRange, maxBuckets) {
     return [entry.id, { qsos, points }];
   }));
   const rows = [];
-  for (let hour = startHour; hour <= displayEndHour; hour += 1) {
+  for (const hour of hours) {
     const bySlot = {};
     entries.forEach((entry) => {
       const slotMaps = maps.get(entry.id);
@@ -211,7 +228,7 @@ function buildCompatibility(entries, timeline) {
   const ranges = entries.map((entry) => normalizeTimeRange(entry.derived.timeRange)).filter(Boolean);
   const overlapStart = ranges.length ? Math.max(...ranges.map((range) => range.minTs)) : null;
   const overlapEnd = ranges.length ? Math.min(...ranges.map((range) => range.maxTs)) : null;
-  const hasOverlap = Number.isFinite(overlapStart) && Number.isFinite(overlapEnd) && overlapStart <= overlapEnd;
+  const hasOverlap = ranges.length === entries.length && Number.isFinite(overlapStart) && Number.isFinite(overlapEnd) && overlapStart <= overlapEnd;
   const sameContest = contests.size <= 1;
   const warnings = [];
   if (!sameContest) warnings.push('Loaded logs identify different contests; time-based conclusions are suppressed.');
@@ -490,7 +507,8 @@ function summaryValueSet(rows, key) {
 function seriesMap(rows, keyField, valueField) {
   const map = new Map();
   (Array.isArray(rows) ? rows : []).forEach((row) => {
-    const key = Number(row?.[keyField]);
+    if (row?.[keyField] == null) return;
+    const key = Number(row[keyField]);
     const value = Number(row?.[valueField]);
     if (!Number.isFinite(key) || !Number.isFinite(value)) return;
     map.set(key, (map.get(key) || 0) + value);
@@ -533,12 +551,14 @@ function sumSeries(rows, field) {
 }
 
 function normalizeTimeRange(range) {
+  if (range?.minTs == null || range.maxTs == null) return null;
   const minTs = Number(range?.minTs);
   const maxTs = Number(range?.maxTs);
   return Number.isFinite(minTs) && Number.isFinite(maxTs) && minTs <= maxTs ? { minTs, maxTs } : null;
 }
 
 function normalizeFilterTimeRange(range) {
+  if (range?.startTs == null || range.endTs == null) return null;
   const startTs = Number(range?.startTs);
   const endTs = Number(range?.endTs);
   return Number.isFinite(startTs) && Number.isFinite(endTs) && startTs <= endTs ? { startTs, endTs } : null;

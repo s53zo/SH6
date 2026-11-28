@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { overviewChart, renderMultiplierOverview } from '../modules/multipliers/overview-view.js';
+import { contestDayOrigins } from '../modules/compare/contest-days.js';
+import { overviewChart, renderMultiplierOverview, renderWorkedMultiplierComparison } from '../modules/multipliers/overview-view.js';
 import { buildMultiplierOverviewSource, selectMultiplierOverview } from '../modules/multipliers/overview-model.js';
 import { normalizeMultiplierSettings } from '../modules/multipliers/settings.js';
 
@@ -15,8 +16,8 @@ assert.ok(zoom.includes('above displayed Y maximum'));
 assert.ok(!zoom.includes('NaN'));
 assert.deepEqual(normalizeMultiplierSettings({ xZoom: 2, xPosition: 0, yScale: 0.5 }), { yScale: 0.5 });
 assert.deepEqual(normalizeMultiplierSettings({ xZoom: 0, xPosition: 101, yScale: -1 }), {});
-function slot(id, minutes) {
-  const qsos = minutes.map((minute) => ({ ts: start + minute * 60000, band: '20M', mode: 'CW' }));
+function slot(id, minutes, base = start) {
+  const qsos = minutes.map((minute) => ({ ts: base + minute * 60000, band: '20M', mode: 'CW' }));
   const scoring = { ruleId: 'fixture', multiplierModelSupported: true, computedPointsByIndex: qsos.map(() => 2), multiplierPerspective: { compatibilityKey: 'fixture' },
     multiplierCredits: qsos.map((qso, qsoIndex) => ({ qsoIndex, group: 'country', countingScope: 'per_band', scopeKey: '20M', entityKey: String(qsoIndex), rawCredit: 1, weightedCredit: 1, weight: 1 })) };
   return { id, label: id, selection: selectMultiplierOverview(buildMultiplierOverviewSource(qsos, scoring)) };
@@ -34,4 +35,35 @@ for (const view of ['hourly', 'rate', 'cumulative']) {
     for (const match of html.matchAll(/class="multiplier-bar" data-start="(\d+)" data-end="(\d+)"/g)) assert.equal(Number(match[2]) - Number(match[1]), 1800000, 'shared bounds preserve full rolling-window bars');
   }
 }
-console.log('Multiplier bar geometry, shared UTC axes and persistence: PASS');
+
+const historical = [slot('A', [0, 60, 1440], Date.UTC(2023, 10, 25)), slot('B', [0, 60, 1440], Date.UTC(2026, 10, 28))];
+for (const view of ['hourly', 'rate', 'cumulative']) {
+  const panels = renderMultiplierOverview(historical, { view }).split('<section').slice(1);
+  const geometry = panel => [...panel.matchAll(/class="multiplier-bar" data-start="\d+" data-end="\d+" x="([^"]+)" y="[^"]+" width="([^"]+)"/g)].map(m => m.slice(1));
+  assert.deepEqual(geometry(panels[0]), geometry(panels[1]), view);
+  for (const [i, panel] of panels.entries()) {
+    assert.ok(panel.includes('Day 1') && panel.includes('Day 2'), view);
+    assert.ok(geometry(panel).some(([, width]) => Number(width) > 1), view);
+    assert.ok(panel.includes(`data-start="${historical[i].selection.start}`) || view === 'rate', view);
+  }
+}
+console.log('Multiplier bar geometry, UTC and contest-day axes: PASS');
+
+const matrixA = slot('A', [0, 5]);
+const matrixB = slot('B', [0]);
+const matrixC = slot('C', [0]);
+matrixC.selection.source.scoring.ruleId = 'other';
+const matrix = renderWorkedMultiplierComparison([matrixA, matrixB, matrixC]);
+assert.match(matrix, /0<\/td><td>country<\/td><td>20M<\/td><td>✓ Worked<\/td><td>✓ Worked<\/td><td>N\/A/);
+assert.match(matrix, /1<\/td><td>country<\/td><td>20M<\/td><td>✓ Worked<\/td><td>No credit<\/td><td>N\/A/);
+assert.equal(renderWorkedMultiplierComparison([matrixA]), '');
+const many = slot('A', Array.from({ length: 210 }, (_, i) => i));
+const rowCount = html => (html.match(/<tbody>[\s\S]*?<\/tbody>/)?.[0].match(/<tr>/g) || []).length;
+assert.equal(rowCount(renderWorkedMultiplierComparison([many, matrixB])), 200);
+assert.equal(rowCount(renderWorkedMultiplierComparison([many, matrixB], { tablePages: { comparison: 1 } })), 10);
+assert.equal(rowCount(renderWorkedMultiplierComparison([many, matrixB], { exportAll: true })), 210);
+
+const dayOne = Date.UTC(2023, 10, 25);
+const days = [dayOne, dayOne + 86400000, Date.UTC(2026, 10, 28)];
+const origins = contestDayOrigins(days.map((start, id) => ({ id, start, end: start + 3600000, contestId: 'CQ-WW-CW' })));
+assert.deepEqual([...origins.values()], [dayOne, dayOne, days[2]], 'Saturday-only and Sunday-only entrants share an edition');

@@ -1,3 +1,5 @@
+import { contestDayOrigins } from '../compare/contest-days.js';
+
 export function createRbnCompareViewRuntime(deps = {}) {
   const {
     getState,
@@ -214,9 +216,14 @@ export function createRbnCompareViewRuntime(deps = {}) {
     const loaded = slots.filter((entry) => entry.slot?.qsoData && entry.slot?.derived);
     const base = loaded.find((entry) => entry.id === 'A') || loaded[0] || null;
     const bandKey = normalizeBandTokenSafe(state.globalBandFilter || '');
+    const origins = contestDayOrigins(loaded.map(({ id, slot }) => {
+      const range = slot.fullDerived?.timeRange || slot.derived.timeRange || {};
+      return { id, start: range.minTs, end: range.maxTs, contestId: slot.derived.contestMeta?.contestId };
+    }));
     const slotLegendHtml = loaded.map((entry) => {
       const call = normalizeCallSafe(entry.slot?.derived?.contestMeta?.stationCallsign || '');
-      const label = call || entry.label || `Log ${entry.id}`;
+      const station = call || entry.label || `Log ${entry.id}`;
+      const label = origins.has(entry.id) ? `${station} · ${new Date(origins.get(entry.id)).toISOString().slice(0, 10)}` : station;
       const markerSvg = slotLegendMarkerSvg(entry.id);
       const lineSvg = slotLegendLineSvg(entry.id);
       return `<span class="rbn-slot-chip" title="${escapeAttrSafe(slotLineStyleLabel(entry.id))}"><span class="rbn-slot-chip-call">${escapeHtmlSafe(label)}</span>${markerSvg}${lineSvg}</span>`;

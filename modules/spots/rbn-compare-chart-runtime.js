@@ -1,3 +1,5 @@
+import { contestDayOrigins } from '../compare/contest-days.js';
+
 export function createRbnCompareChartRuntime(deps = {}) {
   const {
     getDom,
@@ -142,14 +144,15 @@ export function createRbnCompareChartRuntime(deps = {}) {
     return '#0f172a';
   }
 
-  function formatUtcTick(ts) {
+  function formatUtcTick(ts, contestDays = false) {
     if (!Number.isFinite(ts)) return '';
     const d = new Date(ts);
     const dd = String(d.getUTCDate()).padStart(2, '0');
     const mo = String(d.getUTCMonth() + 1).padStart(2, '0');
     const hh = String(d.getUTCHours()).padStart(2, '0');
     const mm = String(d.getUTCMinutes()).padStart(2, '0');
-    return `${dd}.${mo} ${hh}:${mm}Z`;
+    const day = contestDays ? `Day ${Math.floor(ts / 86400000) + 1}` : `${dd}.${mo}`;
+    return `${day} ${hh}:${mm}Z`;
   }
 
   function drawRbnSignalCanvas(canvas, model) {
@@ -230,7 +233,7 @@ export function createRbnCompareChartRuntime(deps = {}) {
       ctx.moveTo(x, margin.top);
       ctx.lineTo(x, margin.top + plotH);
       ctx.stroke();
-      const label = formatUtcTick(ts);
+      const label = formatUtcTick(ts, model.contestDays);
       const labelW = Math.max(0, ctx.measureText(label).width || 0);
       const clamped = Math.max(margin.left, Math.min(x - labelW / 2, margin.left + plotW - labelW));
       ctx.fillText(label, clamped, margin.top + plotH + 6);
@@ -385,15 +388,30 @@ export function createRbnCompareChartRuntime(deps = {}) {
     const slots = getActiveCompareSlotsSafe().filter((entry) => entry.slot?.qsoData && entry.slot?.derived);
     const base = slots.find((entry) => entry.id === 'A') || slots[0] || null;
     const bandKey = normalizeBandTokenSafe(state.globalBandFilter || '');
-    const minTs = Math.min(...slots.map((entry) => Number(entry.slot?.derived?.timeRange?.minTs)).filter(Number.isFinite));
-    const maxTs = Math.max(...slots.map((entry) => Number(entry.slot?.derived?.timeRange?.maxTs)).filter(Number.isFinite));
-    const safeMinTs = Number.isFinite(minTs) ? minTs : Date.now() - 24 * 3600 * 1000;
-    const safeMaxTs = Number.isFinite(maxTs) ? maxTs : Date.now();
+    const ranges = slots.map(({ id, slot }) => {
+      const range = slot.fullDerived?.timeRange || slot.derived.timeRange || {};
+      return { id, start: range.minTs, end: range.maxTs, contestId: slot.derived.contestMeta?.contestId };
+    });
+    const origins = contestDayOrigins(ranges);
+    const contestDays = origins.size > 0;
+    const visibleRanges = slots.map(({ id, slot }) => {
+      const range = slot.derived.timeRange || {};
+      if (!Number.isFinite(range.minTs) || !Number.isFinite(range.maxTs) || range.minTs > range.maxTs) return null;
+      if (contestDays && !origins.has(id)) return null;
+      const origin = origins.get(id) ?? 0;
+      return { id, start: range.minTs - origin, end: range.maxTs - origin };
+    }).filter(Boolean);
+    const visibleIds = new Set(visibleRanges.map(range => range.id));
+    const minTs = Math.min(...visibleRanges.map(range => range.start));
+    const maxTs = Math.max(...visibleRanges.map(range => range.end));
+    const fallbackEnd = contestDays ? 86400000 : Date.now();
+    const safeMinTs = Number.isFinite(minTs) ? minTs : fallbackEnd - 86400000;
+    const safeMaxTs = Number.isFinite(maxTs) ? maxTs : fallbackEnd;
     const slotKeys = slots.map((entry) => {
       const idx = getRbnCompareIndexCachedSafe(entry.id, entry.slot);
       const dataKey = idx?.dataKey || '';
       const idxFlag = idx ? '1' : '0';
-      return `${entry.id}:${dataKey}:${idxFlag}`;
+      return `${entry.id}:${dataKey}:${idxFlag}:${origins.get(entry.id) ?? 'utc'}`;
     }).join('|');
 
     canvases.forEach((canvas) => {
@@ -415,6 +433,7 @@ export function createRbnCompareChartRuntime(deps = {}) {
       if (!base || !selectedSpotter) {
         drawRbnSignalCanvas(canvas, {
           title: 'RBN signal',
+          contestDays,
           minTs: viewMinTs,
           maxTs: viewMaxTs,
           fullMinTs: safeMinTs,
@@ -434,8 +453,6 @@ export function createRbnCompareChartRuntime(deps = {}) {
       const bandsPlotted = new Set();
       let minSnr = null;
       let maxSnr = null;
-      let minY = null;
-      let maxY = null;
       const series = [];
       let pointTotal = 0;
 
@@ -451,47 +468,34 @@ export function createRbnCompareChartRuntime(deps = {}) {
         const spotterEntry = index.bySpotter?.get(selectedSpotter);
         if (!spotterEntry) return;
         const perSlotCap = 6500;
-        if (bandKey) {
-          const raw = spotterEntry.byBand?.get(bandKey) || [];
-          const seed = `${selectedSpotter}|${slotId}|${index.dataKey}|${bandKey}`;
-          const sampled = sampleFlatStrideSeededSafe(raw, perSlotCap, seed);
-          if (!sampled.length) return;
-          pointTotal += Math.floor(sampled.length / 2);
-          series.push({ band: bandKey, slotId, shape, color: bandColorForChart(bandKey), data: sampled });
-          bandsPlotted.add(bandKey);
-          for (let i = 1; i < sampled.length; i += 2) {
-            const snr = sampled[i];
-            if (!Number.isFinite(snr)) continue;
-            minSnr = minSnr == null ? snr : Math.min(minSnr, snr);
-            maxSnr = maxSnr == null ? snr : Math.max(maxSnr, snr);
-            minY = minY == null ? snr : Math.min(minY, snr);
-            maxY = maxY == null ? snr : Math.max(maxY, snr);
-          }
-          return;
-        }
-
+        if (contestDays && !visibleIds.has(slotId)) return;
         const bandCounts = Array.from(spotterEntry.bandCounts?.entries?.() || []).filter(([band, count]) => band && count > 0);
         const total = spotterEntry.totalCount || bandCounts.reduce((acc, [, count]) => acc + count, 0);
-        const caps = computeProportionalCapsSafe(bandCounts, total, perSlotCap, 120);
+        const caps = bandKey ? [[bandKey, perSlotCap]] : computeProportionalCapsSafe(bandCounts, total, perSlotCap, 120);
         caps.forEach(([band, cap]) => {
           const raw = spotterEntry.byBand?.get(band) || [];
           const seed = `${selectedSpotter}|${slotId}|${index.dataKey}|${band}`;
           const sampled = sampleFlatStrideSeededSafe(raw, cap, seed);
-          if (!sampled.length) return;
-          pointTotal += Math.floor(sampled.length / 2);
-          series.push({ band, slotId, shape, color: bandColorForChart(band), data: sampled });
-          bandsPlotted.add(band);
-          for (let i = 1; i < sampled.length; i += 2) {
-            const snr = sampled[i];
-            if (!Number.isFinite(snr)) continue;
+          // Store visible plot coordinates separately from the UTC spot index.
+          const data = [];
+          const origin = origins.get(slotId) ?? 0;
+          for (let i = 0; i < sampled.length; i += 2) {
+            const x = sampled[i] - origin;
+            const snr = sampled[i + 1];
+            if (!Number.isFinite(x) || !Number.isFinite(snr) || x < viewMinTs || x > viewMaxTs) continue;
+            data.push(x, snr);
             minSnr = minSnr == null ? snr : Math.min(minSnr, snr);
             maxSnr = maxSnr == null ? snr : Math.max(maxSnr, snr);
-            minY = minY == null ? snr : Math.min(minY, snr);
-            maxY = maxY == null ? snr : Math.max(maxY, snr);
           }
+          if (!data.length) return;
+          bandsPlotted.add(band);
+          pointTotal += data.length / 2;
+          series.push({ band, slotId, shape, color: bandColorForChart(band), data });
         });
       });
 
+      let minY = minSnr;
+      let maxY = maxSnr;
       if (minY == null || maxY == null) {
         minY = -30;
         maxY = 40;
@@ -528,8 +532,7 @@ export function createRbnCompareChartRuntime(deps = {}) {
           const snr = data[i + 1];
           if (!Number.isFinite(ts) || !Number.isFinite(snr)) continue;
           if (ts < viewMinTs || ts > viewMaxTs) continue;
-          const bin = Math.floor((ts - viewMinTs) / bucketMs);
-          if (bin < 0 || bin >= trendBins) continue;
+          const bin = Math.min(trendBins - 1, Math.floor((ts - viewMinTs) / bucketMs));
           bins[bin].push(snr);
         }
         const points = [];
@@ -542,7 +545,8 @@ export function createRbnCompareChartRuntime(deps = {}) {
           if (i + 1 < trendBins && bins[i + 1]?.length) window.push(...bins[i + 1]);
           const value = p75(window);
           if (!Number.isFinite(value)) continue;
-          const ts = viewMinTs + (i + 0.5) * bucketMs;
+          const start = viewMinTs + i * bucketMs;
+          const ts = (start + Math.min(start + bucketMs, viewMaxTs)) / 2;
           points.push(ts, value);
         }
         if (points.length < 4) return null;
@@ -558,6 +562,7 @@ export function createRbnCompareChartRuntime(deps = {}) {
 
       drawRbnSignalCanvas(canvas, {
         title,
+        contestDays,
         minTs: viewMinTs,
         maxTs: viewMaxTs,
         fullMinTs: safeMinTs,

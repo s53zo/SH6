@@ -128,6 +128,17 @@
           && ranged.axis.truncated === true
           && ranged.axis.totalBucketCount === 2
           && ranged.axis.warnings.some((warning) => /bounded/i.test(warning)));
+      const oldHour = hour('2023-06-11T23:00:00Z');
+      const oldLog = slot('D', { q: [[oldHour, 1]] });
+      const separated = buildCompareInsightsModel([oldLog, a]);
+      check('separate editions keep both UTC drilldowns and omit the intervening years',
+        separated.timeline[0].hour === oldHour && separated.timeline.at(-1).hour === H00
+          && separated.timeline.length === 3 && !separated.axis.truncated);
+      const undatedBucket = slot('D', { q: [[null, 1], [H00, 1]] });
+      undatedBucket.snapshot.derived.timeRange = { minTs: null, maxTs: H00 * 3600000 };
+      const missingTime = buildCompareInsightsModel([undatedBucket, a]);
+      check('Missing UTC hours never create a timeline starting in 1970', missingTime.timeline[0].hour === H23
+        && !missingTime.axis.truncated && !missingTime.axis.timelineComparable);
       const sparseA = slot('A', { q: [[H23, 1], [H01, 1]], p: [[H23, 1], [H01, 1]], score: 2 });
       const sparseB = slot('B', { q: [[H23, 1], [H01, 1]], p: [[H23, 1], [H01, 1]], score: 2 });
       const continuous = buildCompareInsightsModel([sparseA, sparseB]);

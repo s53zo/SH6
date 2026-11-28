@@ -182,7 +182,7 @@
 
   let reports = [];
 
-  const APP_VERSION = 'v6.3.59';
+  const APP_VERSION = 'v6.3.60';
   const EMPTY_ANALYSIS_RESOURCE_LIST = Object.freeze([]);
   const performanceTimeline = {
     events: [],
@@ -284,40 +284,40 @@
   ]);
   const COMPARE_PERSPECTIVE_STORAGE_KEY = 'sh6_compare_perspectives_v1';
   const COMPARE_PERSPECTIVE_LIMIT = 12;
-  const COMPARE_WORKSPACE_MODULE_URL = './modules/compare/workspace-ui.js?v=6.3.59';
-  const COMPARE_CONTROLLER_RUNTIME_MODULE_URL = './modules/compare/controller-runtime.js?v=6.3.59';
-  const COMPARE_INSIGHTS_MODEL_MODULE_URL = './modules/compare/insights-model.js?v=6.3.59';
-  const COMPARE_INSIGHTS_UI_MODULE_URL = './modules/compare/insights-ui.js?v=6.3.59';
-  const RETAINED_RUNTIME_MODULE_URL = './modules/reports/retained-runtime.js?v=6.3.59';
-  const NAVIGATION_RUNTIME_MODULE_URL = './modules/ui/navigation-runtime.js?v=6.3.59';
-  const STORAGE_RUNTIME_MODULE_URL = './modules/storage/runtime.js?v=6.3.59';
-  const ARCHIVE_CLIENT_MODULE_URL = './modules/archive/client.js?v=6.3.59';
-  const ARCHIVE_SEARCH_RUNTIME_MODULE_URL = './modules/archive/search-runtime.js?v=6.3.59';
-  const LOAD_PANEL_RUNTIME_MODULE_URL = './modules/ui/load-panel-runtime.js?v=6.3.59';
-  const ANALYSIS_CONTROLS_RUNTIME_MODULE_URL = './modules/ui/analysis-controls-runtime.js?v=6.3.59';
-  const COACH_RUNTIME_MODULE_URL = './modules/coach/runtime.js?v=6.3.59';
-  const CANVAS_ZOOM_RUNTIME_MODULE_URL = './modules/ui/canvas-zoom-runtime.js?v=6.3.59';
-  const RBN_SIGNAL_EXPORT_RUNTIME_MODULE_URL = './modules/spots/signal-export-runtime.js?v=6.3.59';
-  const SPOTS_COMPARE_RUNTIME_MODULE_URL = './modules/spots/compare-runtime.js?v=6.3.59';
-  const SPOTS_DRILLDOWN_RUNTIME_MODULE_URL = './modules/spots/drilldown-runtime.js?v=6.3.59';
-  const SPOTS_COACH_SUMMARY_RUNTIME_MODULE_URL = './modules/spots/coach-summary-runtime.js?v=6.3.59';
-  const SPOTS_DIAGNOSTICS_RUNTIME_MODULE_URL = './modules/spots/diagnostics-runtime.js?v=6.3.59';
-  const SPOTS_CHARTS_RUNTIME_MODULE_URL = './modules/spots/charts-runtime.js?v=6.3.59';
-  const SPOTS_DATA_RUNTIME_MODULE_URL = './modules/spots/data-runtime.js?v=6.3.59';
-  const SPOTS_ACTIONS_RUNTIME_MODULE_URL = './modules/spots/actions-runtime.js?v=6.3.59';
-  const RBN_COMPARE_CHART_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-chart-runtime.js?v=6.3.59';
-  const RBN_COMPARE_VIEW_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-view-runtime.js?v=6.3.59';
-  const RBN_COMPARE_MODEL_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-model-runtime.js?v=6.3.59';
-  const RBN_COMPARE_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-runtime.js?v=6.3.59';
-  const INVESTIGATION_ACTIONS_RUNTIME_MODULE_URL = './modules/ui/investigation-actions-runtime.js?v=6.3.59';
-  const INVESTIGATION_WORKSPACE_MODULE_URL = './modules/reports/investigation-workspace.js?v=6.3.59';
-  const SESSION_CODEC_MODULE_URL = './modules/session/codec.js?v=6.3.59';
-  const SESSION_PERSPECTIVES_MODULE_URL = './modules/session/perspectives.js?v=6.3.59';
-  const EXPORT_RUNTIME_MODULE_URL = './modules/export/runtime.js?v=6.3.59';
-  const QTC_RUNTIME_MODULE_URL = './modules/qtc/runtime.js?v=6.3.59';
-  const MULTIPLIER_OPPORTUNITIES_MODEL_MODULE_URL = './modules/multipliers/opportunities-model.js?v=6.3.59';
-  const MULTIPLIER_OPPORTUNITIES_VIEW_MODULE_URL = './modules/multipliers/opportunities-view.js?v=6.3.59';
-  const RADIO_RUNTIME_MODULE_URL = './modules/radio/runtime.js?v=6.3.59';
+  const COMPARE_WORKSPACE_MODULE_URL = './modules/compare/workspace-ui.js?v=6.3.60';
+  const COMPARE_CONTROLLER_RUNTIME_MODULE_URL = './modules/compare/controller-runtime.js?v=6.3.60';
+  const COMPARE_INSIGHTS_MODEL_MODULE_URL = './modules/compare/insights-model.js?v=6.3.60';
+  const COMPARE_INSIGHTS_UI_MODULE_URL = './modules/compare/insights-ui.js?v=6.3.60';
+  const RETAINED_RUNTIME_MODULE_URL = './modules/reports/retained-runtime.js?v=6.3.60';
+  const NAVIGATION_RUNTIME_MODULE_URL = './modules/ui/navigation-runtime.js?v=6.3.60';
+  const STORAGE_RUNTIME_MODULE_URL = './modules/storage/runtime.js?v=6.3.60';
+  const ARCHIVE_CLIENT_MODULE_URL = './modules/archive/client.js?v=6.3.60';
+  const ARCHIVE_SEARCH_RUNTIME_MODULE_URL = './modules/archive/search-runtime.js?v=6.3.60';
+  const LOAD_PANEL_RUNTIME_MODULE_URL = './modules/ui/load-panel-runtime.js?v=6.3.60';
+  const ANALYSIS_CONTROLS_RUNTIME_MODULE_URL = './modules/ui/analysis-controls-runtime.js?v=6.3.60';
+  const COACH_RUNTIME_MODULE_URL = './modules/coach/runtime.js?v=6.3.60';
+  const CANVAS_ZOOM_RUNTIME_MODULE_URL = './modules/ui/canvas-zoom-runtime.js?v=6.3.60';
+  const RBN_SIGNAL_EXPORT_RUNTIME_MODULE_URL = './modules/spots/signal-export-runtime.js?v=6.3.60';
+  const SPOTS_COMPARE_RUNTIME_MODULE_URL = './modules/spots/compare-runtime.js?v=6.3.60';
+  const SPOTS_DRILLDOWN_RUNTIME_MODULE_URL = './modules/spots/drilldown-runtime.js?v=6.3.60';
+  const SPOTS_COACH_SUMMARY_RUNTIME_MODULE_URL = './modules/spots/coach-summary-runtime.js?v=6.3.60';
+  const SPOTS_DIAGNOSTICS_RUNTIME_MODULE_URL = './modules/spots/diagnostics-runtime.js?v=6.3.60';
+  const SPOTS_CHARTS_RUNTIME_MODULE_URL = './modules/spots/charts-runtime.js?v=6.3.60';
+  const SPOTS_DATA_RUNTIME_MODULE_URL = './modules/spots/data-runtime.js?v=6.3.60';
+  const SPOTS_ACTIONS_RUNTIME_MODULE_URL = './modules/spots/actions-runtime.js?v=6.3.60';
+  const RBN_COMPARE_CHART_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-chart-runtime.js?v=6.3.60';
+  const RBN_COMPARE_VIEW_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-view-runtime.js?v=6.3.60';
+  const RBN_COMPARE_MODEL_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-model-runtime.js?v=6.3.60';
+  const RBN_COMPARE_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-runtime.js?v=6.3.60';
+  const INVESTIGATION_ACTIONS_RUNTIME_MODULE_URL = './modules/ui/investigation-actions-runtime.js?v=6.3.60';
+  const INVESTIGATION_WORKSPACE_MODULE_URL = './modules/reports/investigation-workspace.js?v=6.3.60';
+  const SESSION_CODEC_MODULE_URL = './modules/session/codec.js?v=6.3.60';
+  const SESSION_PERSPECTIVES_MODULE_URL = './modules/session/perspectives.js?v=6.3.60';
+  const EXPORT_RUNTIME_MODULE_URL = './modules/export/runtime.js?v=6.3.60';
+  const QTC_RUNTIME_MODULE_URL = './modules/qtc/runtime.js?v=6.3.60';
+  const MULTIPLIER_OPPORTUNITIES_MODEL_MODULE_URL = './modules/multipliers/opportunities-model.js?v=6.3.60';
+  const MULTIPLIER_OPPORTUNITIES_VIEW_MODULE_URL = './modules/multipliers/opportunities-view.js?v=6.3.60';
+  const RADIO_RUNTIME_MODULE_URL = './modules/radio/runtime.js?v=6.3.60';
   const SQLJS_BASE_URLS = [
     'https://cdn.jsdelivr.net/npm/sql.js@1.8.0/dist/',
     'https://unpkg.com/sql.js@1.8.0/dist/'
@@ -1994,8 +1994,8 @@
 
   async function loadMultiplierOverviewModule() {
     const [model, view] = await Promise.all([
-      import('./modules/multipliers/overview-model.js?v=6.3.59'),
-      import('./modules/multipliers/overview-view.js?v=6.3.59')
+      import('./modules/multipliers/overview-model.js?v=6.3.60'),
+      import('./modules/multipliers/overview-view.js?v=6.3.60')
     ]);
     multiplierOverviewRuntime = { ...model, ...view };
   }
@@ -2042,7 +2042,7 @@
       + select('group', 'Multiplier type', [['', 'All'], ...groups.map((group) => [group, group.replaceAll('_', ' ')])], settings.group || '')
       + [['yScale', 'Y maximum (× auto)', 0.1, 4, 0.1, 1]].map(([key, label, min, max, step, fallback]) => `<label>${label}: ${escapeHtml(settings[key] ?? fallback)} <input type="range" data-mult-overview-setting="${key}" min="${min}" max="${max}" step="${step}" value="${escapeAttr(settings[key] ?? fallback)}"></label>`).join('')
       + '<button type="button" id="multiplier-reset-axes">Reset Y</button><span>The Y slider applies to every multiplier chart; it does not filter the log.</span>';
-    return `${tabs}<div id="multiplier-view-panel" role="tabpanel" aria-labelledby="multiplier-tab-${activeView}" tabindex="0"><div class="multiplier-overview-controls no-print">${controls}<button type="button" id="multiplier-open-opportunities">Multiplier Opportunities</button></div><p>Credits come from the complete scored log. Band, radio, mode, type and time selections show the original credits earned by matching QSOs.</p><div class="multiplier-overview-grid">${multiplierOverviewRuntime.renderMultiplierOverview(slots, settings)}</div></div>`;
+    return `${tabs}<div id="multiplier-view-panel" role="tabpanel" aria-labelledby="multiplier-tab-${activeView}" tabindex="0"><div class="multiplier-overview-controls no-print">${controls}<button type="button" id="multiplier-open-opportunities">Multiplier Opportunities</button></div><p>Credits come from the complete scored log. Band, radio, mode, type and time selections show the original credits earned by matching QSOs.</p><div class="multiplier-overview-grid">${multiplierOverviewRuntime.renderMultiplierOverview(slots, settings)}</div>${activeView === 'hourly' ? multiplierOverviewRuntime.renderWorkedMultiplierComparison(slots, settings) : ''}</div>`;
   }
 
   function loadRetainedRuntimeModule() {
@@ -20482,104 +20482,31 @@ function syncEngineCompareLogForSlot(slot) {
     return renderComparePanels(slots, htmlBlocks, 'qs_per_station');
   }
 
-  function renderQsByMinuteCompareAligned() {
+  function renderMinuteCompareAligned(reportId) {
     const slots = getActiveCompareSnapshots();
-    const range = getCompareTimeRangeLock();
-    if (slots.length > 2) {
-      const { pair, entries } = resolveFocusEntries('qs_by_minute', slots);
-      const filtered = entries.map((entry) => filterQsosAndPointsByTsRange(
-        entry.snapshot.qsoData?.qsos || [],
-        getEffectivePointsByIndex(entry.snapshot.derived, entry.snapshot.qsoData?.qsos || []),
-        range
-      ));
-      const maps = filtered.map((entry) => buildMinuteCountMap(entry.qsos));
-      const ranges = maps.map((map) => getMinuteRangeFromMap(map)).filter(Boolean);
-      if (!ranges.length) {
-        const message = range ? 'No QSOs inside the locked time range.' : 'No QSOs to analyze.';
-        const htmlBlocks = entries.map((entry) => (entry.ready ? `<p>${message}</p>` : `<p>No ${entry.label} loaded.</p>`));
-        const focusControls = renderCompareFocusControls('qs_by_minute', slots, pair);
-        return `${focusControls}${renderComparePanels(entries, htmlBlocks, 'qs_by_minute')}`;
-      }
-      const minMinute = Math.min(...ranges.map((r) => r.minMinute));
-      const maxMinute = Math.max(...ranges.map((r) => r.maxMinute));
-      const startHour = Math.floor(minMinute / 60);
-      const endHour = Math.floor(maxMinute / 60);
-      const htmlBlocks = entries.map((entry, idx) => (
-        entry.ready ? renderQsByMinuteTable(maps[idx], startHour, endHour) : `<p>No ${entry.label} loaded.</p>`
-      ));
-      const focusControls = renderCompareFocusControls('qs_by_minute', slots, pair);
-      return `${focusControls}${renderComparePanels(entries, htmlBlocks, 'qs_by_minute')}`;
-    }
-    const filtered = slots.map((entry) => filterQsosAndPointsByTsRange(
-      entry.snapshot.qsoData?.qsos || [],
-      getEffectivePointsByIndex(entry.snapshot.derived, entry.snapshot.qsoData?.qsos || []),
-      range
-    ));
-    const maps = filtered.map((entry) => buildMinuteCountMap(entry.qsos));
-    const ranges = maps.map((map) => getMinuteRangeFromMap(map)).filter(Boolean);
-    if (!ranges.length) {
-      const message = range ? 'No QSOs inside the locked time range.' : 'No QSOs to analyze.';
-      const htmlBlocks = slots.map((entry) => (entry.ready ? `<p>${message}</p>` : `<p>No ${entry.label} loaded.</p>`));
-      return renderComparePanels(slots, htmlBlocks, 'qs_by_minute');
-    }
-    const minMinute = Math.min(...ranges.map((r) => r.minMinute));
-    const maxMinute = Math.max(...ranges.map((r) => r.maxMinute));
-    const startHour = Math.floor(minMinute / 60);
-    const endHour = Math.floor(maxMinute / 60);
-    const htmlBlocks = slots.map((entry, idx) => (
-      entry.ready ? renderQsByMinuteTable(maps[idx], startHour, endHour) : `<p>No ${entry.label} loaded.</p>`
-    ));
-    return renderComparePanels(slots, htmlBlocks, 'qs_by_minute');
-  }
-
-  function renderPointsByMinuteCompareAligned() {
-    const slots = getActiveCompareSnapshots();
-    const range = getCompareTimeRangeLock();
-    if (slots.length > 2) {
-      const { pair, entries } = resolveFocusEntries('points_by_minute', slots);
-      const filtered = entries.map((entry) => filterQsosAndPointsByTsRange(
-        entry.snapshot.qsoData?.qsos || [],
-        getEffectivePointsByIndex(entry.snapshot.derived, entry.snapshot.qsoData?.qsos || []),
-        range
-      ));
-      const maps = filtered.map((entry) => buildMinutePointMapFromQsos(entry.qsos, entry.pointsByIndex));
-      const ranges = maps.map((map) => getMinuteRangeFromMap(map)).filter(Boolean);
-      if (!ranges.length) {
-        const message = range ? 'No points inside the locked time range.' : 'No points to analyze.';
-        const htmlBlocks = entries.map((entry) => (entry.ready ? `<p>${message}</p>` : `<p>No ${entry.label} loaded.</p>`));
-        const focusControls = renderCompareFocusControls('points_by_minute', slots, pair);
-        return `${focusControls}${renderComparePanels(entries, htmlBlocks, 'points_by_minute')}`;
-      }
-      const minMinute = Math.min(...ranges.map((r) => r.minMinute));
-      const maxMinute = Math.max(...ranges.map((r) => r.maxMinute));
-      const startHour = Math.floor(minMinute / 60);
-      const endHour = Math.floor(maxMinute / 60);
-      const htmlBlocks = entries.map((entry, idx) => (
-        entry.ready ? renderQsByMinuteTable(maps[idx], startHour, endHour) : `<p>No ${entry.label} loaded.</p>`
-      ));
-      const focusControls = renderCompareFocusControls('points_by_minute', slots, pair);
-      return `${focusControls}${renderComparePanels(entries, htmlBlocks, 'points_by_minute')}`;
-    }
-    const filtered = slots.map((entry) => filterQsosAndPointsByTsRange(
-      entry.snapshot.qsoData?.qsos || [],
-      getEffectivePointsByIndex(entry.snapshot.derived, entry.snapshot.qsoData?.qsos || []),
-      range
-    ));
-    const maps = filtered.map((entry) => buildMinutePointMapFromQsos(entry.qsos, entry.pointsByIndex));
-    const ranges = maps.map((map) => getMinuteRangeFromMap(map)).filter(Boolean);
-    if (!ranges.length) {
-      const message = range ? 'No points inside the locked time range.' : 'No points to analyze.';
-      const htmlBlocks = slots.map((entry) => (entry.ready ? `<p>${message}</p>` : `<p>No ${entry.label} loaded.</p>`));
-      return renderComparePanels(slots, htmlBlocks, 'points_by_minute');
-    }
-    const minMinute = Math.min(...ranges.map((r) => r.minMinute));
-    const maxMinute = Math.max(...ranges.map((r) => r.maxMinute));
-    const startHour = Math.floor(minMinute / 60);
-    const endHour = Math.floor(maxMinute / 60);
-    const htmlBlocks = slots.map((entry, idx) => (
-      entry.ready ? renderQsByMinuteTable(maps[idx], startHour, endHour) : `<p>No ${entry.label} loaded.</p>`
-    ));
-    return renderComparePanels(slots, htmlBlocks, 'points_by_minute');
+    const lock = getCompareTimeRangeLock();
+    const { pair, entries } = slots.length > 2 ? resolveFocusEntries(reportId, slots) : { entries: slots };
+    const points = reportId === 'points_by_minute';
+    const maps = entries.map(({ snapshot }) => {
+      const qsos = snapshot.qsoData?.qsos || [];
+      const filtered = filterQsosAndPointsByTsRange(qsos, getEffectivePointsByIndex(snapshot.derived, qsos), lock);
+      return points ? buildMinutePointMapFromQsos(filtered.qsos, filtered.pointsByIndex) : buildMinuteCountMap(filtered.qsos);
+    });
+    const ranges = maps.map(getMinuteRangeFromMap);
+    const valid = ranges.filter(Boolean);
+    const weekends = new Set(valid.map(r => getWeekendKeyFromRange({ minTs: r.minMinute * 60000, maxTs: r.maxMinute * 60000 })));
+    const shared = weekends.size === 1 ? {
+      minMinute: Math.min(...valid.map(r => r.minMinute)),
+      maxMinute: Math.max(...valid.map(r => r.maxMinute))
+    } : null;
+    const blocks = entries.map((entry, idx) => {
+      if (!entry.ready) return `<p>No ${entry.label} loaded.</p>`;
+      if (!ranges[idx]) return `<p>No ${points ? 'points' : 'QSOs'} ${lock ? 'inside the locked time range' : 'to analyze'}.</p>`;
+      const range = shared || ranges[idx];
+      return renderQsByMinuteTable(maps[idx], Math.floor(range.minMinute / 60), Math.floor(range.maxMinute / 60));
+    });
+    const controls = slots.length > 2 ? renderCompareFocusControls(reportId, slots, pair) : '';
+    return controls + renderComparePanels(entries, blocks, reportId);
   }
 
   function renderChartFrequenciesForSlot(slot, rangeOverride, qsosOverride) {
@@ -20750,10 +20677,10 @@ function syncEngineCompareLogForSlot(slot) {
       return renderPointsByHourSheetCompare();
     }
     if (report.id === 'qs_by_minute') {
-      return renderQsByMinuteCompareAligned();
+      return renderMinuteCompareAligned('qs_by_minute');
     }
     if (report.id === 'points_by_minute') {
-      return renderPointsByMinuteCompareAligned();
+      return renderMinuteCompareAligned('points_by_minute');
     }
     if (report.id === 'one_minute_rates') {
       return renderOneMinuteRatesCompareAligned();
@@ -21003,12 +20930,12 @@ function syncEngineCompareLogForSlot(slot) {
     if(!integrityModules) {
       if(integrityLoadError) return `<p class="state-warning">Log integrity review unavailable: ${escapeHtml(integrityLoadError)}. Reload to retry.</p>`;
       if(!integrityLoading) integrityLoading=Promise.all([
-        import('./modules/integrity/model.js?v=6.3.59'),
-        import('./modules/integrity/view.js?v=6.3.59'),
-        import('./modules/integrity/evidence.js?v=6.3.59'),
-        import('./modules/integrity/impact.js?v=6.3.59'),
-        import('./modules/integrity/spots.js?v=6.3.59'),
-        import('./modules/integrity/spot-view.js?v=6.3.59')
+        import('./modules/integrity/model.js?v=6.3.60'),
+        import('./modules/integrity/view.js?v=6.3.60'),
+        import('./modules/integrity/evidence.js?v=6.3.60'),
+        import('./modules/integrity/impact.js?v=6.3.60'),
+        import('./modules/integrity/spots.js?v=6.3.60'),
+        import('./modules/integrity/spot-view.js?v=6.3.60')
       ]).then(([model,view,evidence,impact,spots,spotView])=>{integrityModules={...model,...view,...evidence,...impact,...spots,...spotView};renderActiveReport();})
         .catch(error=>{integrityLoading=null;integrityLoadError=error.message;renderActiveReport();});
       return '<p>Loading log integrity review…</p>';

@@ -106,7 +106,7 @@
           import('../modules/spots/rbn-compare-view-runtime.js')
         ]);
 
-        add('Main.js imports the RBN compare view runtime module', mainSource.includes("const RBN_COMPARE_VIEW_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-view-runtime.js?v=6.3.59';"));
+        add('Main.js imports the RBN compare view runtime module', mainSource.includes("const RBN_COMPARE_VIEW_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-view-runtime.js?v=6.3.60';"));
         add(
           'Main.js preloads the RBN compare view runtime during init',
           mainSource.includes('const rbnCompareViewRuntimeReady = loadRbnCompareViewRuntimeModule();')
@@ -149,12 +149,12 @@
 
         const baseSlot = {
           qsoData: { qsos: [{}] },
-          derived: { contestMeta: { stationCallsign: 'S55OO' } },
+          derived: { contestMeta: { stationCallsign: 'S55OO' }, timeRange: state.derived.timeRange },
           rbnState: { status: 'ready' }
         };
         const compareSlot = {
           qsoData: { qsos: [{}] },
-          derived: { contestMeta: { stationCallsign: 'N6MJ' } },
+          derived: { contestMeta: { stationCallsign: 'N6MJ' }, timeRange: { minTs: Date.UTC(2023, 10, 25), maxTs: Date.UTC(2023, 10, 26) } },
           rbnState: { status: 'loading' }
         };
         const ranking = {
@@ -220,6 +220,7 @@
         const html = runtime.renderRbnCompareSignal();
         const rendered = document.createElement('div');
         rendered.innerHTML = html;
+        add('Slot legend identifies each edition by its UTC start date', html.includes('S55OO · 2025-11-15') && html.includes('N6MJ · 2023-11-25'));
         add('secondary RBN recommendations and tips are marked without hiding controls or query limits',
           !html.includes('Author recommendation') && !html.includes('<b>Compare tip</b>')
           && Boolean(rendered.querySelector('[data-report-note] a[href="https://s53m.com/RBN"]'))

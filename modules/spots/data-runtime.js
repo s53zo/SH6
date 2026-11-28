@@ -1,3 +1,5 @@
+import { contestDayOrigins } from '../compare/contest-days.js';
+
 export function createSpotsDataRuntime(deps = {}) {
   const {
     getState,
@@ -272,23 +274,26 @@ export function createSpotsDataRuntime(deps = {}) {
   function resolveSpotDisplayRange(slot = getStateSafe()) {
     const appState = getStateSafe();
     const target = resolveSlot(slot);
-    const localMin = Number(target?.derived?.timeRange?.minTs);
-    const localMax = Number(target?.derived?.timeRange?.maxTs);
-    if (!Number.isFinite(localMin) || !Number.isFinite(localMax)) {
-      return { minTs: null, maxTs: null };
-    }
-    let minTs = localMin;
-    let maxTs = localMax;
+    const rangeFor = (entry) => {
+      const range = entry?.derived?.timeRange;
+      if (range?.minTs == null || range.maxTs == null) return null;
+      const start = Number(range.minTs);
+      const end = Number(range.maxTs);
+      return Number.isFinite(start) && Number.isFinite(end) && start <= end
+        ? { id: entry, start, end, contestId: entry.derived.contestMeta?.contestId }
+        : null;
+    };
+    const local = rangeFor(target);
+    if (!local) return { minTs: null, maxTs: null };
+    let minTs = local.start;
+    let maxTs = local.end;
     if (appState?.compareEnabled) {
-      const ranges = getLoadedCompareSlotsSafe()
-        .map((entry) => ({
-          minTs: Number(entry.slot?.derived?.timeRange?.minTs),
-          maxTs: Number(entry.slot?.derived?.timeRange?.maxTs)
-        }))
-        .filter((range) => Number.isFinite(range.minTs) && Number.isFinite(range.maxTs));
-      if (ranges.length) {
-        minTs = Math.min(...ranges.map((range) => range.minTs));
-        maxTs = Math.max(...ranges.map((range) => range.maxTs));
+      const ranges = [local, ...getLoadedCompareSlotsSafe().map(({ slot }) => rangeFor(slot)).filter(Boolean)];
+      const origins = contestDayOrigins(ranges);
+      for (const range of ranges) {
+        if (origins.get(target) !== origins.get(range.id)) continue;
+        minTs = Math.min(minTs, range.start);
+        maxTs = Math.max(maxTs, range.end);
       }
     }
     return { minTs, maxTs };

@@ -206,6 +206,18 @@
           })
         };
 
+        const compareSlot = (minTs, maxTs) => ({ slot: { derived: { timeRange: { minTs, maxTs } } } });
+        const crossYear = spotsModule.createSpotsDataRuntime({
+          getState: () => ({ compareEnabled: true }),
+          getLoadedCompareSlots: () => [compareSlot(Date.UTC(2023, 10, 16), Date.UTC(2023, 10, 17)),
+            compareSlot(null, rangeEndMs), compareSlot(rangeStartMs + 60000, rangeEndMs + 60000)]
+        });
+        const localRange = crossYear.resolveSpotDisplayRange(state);
+        add('Spot range includes local evidence and the same UTC date only', localRange.minTs === rangeStartMs
+          && localRange.maxTs === rangeEndMs + 60000, JSON.stringify(localRange));
+        add('Missing target dates never create an epoch-to-contest range',
+          crossYear.resolveSpotDisplayRange(compareSlot(null, rangeEndMs).slot).minTs === null);
+
         const selectedDays = runtime.selectRbnDaysForSlot(
           state,
           state.derived.timeRange.minTs,

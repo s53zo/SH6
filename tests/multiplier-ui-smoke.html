@@ -22,7 +22,7 @@
     const load = async (id) => {
       const input = doc.getElementById(`fileInput${id === 'A' ? '' : id}`);
       const transfer = new win.DataTransfer();
-      transfer.items.add(new win.File([text], `radio-m2-${id}.log`, { type: 'text/plain' }));
+      transfer.items.add(new win.File([id === 'B' ? text.replaceAll('2026-07-11', '2023-07-08') : text], `radio-m2-${id}.log`, { type: 'text/plain' }));
       input.files = transfer.files; input.dispatchEvent(new win.Event('change', { bubbles: true }));
       await waitFor(() => win.SH6.getSlotById(id)?.qsoData?.qsos?.length === 3);
     };
@@ -109,6 +109,20 @@
       const toggle = doc.querySelector(`input[name="compareCount"][value="${count}"]`);
       toggle.checked = true; toggle.dispatchEvent(new win.Event('change', { bubbles: true }));
       for (const id of (count === 2 ? ['B'] : ['C', 'D'])) { await waitFor(() => doc.getElementById(`fileInput${id}`)); await load(id); }
+      if (count === 2) {
+        await report('Multipliers'); await view('hourly');
+        check('Cross-year multiplier charts label both contest days consistently',
+          [...doc.querySelectorAll('.multiplier-chart')].filter(chart => chart.textContent.includes('Day 1 12:00Z')).length === 2);
+        const matrix = doc.querySelector('.worked-multiplier-comparison');
+        check('Shared multiplier table identifies both editions and shows credited multipliers',
+          matrix?.textContent.includes('2023') && matrix.textContent.includes('2026') && matrix.textContent.includes('✓ Worked'));
+        for (const title of ['Qs by minute', 'Points by minute']) {
+          await report(title);
+          const grids = [...doc.querySelectorAll('.minute-grid-table')];
+          check(`${title} renders one occupied hour per edition`, grids.length === 2
+            && grids.every(grid => grid.querySelectorAll('tr[data-compare-row-key]').length === 1));
+        }
+      }
       await report('Multipliers'); await view('timeline');
       check(`${count} logs render exact panel cardinality`, doc.querySelectorAll('.multiplier-overview-panel').length === count);
       check(`${count} logs have no nested compare workspace`, doc.querySelectorAll('.multiplier-overview-panel .compare-workspace').length === 0);

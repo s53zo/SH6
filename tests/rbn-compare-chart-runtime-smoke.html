@@ -98,7 +98,7 @@
           import('../modules/spots/rbn-compare-chart-runtime.js')
         ]);
 
-        add('Main.js imports the RBN compare chart runtime module', mainSource.includes("const RBN_COMPARE_CHART_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-chart-runtime.js?v=6.3.59';"));
+        add('Main.js imports the RBN compare chart runtime module', mainSource.includes("const RBN_COMPARE_CHART_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-chart-runtime.js?v=6.3.60';"));
         add('Main.js preloads the RBN compare chart runtime during init', mainSource.includes('const rbnCompareChartRuntimeReady = loadRbnCompareChartRuntimeModule();') && mainSource.includes("await awaitInitRuntime('rbn compare chart runtime', rbnCompareChartRuntimeReady);"));
         add(
           'Main.js delegates chart helpers and draw paths to the chart runtime',
@@ -123,20 +123,23 @@
           canceled.push(id);
         };
 
+        const ticks = [];
+        const circles = [];
+        const triangles = [];
         const ctx = {
           setTransform() {},
           clearRect() {},
           beginPath() {},
-          moveTo() {},
+          moveTo(x) { triangles.push(x); },
           lineTo() {},
           stroke() {},
-          fillText() {},
+          fillText(label) { ticks.push(label); },
           measureText(text) { return { width: String(text || '').length * 6 }; },
           save() {},
           restore() {},
           setLineDash() {},
           fill() {},
-          arc() {},
+          arc(x) { circles.push(x); },
           rect() {},
           closePath() {},
           fillStyle: '',
@@ -202,6 +205,7 @@
 
         const buildCalls = [];
         const state = { globalBandFilter: '' };
+        let zoomStart;
         const runtime = chartModule.createRbnCompareChartRuntime({
           getDom: () => ({ viewContainer: root }),
           getState: () => state,
@@ -222,7 +226,7 @@
           escapeHtml,
           formatNumberSh6: (value) => String(Number(value || 0)),
           getCanvasZoomKey: (target, chartType, bandKey) => `${chartType}:${target.dataset.continent}:${target.dataset.spotter}:${bandKey || 'ALL'}`,
-          resolveCanvasZoomWindow: (chartType, key, minTs, maxTs) => ({ minTs, maxTs, zoomed: false })
+          resolveCanvasZoomWindow: (chartType, key, minTs, maxTs) => ({ minTs: zoomStart ?? minTs, maxTs, zoomed: zoomStart != null })
         });
 
         add(
@@ -282,6 +286,30 @@
             drawKey: canvas.dataset.rbnDrawKey
           })
         );
+
+        const firstDay = Date.UTC(2023, 10, 25);
+        const secondDay = Date.UTC(2026, 10, 28);
+        const hour = 3600000;
+        slotA.derived.timeRange = { minTs: firstDay, maxTs: firstDay + 25 * hour };
+        slotB.derived.timeRange = { minTs: secondDay + hour, maxTs: secondDay + 25 * hour };
+        const rawA = [firstDay + hour, 12, firstDay + 25 * hour, 20];
+        const rawB = [secondDay + hour, 18, secondDay + 25 * hour, 10];
+        indexA.bySpotter.get('W3LPL').byBand.set('20M', rawA);
+        indexB.bySpotter.get('W3LPL').byBand.set('20M', rawB);
+        state.globalBandFilter = '20M';
+        circles.length = triangles.length = ticks.length = 0;
+        runtime.drawRbnCompareSignalCharts();
+        add('Separate editions overlay equivalent UTC hours on the same contest-day axis',
+          canvas.dataset.fullMinTs === '0' && Number(canvas.dataset.fullMaxTs) === 25 * hour
+            && ticks.includes('Day 1 00:00Z') && ticks.includes('Day 2 01:00Z')
+            && circles.length === 2 && circles.every(x => triangles.includes(x))
+            && metaNode.textContent.startsWith('4 points plotted')
+            && rawA[0] === firstDay + hour && rawB[0] === secondDay + hour);
+        zoomStart = 24 * hour;
+        runtime.drawRbnCompareSignalCharts();
+        add('Zoom keeps both editions on Day 2 and reports only visible samples',
+          Number(canvas.dataset.viewMinTs) === zoomStart && ticks.includes('Day 2 00:00Z')
+            && metaNode.textContent.startsWith('2 points plotted') && hintNode.textContent.includes('zoom active'));
 
         const buildCallsMissing = [];
         const runtimeMissing = chartModule.createRbnCompareChartRuntime({

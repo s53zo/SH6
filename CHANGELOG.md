@@ -2,6 +2,12 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.3.60 (2026-11-28)
+
+- Align multiplier charts and the RBN signal overlay by contest day and UTC time when comparing different editions. The RBN legend identifies each edition.
+- Add a worked-multiplier table to the hourly overview for multi-log comparisons, with one station per column and separate rows for each multiplier type and scoring scope.
+- Skip the gap between contest editions in the QSO and points minute grids, Compare Insights timeline, and spot display ranges.
+
 ## v6.3.59 (2026-11-22)
 
 - Add the SH6 author’s fair-play statement and a link to the CQ WW statement in the Start page’s Privacy and Fair play box.

@@ -29,7 +29,7 @@ for (const view of ['hourly', 'rate', 'cumulative']) {
   assert.ok(!html.includes('<details class="report-more" open'), `${view}: More starts collapsed`);
   assert.ok(html.lastIndexOf('class="report-more"') > html.lastIndexOf('class="multiplier-chart"'), `${view}: More follows the charts`);
   const axes = [...html.matchAll(/<text x="55" y="202">([^<]+).*?<text x="775" y="218" text-anchor="end">([^<]+)/g)].map((match) => match.slice(1));
-  assert.equal(axes.length, view === 'rate' ? 6 : 2);
+  assert.equal(axes.length, view === 'rate' ? 6 : view === 'hourly' ? 1 : 2);
   assert.ok(axes.every((axis) => JSON.stringify(axis) === JSON.stringify(axes[0])), `${view}: compatible logs share the full UTC bar extent`);
   if (view === 'rate') {
     for (const match of html.matchAll(/class="multiplier-bar" data-start="(\d+)" data-end="(\d+)"/g)) assert.equal(Number(match[2]) - Number(match[1]), 1800000, 'shared bounds preserve full rolling-window bars');
@@ -38,7 +38,16 @@ for (const view of ['hourly', 'rate', 'cumulative']) {
 
 const historical = [slot('A', [0, 60, 1440], Date.UTC(2023, 10, 25)), slot('B', [0, 60, 1440], Date.UTC(2026, 10, 28))];
 for (const view of ['hourly', 'rate', 'cumulative']) {
-  const panels = renderMultiplierOverview(historical, { view }).split('<section').slice(1);
+  const html = renderMultiplierOverview(historical, { view });
+  if (view === 'hourly') {
+    assert.equal((html.match(/class="multiplier-chart"/g) || []).length, 1);
+    for (const { selection } of historical) assert.ok(html.includes(`data-start="${selection.start}"`));
+    const sheets = html.split('<section').slice(1);
+    for (const sheet of sheets) assert.match(sheet, /New multiplier credits by hour/);
+    assert.ok(html.includes('Day 2') && html.includes('Day 1'));
+    continue;
+  }
+  const panels = html.split('<section').slice(1);
   const geometry = panel => [...panel.matchAll(/class="multiplier-bar" data-start="\d+" data-end="\d+" x="([^"]+)" y="[^"]+" width="([^"]+)"/g)].map(m => m.slice(1));
   assert.deepEqual(geometry(panels[0]), geometry(panels[1]), view);
   for (const [i, panel] of panels.entries()) {
@@ -47,13 +56,18 @@ for (const view of ['hourly', 'rate', 'cumulative']) {
     assert.ok(panel.includes(`data-start="${historical[i].selection.start}`) || view === 'rate', view);
   }
 }
+const emptySlot = slot('C', []);
+const emptyPanel = renderMultiplierOverview([...historical, emptySlot], { view: 'hourly' }).split('class="multiplier-overview-panel" data-slot="C"')[1];
+assert.ok(emptyPanel.includes('No matching records.') && !emptyPanel.includes('1970-01-01'));
 console.log('Multiplier bar geometry, UTC and contest-day axes: PASS');
 
 const matrixA = slot('A', [0, 5]);
 const matrixB = slot('B', [0]);
 const matrixC = slot('C', [0]);
 matrixC.selection.source.scoring.ruleId = 'other';
-const matrix = renderWorkedMultiplierComparison([matrixA, matrixB, matrixC]);
+const matrixHtml = renderWorkedMultiplierComparison([matrixA, matrixB, matrixC]);
+assert.match(matrixHtml, /data-slot="B" data-qso-index="0">✓ Worked/);
+const matrix = matrixHtml.replace(/<\/?button[^>]*>/g, '');
 assert.match(matrix, /0<\/td><td>country<\/td><td>20M<\/td><td>✓ Worked<\/td><td>✓ Worked<\/td><td>N\/A/);
 assert.match(matrix, /1<\/td><td>country<\/td><td>20M<\/td><td>✓ Worked<\/td><td>No credit<\/td><td>N\/A/);
 assert.equal(renderWorkedMultiplierComparison([matrixA]), '');

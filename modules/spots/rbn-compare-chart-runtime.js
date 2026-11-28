@@ -411,7 +411,8 @@ export function createRbnCompareChartRuntime(deps = {}) {
       const idx = getRbnCompareIndexCachedSafe(entry.id, entry.slot);
       const dataKey = idx?.dataKey || '';
       const idxFlag = idx ? '1' : '0';
-      return `${entry.id}:${dataKey}:${idxFlag}:${origins.get(entry.id) ?? 'utc'}`;
+      const axis = contestDays && !visibleIds.has(entry.id) ? 'hidden' : origins.get(entry.id) ?? 'utc';
+      return `${entry.id}:${dataKey}:${idxFlag}:${axis}`;
     }).join('|');
 
     canvases.forEach((canvas) => {

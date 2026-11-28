@@ -116,8 +116,12 @@ export function selectMultiplierOverview(source, filters = {}) {
   const hourlyMap = new Map();
   for (const event of selected) {
     const hour = Math.floor(event.ts / HOUR) * HOUR;
-    if (!hourlyMap.has(hour)) hourlyMap.set(hour, { start: hour, ...emptyTotals() });
-    addTotals(hourlyMap.get(hour), event);
+    if (!hourlyMap.has(hour)) hourlyMap.set(hour, { start: hour, ...emptyTotals(), rawByBand: new Map() });
+    const row = hourlyMap.get(hour);
+    const before = row.raw;
+    addTotals(row, event);
+    const band = event.band || 'Unknown';
+    row.rawByBand.set(band, (row.rawByBand.get(band) || 0) + row.raw - before);
   }
   // Keep sparse data in the model; the view can render explicit gap intervals
   // without allocating years of empty minute/hour buckets for an accidental log.

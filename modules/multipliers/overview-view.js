@@ -125,10 +125,14 @@ export function overviewChart(series, title, bounds = {}, settings = {}) {
       const start = p.start ?? p.ts;
       const end = p.end ?? Math.max(start + 60000, valid[index + 1]?.ts ?? baseMax);
       if (end <= min || start >= max) return '';
-      const left = x(Math.max(min, start));
-      const width = Math.max(0, x(Math.min(max, end)) - left);
+      const intervalLeft = x(Math.max(min, start));
+      const intervalWidth = Math.max(0, x(Math.min(max, end)) - intervalLeft);
+      const width = settings.groupBars ? intervalWidth / series.length : intervalWidth;
+      const left = intervalLeft + (settings.groupBars ? i * width : 0);
+      const utcStart = start + (s.origin ?? 0);
+      const utcEnd = end + (s.origin ?? 0);
       const top = y(Math.max(0, Math.min(high, p.value)));
-      return `<rect class="multiplier-bar" data-start="${start}" data-end="${end}" x="${left}" y="${top}" width="${width}" height="${175 - top}" fill="${colors[i % colors.length]}" fill-opacity="${series.length > 1 ? 0.35 : 0.75}" stroke="${colors[i % colors.length]}" stroke-width="0.6"${i ? ` stroke-dasharray="${i * 3} 3"` : ''}><title>${escape(s.label)}: ${number(p.value)}; ${escape(utc(start))} to ${escape(utc(end))}${p.value > high ? '; above displayed Y maximum' : ''}</title></rect>`;
+      return `<rect class="multiplier-bar" data-start="${utcStart}" data-end="${utcEnd}" x="${left}" y="${top}" width="${width}" height="${175 - top}" fill="${colors[i % colors.length]}" fill-opacity="${series.length > 1 ? 0.35 : 0.75}" stroke="${colors[i % colors.length]}" stroke-width="0.6"${i ? ` stroke-dasharray="${i * 3} 3"` : ''}><title>${escape(s.label)}: ${number(p.value)}; ${escape(utc(utcStart))} to ${escape(utc(utcEnd))}${p.value > high ? '; above displayed Y maximum' : ''}</title></rect>`;
     }).join('');
   }).join('');
   return `<figure class="multiplier-chart"><svg viewBox="0 0 800 220" role="img" aria-label="${escape(title)}"><title>${escape(title)}</title><path d="M55 20V175H775" stroke="#8894a4" fill="none"/><text x="4" y="25">${number(high)}</text><text x="32" y="178">0</text>${bars}<text x="55" y="202">${escape(axisLabel(min))}</text>${dayTicks.join('')}<text x="775" y="218" text-anchor="end">${escape(axisLabel(max))}</text></svg><figcaption>${escape(title)}. ${sampled ? 'Dense bars are sampled with endpoints and local extrema retained; exact tables and CSV keep all rows. ' : ''}Chart viewport only; tables and CSV retain the full selection. Values above the Y maximum are clipped. ${series.map((s, i) => `<span style="color:${colors[i % colors.length]}"><svg aria-hidden="true" viewBox="0 0 40 8" style="display:inline;width:40px;height:8px;min-height:0;vertical-align:middle"><rect x="1" y="1" width="38" height="6" fill="currentColor" fill-opacity="0.35" stroke="currentColor"${i ? ` stroke-dasharray="${i * 3} 3"` : ''}/></svg> ${escape(s.label)} (${i ? `dash ${i * 3}/3` : 'solid'})</span>`).join(' · ')}</figcaption></figure>`;
@@ -187,8 +191,36 @@ function tablePage(count, settings, slotId) {
   const pageCount = Math.max(1, Math.ceil(count / pageSize));
   const page = settings.exportAll ? 0 : Math.max(0, Math.min(pageCount - 1, Math.floor(Number(settings.tablePages?.[slotId]) || 0)));
   const offset = page * pageSize;
-  const pager = pageCount > 1 ? `<nav class="multiplier-overview-controls no-print" tabindex="-1" aria-label="${escape(slotId)} analytical table pages"><button type="button" data-mult-page-action="previous" data-mult-page="${page - 1}" data-slot="${escape(slotId)}"${page === 0 ? ' disabled' : ''}>Previous</button><span>Rows ${number(offset + 1)}–${number(Math.min(count, offset + pageSize))} of ${number(count)}.${slotId === 'comparison' ? '' : ' CSV includes all selected rows.'}</span><button type="button" data-mult-page-action="next" data-mult-page="${page + 1}" data-slot="${escape(slotId)}"${page + 1 >= pageCount ? ' disabled' : ''}>Next</button></nav>` : '';
+  const pager = pageCount > 1 ? `<nav class="multiplier-overview-controls no-print" tabindex="-1" aria-label="${escape(slotId)} analytical table pages"><button type="button" data-mult-page-action="previous" data-mult-page="${page - 1}" data-slot="${escape(slotId)}"${page === 0 ? ' disabled' : ''}>Previous</button><span>Rows ${number(offset + 1)}–${number(Math.min(count, offset + pageSize))} of ${number(count)}.${slotId === 'comparison' || slotId.startsWith('sheet-') ? '' : ' CSV includes all selected rows.'}</span><button type="button" data-mult-page-action="next" data-mult-page="${page + 1}" data-slot="${escape(slotId)}"${page + 1 >= pageCount ? ' disabled' : ''}>Next</button></nav>` : '';
   return { page, offset, pageSize, pager };
+}
+
+function hourSheet(selection, order, bands, origin, settings, slotId) {
+  const byHour = new Map(selection.hourly.map(row => [row.start - (origin ?? 0), row]));
+  const { offset, pageSize, pager } = tablePage(order.length, settings, `sheet-${slotId}`);
+  const first = order[offset];
+  let running = selection.opening.raw;
+  for (const [hour, row] of byHour) {
+    if (hour >= first) break;
+    running = row.cumulativeRaw;
+  }
+  let previousDay;
+  const rows = order.slice(offset, offset + pageSize).map(hour => {
+    const row = byHour.get(hour);
+    if (row) running = row.cumulativeRaw;
+    const day = origin == null ? new Date(hour).toISOString().slice(0, 10) : `Day ${Math.floor(hour / 86400000) + 1}`;
+    const dayLabel = day === previousDay ? '' : day;
+    previousDay = day;
+    const link = (count, band) => {
+      if (!count) return '';
+      if (band === 'Unknown') return number(count);
+      const attr = band ? `class="log-hour-band" data-band="${escape(band)}"` : 'class="log-hour"';
+      return `<a href="#" ${attr} data-hour="${row.start / 3600000}">${number(count)}</a>`;
+    };
+    return [dayLabel, new Date(hour).toISOString().slice(11, 13) + ':00Z',
+      ...bands.map(band => link(row?.rawByBand.get(band), band)), link(row?.raw), number(running)];
+  });
+  return pager + table(['Day', 'Hour (UTC)', ...bands, 'All', 'Accum.'], rows, 'New multiplier credits by hour');
 }
 
 export function renderMultiplierOverviewPanel(selection, settings = {}, slotId = 'A') {
@@ -229,7 +261,7 @@ export function renderMultiplierOverviewPanel(selection, settings = {}, slotId =
     qualification = `<p>Inferred styles · recorded radio-minutes, not all search time. ${growth.supported ? 'Score growth is order-dependent, not a causal strategy effect.' : `Score attribution unavailable: ${escape(growth.reason)}`}</p>`;
     note += growth.supported ? `<p>Each event's score difference belongs to its inferred style/radio in original scorer order, including timestamp ties. Interactions are allocated once, not attributed to a filtered multiplier type. Displayed groups plus ${number(growth.unassignedGrowth)} points from QTCs/other filtered-out events reconcile to ${number(growth.stationGrowth)} station-wide growth.</p>` : '';
   } else if (view === 'hourly') {
-    chart = overviewChart([{ label: 'New credits per UTC hour', points: selection.hourly.map((r) => ({ ts: r.start, start: r.start, end: r.start + 3600000, value: r.raw })) }], 'Hourly multiplier credits', settings.chartBounds, settings);
+    chart = settings.sharedHourlyChart ? '' : overviewChart([{ label: 'New credits per UTC hour', points: selection.hourly.map((r) => ({ ts: r.start, start: r.start, end: r.start + 3600000, value: r.raw })) }], 'Hourly multiplier credits', settings.chartBounds, settings);
     note = `<p>Hour rates use observed duration. Endpoints include their recorded minute; explicit time limits are respected. Sub-minute rates are unavailable. ${selection.gaps.length ? `${selection.gaps.length} empty intervals appear in tables/CSV. No matching QSO activity may still include QTC traffic; time outside log evidence is unknown.` : ''}</p>`;
     const score = multiplierHourlyScoreGrowth(selection);
     qualification = `<p>${score.supported ? 'Score growth is station-wide; filters do not recompute the score.' : `Score growth unavailable: ${escape(score.reason)}`}</p>`;
@@ -245,7 +277,7 @@ export function renderMultiplierOverviewPanel(selection, settings = {}, slotId =
   const detail = pager + table(data.headers, rows, OVERVIEW_VIEWS.find(([id]) => id === view)?.[1] || 'Multiplier overview');
   const unavailable = selection.source.undated.length && view !== 'undated' ? `<p>${number(selection.undatedTotals?.qsos)} matching QSOs with missing time and ${number(selection.undatedTotals?.raw)} raw credits are excluded from these dated totals. Check the original records in the Log view. Their membership in the selected time range is unknown.</p>` : '';
   // Missing-time notices and unsupported results stay visible; secondary methods are bottom disclosures.
-  return `${context}${unavailable}${qualification}${actions}${view === 'undated' ? note : ''}${chart}${chart ? `<details${page > 0 || settings.exportAll ? ' open' : ''}><summary>Exact values</summary>${detail}</details>` : detail}${note && view !== 'undated' ? `<details class="report-more"><summary>More</summary>${note}</details>` : ''}`;
+  return `${context}${unavailable}${qualification}${actions}${view === 'undated' ? note : ''}${chart}${settings.hourSheet || ''}${chart || settings.sharedHourlyChart ? `<details${page > 0 || settings.exportAll ? ' open' : ''}><summary>Exact values</summary>${detail}</details>` : detail}${note && view !== 'undated' ? `<details class="report-more"><summary>More</summary>${note}</details>` : ''}`;
 }
 
 export function renderWorkedMultiplierComparison(slots, settings = {}) {
@@ -269,10 +301,10 @@ export function renderWorkedMultiplierComparison(slots, settings = {}) {
     for (const events of [timeline, undated]) {
       for (const event of events) {
         for (const credit of event.credits) {
-          if (!group.credits.has(credit.identity)) group.credits.set(credit.identity, { credit, worked: new Set(), unknown: new Set() });
+          if (!group.credits.has(credit.identity)) group.credits.set(credit.identity, { credit, worked: new Map(), unknown: new Set() });
           const row = group.credits.get(credit.identity);
           if (events === undated && timeFiltered) row.unknown.add(slot.id);
-          else row.worked.add(slot.id);
+          else if (!row.worked.has(slot.id)) row.worked.set(slot.id, event.index);
         }
       }
     }
@@ -289,7 +321,7 @@ export function renderWorkedMultiplierComparison(slots, settings = {}) {
     escape(credit.entityLabel || credit.entityKey), escape(groupLabel(credit.group)), escape(credit.scopeKey || 'All'),
     ...loaded.map(({ id }) => {
       if (!comparableSlots.has(id)) return 'N/A';
-      if (worked.has(id)) return '✓ Worked';
+      if (worked.has(id)) return `<button type="button" class="multiplier-qso-link" data-slot="${escape(id)}" data-qso-index="${worked.get(id)}">✓ Worked</button>`;
       return unknown.has(id) ? 'Time unknown' : 'No credit';
     })
   ]);
@@ -335,7 +367,33 @@ export function renderMultiplierOverview(slots, settings = {}) {
     bounds.start = Math.min(bounds.start, start - origin);
     bounds.end = Math.max(bounds.end, end - origin);
   }
-  return slots.map((slot) => {
+  const hourly = !settings.view || settings.view === 'hourly';
+  const sheetHours = new Set();
+  const bands = new Set(settings.sheetBands || []);
+  if (hourly) for (const { id, selection } of ready) {
+    for (const row of selection.hourly) {
+      sheetHours.add(row.start - (origins.get(id) ?? 0));
+      for (const band of row.rawByBand.keys()) bands.add(band);
+    }
+  }
+  const order = [...sheetHours].sort((a, b) => a - b);
+  const chartSlots = hourly ? comparable.filter(slot => slot.selection.hourly.length) : [];
+  const combined = chartSlots.length > 1;
+  let comparisonChart = '';
+  if (combined) {
+    const series = chartSlots.map(({ id, label, selection }) => {
+      const origin = origins.get(id) ?? 0;
+      const { meta, start } = selection.source;
+      return {
+        label: [label, meta.stationCallsign, Number.isFinite(start) ? new Date(start).getUTCFullYear() : ''].filter(Boolean).join(' · '),
+        origin,
+        points: selection.hourly.map(row => ({ ts: row.start - origin, start: row.start - origin, end: row.start - origin + 3600000, value: row.raw }))
+      };
+    });
+    comparisonChart = `<div class="multiplier-hour-comparison">${overviewChart(series, 'Hourly multiplier credits', bounds,
+      { ...settings, contestDayOrigin: origins.size ? 0 : undefined, groupBars: true })}</div>`;
+  }
+  return comparisonChart + slots.map((slot) => {
     if (!slot.selection) return `<section class="multiplier-overview-panel"><h3>${escape(slot.label)}</h3><p>No log loaded.</p></section>`;
     if (!slot.selection.source.supported) return `<section class="multiplier-overview-panel" data-slot="${escape(slot.id)}"><h3>${escape(slot.label)}</h3><p class="state-card">${escape(slot.selection.source.reason)}</p></section>`;
     const compatibility = reference ? multiplierCompatibility(reference.selection.source, slot.selection.source) : { compatible: false, reason: '' };
@@ -343,6 +401,6 @@ export function renderMultiplierOverview(slots, settings = {}) {
     const totals = settings.view === 'undated' ? slot.selection.undatedTotals : slot.selection.totals;
     const origin = origins.get(slot.id);
     const localBounds = (range) => ({ ...range, start: range.start + (origin ?? 0), end: range.end + (origin ?? 0) });
-    return `<section class="multiplier-overview-panel" data-slot="${escape(slot.id)}"><h3>${escape(slot.label)} · ${escape(slot.selection.source.meta.stationCallsign || '')}</h3>${message}<p>${number(totals.raw)} raw credits · ${number(totals.weighted)} weighted credits · ${number(totals.bearingQsos)} multiplier-bearing QSOs</p><button type="button" class="multiplier-overview-csv no-print" data-slot="${escape(slot.id)}">Export this view CSV</button>${renderMultiplierOverviewPanel(slot.selection, { ...settings, ...(settings.tradeoffBySlot?.[slot.id] || {}), contestDayOrigin: origin, chartBounds: compatibility.compatible ? localBounds(bounds) : undefined, rateBounds: compatibility.compatible ? Object.fromEntries(Object.entries(rateBounds).map(([key, range]) => [key, localBounds(range)])) : undefined }, slot.id)}</section>`;
+    return `<section class="multiplier-overview-panel" data-slot="${escape(slot.id)}"><h3>${escape(slot.label)} · ${escape(slot.selection.source.meta.stationCallsign || '')}</h3>${message}<p>${number(totals.raw)} raw credits · ${number(totals.weighted)} weighted credits · ${number(totals.bearingQsos)} multiplier-bearing QSOs</p><button type="button" class="multiplier-overview-csv no-print" data-slot="${escape(slot.id)}">Export this view CSV</button>${renderMultiplierOverviewPanel(slot.selection, { ...settings, ...(settings.tradeoffBySlot?.[slot.id] || {}), sharedHourlyChart: combined && chartSlots.includes(slot), hourSheet: hourly ? hourSheet(slot.selection, slot.selection.hourly.length ? order : [], [...bands], origin, settings, slot.id) : '', contestDayOrigin: origin, chartBounds: compatibility.compatible ? localBounds(bounds) : undefined, rateBounds: compatibility.compatible ? Object.fromEntries(Object.entries(rateBounds).map(([key, range]) => [key, localBounds(range)])) : undefined }, slot.id)}</section>`;
   }).join('');
 }

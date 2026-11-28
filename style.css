@@ -7100,6 +7100,7 @@ body.ui-theme-nt .bar-value {
 .multiplier-overview-panel fieldset { min-width: 0; max-width: 100%; box-sizing: border-box; }
 .multiplier-overview-panel legend { max-width: 100%; overflow-wrap: anywhere; }
 .multiplier-overview-controls select, .multiplier-overview-controls button { min-height: 34px; }
+.multiplier-hour-comparison { grid-column: 1 / -1; }
 .multiplier-overview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 12px; }
 .multiplier-overview-panel { min-width: 0; padding: 12px; border: 1px solid #b8cbe0; border-radius: 6px; background: #f8fbfe; }
 .multiplier-table-wrap { max-width: 100%; overflow-x: auto; margin-top: 8px; }

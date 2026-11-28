@@ -2,6 +2,12 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.3.61 (2026-11-28)
+
+- Show compatible logs together on the hourly multiplier chart. Each station’s hour sheet shows new credits by band, the hourly total, and the running total.
+- Link hour-sheet counts to the original UTC hour and band, and worked multipliers to the QSO that earned the credit.
+- Keep empty selections out of hourly comparisons and refresh the cross-edition RBN chart when a filter hides a station.
+
 ## v6.3.60 (2026-11-28)
 
 - Align multiplier charts and the RBN signal overlay by contest day and UTC time when comparing different editions. The RBN legend identifies each edition.

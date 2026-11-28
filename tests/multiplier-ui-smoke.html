@@ -112,10 +112,25 @@
       if (count === 2) {
         await report('Multipliers'); await view('hourly');
         check('Cross-year multiplier charts label both contest days consistently',
-          [...doc.querySelectorAll('.multiplier-chart')].filter(chart => chart.textContent.includes('Day 1 12:00Z')).length === 2);
+          [...doc.querySelectorAll('.multiplier-chart')].filter(chart => chart.textContent.includes('Day 1 12:00Z')).length === 1
+          && doc.querySelectorAll('.multiplier-hour-comparison .multiplier-bar').length === 2
+          && doc.querySelectorAll('.multiplier-overview-panel .log-hour-band').length >= 2);
         const matrix = doc.querySelector('.worked-multiplier-comparison');
         check('Shared multiplier table identifies both editions and shows credited multipliers',
           matrix?.textContent.includes('2023') && matrix.textContent.includes('2026') && matrix.textContent.includes('✓ Worked'));
+        const bandLink = doc.querySelector('.multiplier-overview-panel[data-slot="B"] .log-hour-band');
+        bandLink.click();
+        await waitFor(() => doc.getElementById('viewTitle').textContent.trim() === 'Log');
+        check('The band cell opens the original UTC hour and band of Log B',
+          state.logTimeRange?.startTs === Date.UTC(2023, 6, 8, 12) && state.logBandFilter === bandLink.dataset.band);
+        state.logTimeRange = null;
+        state.logBandFilter = '';
+        await report('Multipliers');
+        doc.querySelector('.worked-multiplier-comparison .multiplier-qso-link[data-slot="B"]').click();
+        await waitFor(() => doc.querySelector('#multiplier-clear-log-focus'));
+        check('A worked multiplier opens the credited contact from Log B', state.multiplierLogFocus?.slotId === 'B'
+          && Number.isInteger(state.multiplierLogFocus.index));
+        doc.querySelector('#multiplier-clear-log-focus').click();
         for (const title of ['Qs by minute', 'Points by minute']) {
           await report(title);
           const grids = [...doc.querySelectorAll('.minute-grid-table')];

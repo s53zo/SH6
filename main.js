@@ -182,7 +182,7 @@
 
   let reports = [];
 
-  const APP_VERSION = 'v6.3.61';
+  const APP_VERSION = 'v6.3.62';
   const EMPTY_ANALYSIS_RESOURCE_LIST = Object.freeze([]);
   const performanceTimeline = {
     events: [],
@@ -284,40 +284,40 @@
   ]);
   const COMPARE_PERSPECTIVE_STORAGE_KEY = 'sh6_compare_perspectives_v1';
   const COMPARE_PERSPECTIVE_LIMIT = 12;
-  const COMPARE_WORKSPACE_MODULE_URL = './modules/compare/workspace-ui.js?v=6.3.61';
-  const COMPARE_CONTROLLER_RUNTIME_MODULE_URL = './modules/compare/controller-runtime.js?v=6.3.61';
-  const COMPARE_INSIGHTS_MODEL_MODULE_URL = './modules/compare/insights-model.js?v=6.3.61';
-  const COMPARE_INSIGHTS_UI_MODULE_URL = './modules/compare/insights-ui.js?v=6.3.61';
-  const RETAINED_RUNTIME_MODULE_URL = './modules/reports/retained-runtime.js?v=6.3.61';
-  const NAVIGATION_RUNTIME_MODULE_URL = './modules/ui/navigation-runtime.js?v=6.3.61';
-  const STORAGE_RUNTIME_MODULE_URL = './modules/storage/runtime.js?v=6.3.61';
-  const ARCHIVE_CLIENT_MODULE_URL = './modules/archive/client.js?v=6.3.61';
-  const ARCHIVE_SEARCH_RUNTIME_MODULE_URL = './modules/archive/search-runtime.js?v=6.3.61';
-  const LOAD_PANEL_RUNTIME_MODULE_URL = './modules/ui/load-panel-runtime.js?v=6.3.61';
-  const ANALYSIS_CONTROLS_RUNTIME_MODULE_URL = './modules/ui/analysis-controls-runtime.js?v=6.3.61';
-  const COACH_RUNTIME_MODULE_URL = './modules/coach/runtime.js?v=6.3.61';
-  const CANVAS_ZOOM_RUNTIME_MODULE_URL = './modules/ui/canvas-zoom-runtime.js?v=6.3.61';
-  const RBN_SIGNAL_EXPORT_RUNTIME_MODULE_URL = './modules/spots/signal-export-runtime.js?v=6.3.61';
-  const SPOTS_COMPARE_RUNTIME_MODULE_URL = './modules/spots/compare-runtime.js?v=6.3.61';
-  const SPOTS_DRILLDOWN_RUNTIME_MODULE_URL = './modules/spots/drilldown-runtime.js?v=6.3.61';
-  const SPOTS_COACH_SUMMARY_RUNTIME_MODULE_URL = './modules/spots/coach-summary-runtime.js?v=6.3.61';
-  const SPOTS_DIAGNOSTICS_RUNTIME_MODULE_URL = './modules/spots/diagnostics-runtime.js?v=6.3.61';
-  const SPOTS_CHARTS_RUNTIME_MODULE_URL = './modules/spots/charts-runtime.js?v=6.3.61';
-  const SPOTS_DATA_RUNTIME_MODULE_URL = './modules/spots/data-runtime.js?v=6.3.61';
-  const SPOTS_ACTIONS_RUNTIME_MODULE_URL = './modules/spots/actions-runtime.js?v=6.3.61';
-  const RBN_COMPARE_CHART_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-chart-runtime.js?v=6.3.61';
-  const RBN_COMPARE_VIEW_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-view-runtime.js?v=6.3.61';
-  const RBN_COMPARE_MODEL_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-model-runtime.js?v=6.3.61';
-  const RBN_COMPARE_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-runtime.js?v=6.3.61';
-  const INVESTIGATION_ACTIONS_RUNTIME_MODULE_URL = './modules/ui/investigation-actions-runtime.js?v=6.3.61';
-  const INVESTIGATION_WORKSPACE_MODULE_URL = './modules/reports/investigation-workspace.js?v=6.3.61';
-  const SESSION_CODEC_MODULE_URL = './modules/session/codec.js?v=6.3.61';
-  const SESSION_PERSPECTIVES_MODULE_URL = './modules/session/perspectives.js?v=6.3.61';
-  const EXPORT_RUNTIME_MODULE_URL = './modules/export/runtime.js?v=6.3.61';
-  const QTC_RUNTIME_MODULE_URL = './modules/qtc/runtime.js?v=6.3.61';
-  const MULTIPLIER_OPPORTUNITIES_MODEL_MODULE_URL = './modules/multipliers/opportunities-model.js?v=6.3.61';
-  const MULTIPLIER_OPPORTUNITIES_VIEW_MODULE_URL = './modules/multipliers/opportunities-view.js?v=6.3.61';
-  const RADIO_RUNTIME_MODULE_URL = './modules/radio/runtime.js?v=6.3.61';
+  const COMPARE_WORKSPACE_MODULE_URL = './modules/compare/workspace-ui.js?v=6.3.62';
+  const COMPARE_CONTROLLER_RUNTIME_MODULE_URL = './modules/compare/controller-runtime.js?v=6.3.62';
+  const COMPARE_INSIGHTS_MODEL_MODULE_URL = './modules/compare/insights-model.js?v=6.3.62';
+  const COMPARE_INSIGHTS_UI_MODULE_URL = './modules/compare/insights-ui.js?v=6.3.62';
+  const RETAINED_RUNTIME_MODULE_URL = './modules/reports/retained-runtime.js?v=6.3.62';
+  const NAVIGATION_RUNTIME_MODULE_URL = './modules/ui/navigation-runtime.js?v=6.3.62';
+  const STORAGE_RUNTIME_MODULE_URL = './modules/storage/runtime.js?v=6.3.62';
+  const ARCHIVE_CLIENT_MODULE_URL = './modules/archive/client.js?v=6.3.62';
+  const ARCHIVE_SEARCH_RUNTIME_MODULE_URL = './modules/archive/search-runtime.js?v=6.3.62';
+  const LOAD_PANEL_RUNTIME_MODULE_URL = './modules/ui/load-panel-runtime.js?v=6.3.62';
+  const ANALYSIS_CONTROLS_RUNTIME_MODULE_URL = './modules/ui/analysis-controls-runtime.js?v=6.3.62';
+  const COACH_RUNTIME_MODULE_URL = './modules/coach/runtime.js?v=6.3.62';
+  const CANVAS_ZOOM_RUNTIME_MODULE_URL = './modules/ui/canvas-zoom-runtime.js?v=6.3.62';
+  const RBN_SIGNAL_EXPORT_RUNTIME_MODULE_URL = './modules/spots/signal-export-runtime.js?v=6.3.62';
+  const SPOTS_COMPARE_RUNTIME_MODULE_URL = './modules/spots/compare-runtime.js?v=6.3.62';
+  const SPOTS_DRILLDOWN_RUNTIME_MODULE_URL = './modules/spots/drilldown-runtime.js?v=6.3.62';
+  const SPOTS_COACH_SUMMARY_RUNTIME_MODULE_URL = './modules/spots/coach-summary-runtime.js?v=6.3.62';
+  const SPOTS_DIAGNOSTICS_RUNTIME_MODULE_URL = './modules/spots/diagnostics-runtime.js?v=6.3.62';
+  const SPOTS_CHARTS_RUNTIME_MODULE_URL = './modules/spots/charts-runtime.js?v=6.3.62';
+  const SPOTS_DATA_RUNTIME_MODULE_URL = './modules/spots/data-runtime.js?v=6.3.62';
+  const SPOTS_ACTIONS_RUNTIME_MODULE_URL = './modules/spots/actions-runtime.js?v=6.3.62';
+  const RBN_COMPARE_CHART_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-chart-runtime.js?v=6.3.62';
+  const RBN_COMPARE_VIEW_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-view-runtime.js?v=6.3.62';
+  const RBN_COMPARE_MODEL_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-model-runtime.js?v=6.3.62';
+  const RBN_COMPARE_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-runtime.js?v=6.3.62';
+  const INVESTIGATION_ACTIONS_RUNTIME_MODULE_URL = './modules/ui/investigation-actions-runtime.js?v=6.3.62';
+  const INVESTIGATION_WORKSPACE_MODULE_URL = './modules/reports/investigation-workspace.js?v=6.3.62';
+  const SESSION_CODEC_MODULE_URL = './modules/session/codec.js?v=6.3.62';
+  const SESSION_PERSPECTIVES_MODULE_URL = './modules/session/perspectives.js?v=6.3.62';
+  const EXPORT_RUNTIME_MODULE_URL = './modules/export/runtime.js?v=6.3.62';
+  const QTC_RUNTIME_MODULE_URL = './modules/qtc/runtime.js?v=6.3.62';
+  const MULTIPLIER_OPPORTUNITIES_MODEL_MODULE_URL = './modules/multipliers/opportunities-model.js?v=6.3.62';
+  const MULTIPLIER_OPPORTUNITIES_VIEW_MODULE_URL = './modules/multipliers/opportunities-view.js?v=6.3.62';
+  const RADIO_RUNTIME_MODULE_URL = './modules/radio/runtime.js?v=6.3.62';
   const SQLJS_BASE_URLS = [
     'https://cdn.jsdelivr.net/npm/sql.js@1.8.0/dist/',
     'https://unpkg.com/sql.js@1.8.0/dist/'
@@ -1221,7 +1221,8 @@
           state.sessionNotice.push(`Permalink needs local log upload for slot ${id}${label}.`);
           pendingPermalinkLocalUploads.push({
             id,
-            fileName: data.file?.name || ''
+            fileName: data.file?.name || '',
+            settings: data
           });
           if (id === 'A') resetMainSlot();
           else resetCompareSlot(id);
@@ -1264,6 +1265,8 @@
           }
         }
       }
+      state.allCallsignsCountryFilter = migrated.logFilters?.callsignsCountry || '';
+      permalinkLogPromptQueue = pendingPermalinkLocalUploads;
       updateLoadSummary();
       invalidateCompareLogData();
       updateBandRibbon();
@@ -1276,11 +1279,55 @@
     } finally {
       if (shouldShowRestoreOverlay) closeSessionRestoreOverlay();
     }
-    queuePermalinkLogPrompts(options.fromPermalink ? pendingPermalinkLocalUploads : []);
+    showNextPermalinkLogPrompt();
   }
 
-  function buildPermalink() {
-    return getSessionCodec().buildPermalink();
+  function buildPermalink(options) {
+    return getSessionCodec().buildPermalink(options);
+  }
+
+  function updateActiveFilterBanner() {
+    const banner = document.getElementById('activeReportFilters');
+    if (!banner || !sessionCodec) return;
+    const descriptions = sessionCodec.filterDescriptions();
+    banner.hidden = descriptions.length === 0;
+    document.getElementById('activeFilterSummary').textContent = descriptions.join(' · ');
+  }
+
+  function clearReportFilters() {
+    applySessionFilters({});
+    state.allCallsignsCountryFilter = '';
+    state.multiplierLogFocus = null;
+    state.compareTimeRangeLock = null;
+    state.globalBandFilter = state.globalRadioFilter = '';
+    state.globalYearsFilter = [];
+    state.globalMonthsFilter = [];
+    state.logPage = 0;
+    state.multiplierOverview = { ...state.multiplierOverview, tablePages: {} };
+    delete state.multiplierOverview.mode;
+    delete state.multiplierOverview.group;
+    state.multiplierOpportunitiesFilters = {};
+    state.multiplierOpportunitiesSelectedKey = '';
+    multiplierOpportunitiesModelCache = null;
+    compareInsightsModelCache = null;
+    for (const id of ['A', 'B', 'C', 'D']) {
+      const slot = getSlotById(id);
+      if (!slot) continue;
+      slot.bandDerivedCache = new Map();
+      slot.radioDerivedCache = new Map();
+      slot.periodFilterCache = new Map();
+      for (const source of [slot.spotsState, slot.rbnState]) {
+        if (!source?.bandFilter?.length) continue;
+        source.bandFilter = [];
+        computeSpotsStats(slot, source);
+      }
+    }
+    invalidateCompareLogData();
+    updateBandRibbon();
+    updatePeriodRibbon();
+    updateActiveFilterBanner();
+    renderActiveReport();
+    scheduleAutosaveSession();
   }
 
   function buildMapPermalink(scope, key, full = false) {
@@ -1994,8 +2041,8 @@
 
   async function loadMultiplierOverviewModule() {
     const [model, view] = await Promise.all([
-      import('./modules/multipliers/overview-model.js?v=6.3.61'),
-      import('./modules/multipliers/overview-view.js?v=6.3.61')
+      import('./modules/multipliers/overview-model.js?v=6.3.62'),
+      import('./modules/multipliers/overview-view.js?v=6.3.62')
     ]);
     multiplierOverviewRuntime = { ...model, ...view };
   }
@@ -3633,6 +3680,11 @@
     `;
     const skip = () => {
       if (permalinkLogPromptQueue.length) permalinkLogPromptQueue.shift();
+      if (!permalinkLogPromptQueue.length) {
+        updateBandRibbon();
+        syncPeriodFiltersWithAvailableData();
+        renderActiveReport();
+      }
       closePermalinkLogPrompt();
       showNextPermalinkLogPrompt();
     };
@@ -3663,22 +3715,6 @@
       uploadBtn.focus();
     }
     if (skipBtn) skipBtn.addEventListener('click', skip);
-  }
-
-  function queuePermalinkLogPrompts(entries) {
-    permalinkLogPromptQueue = Array.isArray(entries)
-      ? entries
-        .map((entry) => ({
-          id: String(entry?.id || '').toUpperCase(),
-          fileName: String(entry?.fileName || '')
-        }))
-        .filter((entry) => entry.id)
-      : [];
-    if (!permalinkLogPromptQueue.length) {
-      closePermalinkLogPrompt();
-      return;
-    }
-    showNextPermalinkLogPrompt();
   }
 
   function resolvePermalinkLogPromptForSlot(slotId) {
@@ -3890,7 +3926,7 @@
     const bands = getAvailableBands(state.compareCount > 1);
     const active = (state.globalBandFilter || '').trim();
     const hasActive = active && bands.some((b) => String(b).toUpperCase() === active.toUpperCase());
-    if (active && !hasActive) state.globalBandFilter = '';
+    if (!permalinkLogPromptQueue.length && active && !hasActive) state.globalBandFilter = '';
     const selected = (state.globalBandFilter || '').trim();
     let html = '<span class="band-label">Band:</span>';
     html += `<a href="#" class="band-pill${selected ? '' : ' active'}" data-band="">All</a>`;
@@ -3917,8 +3953,10 @@
     if (!dom.radioFilterRibbon || !radioRuntime) return;
     const ids = getAvailableRadioIds();
     if (!ids.length) {
-      state.globalRadioFilter = '';
-      state.logRadioFilter = '';
+      if (!permalinkLogPromptQueue.length) {
+        state.globalRadioFilter = '';
+        state.logRadioFilter = '';
+      }
       dom.radioFilterRibbon.innerHTML = '';
       dom.radioFilterRibbon.hidden = true;
       return;
@@ -3927,8 +3965,8 @@
     const allQsos = getActiveCompareSlots().flatMap(({ slot }) => slot?.fullQsoData?.qsos || slot?.qsoData?.qsos || []);
     const hasMissing = allQsos.some((q) => !getRadioRuntime().getQsoRadioId(q));
     const selected = String(state.globalRadioFilter || '').trim().toUpperCase();
-    if (selected && selected !== getRadioRuntime().RADIO_MISSING_FILTER && !ids.includes(selected)) state.globalRadioFilter = '';
-    if (selected === getRadioRuntime().RADIO_MISSING_FILTER && !hasMissing) state.globalRadioFilter = '';
+    if (!permalinkLogPromptQueue.length && selected && selected !== getRadioRuntime().RADIO_MISSING_FILTER && !ids.includes(selected)) state.globalRadioFilter = '';
+    if (!permalinkLogPromptQueue.length && selected === getRadioRuntime().RADIO_MISSING_FILTER && !hasMissing) state.globalRadioFilter = '';
     const active = String(state.globalRadioFilter || '').trim().toUpperCase();
     state.logRadioFilter = active;
     const pills = [
@@ -6696,7 +6734,10 @@
         inputBytes: Number(file.size) || String(text || '').length,
         slotId: String(slotId || 'A')
       });
-      const parsed = await applyLoadedLogToSlot(slotId, text, file.name, file.size, sourceLabel || 'Uploaded', statusEl, undefined, { rawBytes: fileBytes });
+      const pending = permalinkLogPromptQueue.find(entry => entry.id === String(slotId || 'A').toUpperCase());
+      const parsed = await applyLoadedLogToSlot(slotId, text, file.name, file.size, sourceLabel || 'Uploaded', statusEl, undefined, {
+        rawBytes: fileBytes, scoringRuleOverride: pending?.settings?.scoringRuleOverride
+      });
       if (parsed && parsed.type === 'unknown') {
         showInvalidFileAlert('Invalid log file. The format could not be recognized.');
         return null;
@@ -6704,7 +6745,13 @@
         showInvalidFileAlert('No QSOs parsed. Check that the file is a valid EDI, ADIF, CBF, or Cabrillo log.');
         return null;
       }
-      if (parsed) resolvePermalinkLogPromptForSlot(slotId);
+      if (parsed && pending) {
+        applySpotSettings(getSlotById(slotId), pending.settings);
+        resolvePermalinkLogPromptForSlot(slotId);
+        updateBandRibbon();
+        syncPeriodFiltersWithAvailableData();
+        renderActiveReport();
+      }
       return parsed || null;
     } catch (err) {
       console.error('File parse failed:', err);
@@ -6823,7 +6870,7 @@ function syncEngineCompareLogForSlot(slot) {
     target.logPage = 0;
     if (target === state) {
       state.notInMasterPage = 0;
-      state.allCallsignsCountryFilter = '';
+      if (!permalinkLogPromptQueue.some(entry => entry.id === slotKey)) state.allCallsignsCountryFilter = '';
       state.competitorCoach = createCompetitorCoachState(state.competitorCoach);
     }
     const statusTarget = statusEl || getStatusElBySlot(slotId);
@@ -7317,6 +7364,7 @@ function syncEngineCompareLogForSlot(slot) {
   }
 
   function syncPeriodFiltersWithAvailableData() {
+    if (permalinkLogPromptQueue.length) return false;
     const normalizedYears = normalizePeriodYears(state.globalYearsFilter);
     const normalizedMonths = normalizePeriodMonths(state.globalMonthsFilter);
     const availableYears = getAvailableYearsForPeriodFilter();
@@ -20930,12 +20978,12 @@ function syncEngineCompareLogForSlot(slot) {
     if(!integrityModules) {
       if(integrityLoadError) return `<p class="state-warning">Log integrity review unavailable: ${escapeHtml(integrityLoadError)}. Reload to retry.</p>`;
       if(!integrityLoading) integrityLoading=Promise.all([
-        import('./modules/integrity/model.js?v=6.3.61'),
-        import('./modules/integrity/view.js?v=6.3.61'),
-        import('./modules/integrity/evidence.js?v=6.3.61'),
-        import('./modules/integrity/impact.js?v=6.3.61'),
-        import('./modules/integrity/spots.js?v=6.3.61'),
-        import('./modules/integrity/spot-view.js?v=6.3.61')
+        import('./modules/integrity/model.js?v=6.3.62'),
+        import('./modules/integrity/view.js?v=6.3.62'),
+        import('./modules/integrity/evidence.js?v=6.3.62'),
+        import('./modules/integrity/impact.js?v=6.3.62'),
+        import('./modules/integrity/spots.js?v=6.3.62'),
+        import('./modules/integrity/spot-view.js?v=6.3.62')
       ]).then(([model,view,evidence,impact,spots,spotView])=>{integrityModules={...model,...view,...evidence,...impact,...spots,...spotView};renderActiveReport();})
         .catch(error=>{integrityLoading=null;integrityLoadError=error.message;renderActiveReport();});
       return '<p>Loading log integrity review…</p>';
@@ -21003,6 +21051,7 @@ function syncEngineCompareLogForSlot(slot) {
   }
 
   function bindReportInteractions(reportId) {
+    updateActiveFilterBanner();
     updateDataStatus();
     dom.viewContainer.querySelectorAll('[data-audit-hour]').forEach(link => {
       let keyboardActivation = false, opened = null;
@@ -21644,30 +21693,8 @@ function syncEngineCompareLogForSlot(slot) {
       }
       if (clearFilters) {
         clearFilters.addEventListener('click', (evt) => {
-          state.multiplierLogFocus = null;
           evt.preventDefault();
-          state.logSearch = '';
-          state.logFieldFilter = '';
-          state.logBandFilter = '';
-          state.logModeFilter = '';
-          state.logRadioFilter = '';
-          state.globalRadioFilter = '';
-          updateRadioRibbon();
-          state.logOpFilter = '';
-          state.logCallLenFilter = null;
-          state.logCallStructFilter = '';
-          state.logCountryFilter = '';
-          state.logContinentFilter = '';
-          state.logCqFilter = '';
-          state.logItuFilter = '';
-          state.logOperatingStyleFilter = null;
-          state.logRange = null;
-          state.logTimeRange = null;
-          state.logHeadingRange = null;
-          state.logStationQsoRange = null;
-          state.logDistanceRange = null;
-          state.logPage = 0;
-          renderReportWithLoading(reports[state.activeIndex]);
+          clearReportFilters();
         });
       }
       const compareButtons = document.querySelectorAll('.compare-window-btn');
@@ -21712,8 +21739,8 @@ function syncEngineCompareLogForSlot(slot) {
       const perspectiveApplyButtons = document.querySelectorAll('.session-perspective-apply');
       const perspectiveDeleteButtons = document.querySelectorAll('.session-perspective-delete');
       if (permalinkBtn) {
-        permalinkBtn.addEventListener('click', async () => {
-          const link = buildPermalink();
+        const copyPermalink = async (fullData) => {
+          const link = buildPermalink({ fullData });
           try {
             if (navigator.clipboard && navigator.clipboard.writeText) {
               await navigator.clipboard.writeText(link);
@@ -21730,6 +21757,17 @@ function syncEngineCompareLogForSlot(slot) {
           }
           trackEvent('session_permalink_copy', { method: 'prompt' });
           window.prompt('Copy permalink:', link);
+        };
+        permalinkBtn.addEventListener('click', () => {
+          const descriptions = getSessionCodec().filterDescriptions();
+          if (!descriptions.length) return copyPermalink(false);
+          const dialog = document.getElementById('permalinkFilterChoice');
+          document.getElementById('permalinkFilterSummary').textContent = descriptions.join(' · ');
+          dialog.querySelector('form').onsubmit = (event) => {
+            const choice = event.submitter?.value;
+            if (choice === 'filtered' || choice === 'full') copyPermalink(choice === 'full');
+          };
+          dialog.showModal();
         });
       }
       if (saveBtn) {
@@ -23051,6 +23089,7 @@ function syncEngineCompareLogForSlot(slot) {
         renderActiveReport();
       });
     }
+    document.getElementById('clearReportFilters')?.addEventListener('click', clearReportFilters);
     if (dom.periodFilterRibbon) {
       dom.periodFilterRibbon.addEventListener('click', (evt) => {
         const target = evt.target;

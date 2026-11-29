@@ -7165,3 +7165,18 @@ body.ui-theme-nt .bar-value {
 .integrity-shard-action:hover:not(:disabled) { background:#104779; }
 .integrity-shard-action:disabled { opacity:.7; cursor:wait; }
 .integrity-shard-help { color:#34455c; max-width:75ch; }
+
+.active-report-filters:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-bottom: .5rem;
+  padding: .5rem .75rem;
+  border-left: 4px solid #ad6200;
+  background: #fff2cf;
+  color: #432900;
+  overflow-wrap: anywhere;
+}
+#permalinkFilterChoice { max-width: min(34rem, 90vw); border: 1px solid #8b9aac; border-radius: 6px; }
+#permalinkFilterChoice::backdrop { background: rgb(0 0 0 / 40%); }

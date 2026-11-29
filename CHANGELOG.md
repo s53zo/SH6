@@ -2,6 +2,12 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.3.62 (2026-11-29)
+
+- Show active filters and a Clear filters button across reports, including the saved UTC range.
+- Offer filtered and full-data permalinks when filters are active. Sharing full data preserves the current view.
+- Restore saved filters when a permalink requires the operator to upload a local log.
+
 ## v6.3.61 (2026-11-28)
 
 - Show compatible logs together on the hourly multiplier chart. Each station’s hour sheet shows new credits by band, the hourly total, and the running total.

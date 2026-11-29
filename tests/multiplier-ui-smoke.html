@@ -123,8 +123,24 @@
         await waitFor(() => doc.getElementById('viewTitle').textContent.trim() === 'Log');
         check('The band cell opens the original UTC hour and band of Log B',
           state.logTimeRange?.startTs === Date.UTC(2023, 6, 8, 12) && state.logBandFilter === bandLink.dataset.band);
-        state.logTimeRange = null;
-        state.logBandFilter = '';
+        await report('Save&Load session');
+        const banner = doc.getElementById('activeReportFilters');
+        check('Time filter remains visible on the Session page', !banner.hidden && banner.textContent.includes('2023-07-08 12:00'));
+        const copied = [];
+        Object.defineProperty(win.navigator, 'clipboard', { configurable: true, value: { writeText: async url => copied.push(url) } });
+        const share = doc.querySelector('.session-permalink');
+        const choice = doc.getElementById('permalinkFilterChoice');
+        for (const option of ['cancel', 'filtered', 'full']) {
+          share.click();
+          check(`Filtered report offers a choice before copying (${option})`, choice.open);
+          choice.querySelector(`[value="${option}"]`).click();
+        }
+        check('Cancel copies nothing and full-data sharing preserves the active view',
+          copied.length === 2 && copied[0] !== copied[1] && state.logTimeRange?.startTs === Date.UTC(2023, 6, 8, 12));
+        doc.getElementById('clearReportFilters').click();
+        await waitFor(() => banner.hidden && doc.getElementById('viewContainer').getAttribute('aria-busy') === 'false');
+        doc.querySelector('.session-permalink').click();
+        check('Cleared session copies full data directly', !choice.open && copied.length === 3 && copied[1] === copied[2]);
         await report('Multipliers');
         doc.querySelector('.worked-multiplier-comparison .multiplier-qso-link[data-slot="B"]').click();
         await waitFor(() => doc.querySelector('#multiplier-clear-log-focus'));
@@ -152,6 +168,23 @@
       doc.querySelector('#multiplier-clear-log-focus').click();
     }
     await report('Multipliers'); await view('rate');
+    const { encodeV3State } = await import('../modules/session/permalink-v3.js');
+    const filteredUpload = encodeV3State({ v: 2, g: '20M', gr: '0', l: { ac: 'France', y: [1700899200000, 1700902799999] },
+      s: [{ i: 'A', n: 'radio-m2.log', t: 'l', s: { b: ['20M'] } }] });
+    frame.src = '../index.html?state=' + filteredUpload;
+    await waitFor(() => frame.contentDocument?.querySelector('#permalinkLogUpload'));
+    const restoredDoc = frame.contentDocument;
+    const restoredWindow = frame.contentWindow;
+    const files = new restoredWindow.DataTransfer();
+    files.items.add(new restoredWindow.File([text], 'radio-m2.log', { type: 'text/plain' }));
+    const input = restoredDoc.querySelector('#fileInput');
+    input.files = files.files;
+    input.dispatchEvent(new restoredWindow.Event('change', { bubbles: true }));
+    await waitFor(() => !restoredDoc.querySelector('#permalinkLogPrompt') && restoredWindow.SH6.getSlotById('A')?.qsoData?.qsos.length === 3);
+    const restored = restoredWindow.SH6.getSlotById('A');
+    check('Local upload restores country, spot bands, radio, global band and the saved UTC window',
+      restored.allCallsignsCountryFilter === 'France' && restored.spotsState.bandFilter.includes('20M')
+      && restored.globalRadioFilter === '0' && restored.globalBandFilter === '20M' && restored.logTimeRange?.startTs === 1700899200000);
     check('No browser errors or unhandled rejections', browserErrors.length === 0, browserErrors);
   } catch (error) { check('UI execution completed', false, error.stack || String(error)); }
   document.getElementById('result').textContent = JSON.stringify({ passed: checks.every((c) => c.passed), checks }, null, 2);

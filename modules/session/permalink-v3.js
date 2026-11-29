@@ -92,7 +92,7 @@ const FOCUS_FIELDS = Object.freeze(['c', 'r', 'm', 'o', 'p', 'q', 'u', 'v', 's',
 const RADIO_HEAT_FIELDS = Object.freeze(['m', 'a', 'b']);
 const LOG_FILTER_FIELDS = Object.freeze([
   's', 'f', 'b', 'm', 'j', 'o', 'l', 't', 'c', 'k', 'q', 'i',
-  'v', 'r', 'rd', 'y', 'h', 'u', 'd'
+  'v', 'r', 'rd', 'y', 'h', 'u', 'd', 'ac'
 ]);
 const OPERATING_STYLE_FIELDS = Object.freeze(['b', 'r']);
 const SPOT_FIELDS = Object.freeze(['w', 'b']);
@@ -402,7 +402,7 @@ function validateMultiplierTuple(tuple) {
 
 function validateLogFilterTuple(tuple) {
   validateTuple(tuple, LOG_FILTER_FIELDS.length, 'log filters');
-  const stringIndexes = new Set([0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11]);
+  const stringIndexes = new Set([0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 19]);
   stringIndexes.forEach((index) => validateOptional(tuple, index, (value) => validateString(value, `log filters.${LOG_FILTER_FIELDS[index]}`)));
   validateOptional(tuple, 6, (value) => validateNumber(value, 'log filters.l'));
   validateOptional(tuple, LOG_FILTER_STYLE_INDEX, (style) => validateScalarTuple(

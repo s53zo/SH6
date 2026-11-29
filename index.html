@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SH6 Hamradio Log Report</title>
-  <link rel="stylesheet" href="style.css?v=6.3.61-wrap1">
+  <link rel="stylesheet" href="style.css?v=6.3.62-wrap1">
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -76,6 +76,10 @@
       </td>
       <td style="width:83%" valign="top">
         <div class="content">
+          <div id="activeReportFilters" class="active-report-filters no-print" hidden>
+            <strong>Active filters</strong> <span id="activeFilterSummary"></span>
+            <button type="button" id="clearReportFilters" class="button">Clear filters</button>
+          </div>
           <div id="loadPanel">
             <div class="load-panel-head">
               <div class="load-panel-head-main">
@@ -350,6 +354,15 @@
     </tr>
   </table>
 
+  <dialog id="permalinkFilterChoice" aria-labelledby="permalinkFilterTitle">
+    <form method="dialog">
+      <h3 id="permalinkFilterTitle">Which data should the permalink show?</h3>
+      <p id="permalinkFilterSummary"></p>
+      <button class="button" value="filtered">Filtered permalink</button>
+      <button class="button" value="full">Full data permalink</button>
+      <button class="button" value="cancel">Cancel</button>
+    </form>
+  </dialog>
   <div class="drag-overlay" id="dragOverlay" aria-hidden="true">
     <div class="drag-overlay-message">Drag &amp; Drop log to load</div>
   </div>
@@ -375,15 +388,15 @@
       document.head.appendChild(script);
     }, { once: true });
   </script>
-  <script src="modules/analysis/core.js?v=6.3.61"></script>
-  <script src="operating-time.js?v=6.3.61-timeline1"></script>
-  <script src="modules/audit/profiles.js?v=6.3.61"></script>
-  <script src="modules/audit/evidence.js?v=6.3.61"></script>
-  <script src="modules/audit/band-changes.js?v=6.3.61"></script>
-  <script src="modules/audit/view.js?v=6.3.61"></script>
-  <script src="cqww-ms-audit.js?v=6.3.61"></script>
-  <script src="modules/reports/cleanup.js?v=6.3.61"></script>
-  <script src="modules/ui/source-status.js?v=6.3.61"></script>
-  <script src="main.js?v=6.3.61-timeline1"></script>
+  <script src="modules/analysis/core.js?v=6.3.62"></script>
+  <script src="operating-time.js?v=6.3.62-timeline1"></script>
+  <script src="modules/audit/profiles.js?v=6.3.62"></script>
+  <script src="modules/audit/evidence.js?v=6.3.62"></script>
+  <script src="modules/audit/band-changes.js?v=6.3.62"></script>
+  <script src="modules/audit/view.js?v=6.3.62"></script>
+  <script src="cqww-ms-audit.js?v=6.3.62"></script>
+  <script src="modules/reports/cleanup.js?v=6.3.62"></script>
+  <script src="modules/ui/source-status.js?v=6.3.62"></script>
+  <script src="main.js?v=6.3.62-timeline1"></script>
 </body>
 </html>

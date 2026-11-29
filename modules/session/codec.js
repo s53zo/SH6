@@ -126,6 +126,7 @@ export function createSessionCodec(deps = {}) {
       compareLogWindowStart: state.compareLogWindowStart,
       compareLogWindowSize: state.compareLogWindowSize,
       logFilters: {
+        callsignsCountry: state.allCallsignsCountryFilter || '',
         search: state.logSearch || '',
         fieldFilter: state.logFieldFilter || '',
         bandFilter: state.logBandFilter || '',
@@ -258,6 +259,7 @@ export function createSessionCodec(deps = {}) {
   function compactLogFilters(filters) {
     const f = filters || createDefaultLogFilters();
     const compact = {};
+    if (f.callsignsCountry) compact.ac = f.callsignsCountry;
     if (f.search) compact.s = f.search;
     if (f.fieldFilter) compact.f = f.fieldFilter;
     if (f.bandFilter) compact.b = f.bandFilter;
@@ -292,6 +294,7 @@ export function createSessionCodec(deps = {}) {
   function inflateCompactLogFilters(compact) {
     const out = createDefaultLogFilters();
     if (!compact || typeof compact !== 'object') return out;
+    if (typeof compact.ac === 'string') out.callsignsCountry = compact.ac;
     if (typeof compact.s === 'string') out.search = compact.s;
     if (typeof compact.f === 'string') out.fieldFilter = compact.f;
     if (typeof compact.b === 'string') out.bandFilter = compact.b;
@@ -606,8 +609,63 @@ export function createSessionCodec(deps = {}) {
     };
   }
 
-  function buildPermalink() {
+  function filterDescriptions(payload = buildSessionPayload(false)) {
+    const descriptions = [];
+    const add = (name, value) => {
+      if (value != null && String(value).trim() !== '') descriptions.push(`${name}: ${value}`);
+    };
+    const range = (v, from, to) => v && `${v[from]}–${v[to]}`;
+    const utc = ts => {
+      const date = new Date(ts);
+      return Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 19).replace('T', ' ') + 'Z' : 'Unknown time';
+    };
+    const time = v => v && `${utc(v.startTs)} – ${utc(v.endTs)}`;
+    add('Band', payload.globalBandFilter);
+    add('Radio', payload.globalRadioFilter);
+    add('Years', payload.globalYearsFilter.join(', '));
+    add('Months', payload.globalMonthsFilter.join(', '));
+    add('Comparison time', time(payload.compareTimeRangeLock));
+    const f = payload.logFilters;
+    const names = { search: 'Call search', callsignsCountry: 'Callsign list country', fieldFilter: 'Grid', bandFilter: 'Log band',
+      modeFilter: 'Mode', radioFilter: 'Log radio', opFilter: 'Operator', callLenFilter: 'Call length',
+      callStructFilter: 'Call structure', countryFilter: 'Country', continentFilter: 'Continent', cqFilter: 'CQ zone', ituFilter: 'ITU zone' };
+    for (const [key, label] of Object.entries(names)) {
+      if (key === 'radioFilter' && f[key] === payload.globalRadioFilter) continue;
+      add(label, f[key]);
+    }
+    add('Operating style', f.operatingStyleFilter && [f.operatingStyleFilter.band, f.operatingStyleFilter.role].filter(Boolean).join(' '));
+    add('QSO numbers', range(f.rangeFilter, 'start', 'end'));
+    add('Log time', time(f.timeRange));
+    add('Heading', range(f.headingRange, 'start', 'end'));
+    add('Station QSOs', range(f.stationQsoRange, 'min', 'max'));
+    add('Distance', range(f.distanceRange, 'start', 'end'));
+    add('Multiplier mode', payload.multiplierOverview.mode);
+    add('Multiplier type', payload.multiplierOverview.group);
+    for (const [key, value] of Object.entries(payload.multiplierOpportunities.filters)) add(`Opportunities ${key}`, value);
+    for (const slot of payload.slots) {
+      add(`Log ${slot.id} Spots bands`, slot.spots?.bandFilter.join(', '));
+      add(`Log ${slot.id} RBN bands`, slot.rbn?.bandFilter.join(', '));
+    }
+    return descriptions;
+  }
+
+  function buildPermalink({ fullData = false } = {}) {
     const payload = buildSessionPayload(false);
+    if (fullData) {
+      payload.logFilters = createDefaultLogFilters();
+      payload.compareTimeRangeLock = null;
+      payload.globalBandFilter = payload.globalRadioFilter = '';
+      payload.globalYearsFilter = [];
+      payload.globalMonthsFilter = [];
+      payload.logPage = payload.compareLogWindowStart = 0;
+      delete payload.multiplierOverview.mode;
+      delete payload.multiplierOverview.group;
+      payload.multiplierOpportunities.filters = {};
+      for (const slot of payload.slots) {
+        if (slot.spots) slot.spots.bandFilter = [];
+        if (slot.rbn) slot.rbn.bandFilter = [];
+      }
+    }
     const encoded = encodePermalinkState(payload);
     const url = new URL(permalinkBaseUrl);
     url.searchParams.set('state', encoded);
@@ -643,6 +701,7 @@ export function createSessionCodec(deps = {}) {
   return {
     normalizeMultiplierSettings,
     buildCompactSessionPayload,
+    filterDescriptions,
     buildPermalink,
     buildSessionPayload,
     createDefaultLogFilters,

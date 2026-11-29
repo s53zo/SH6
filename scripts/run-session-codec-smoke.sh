@@ -113,6 +113,7 @@ const state = {
   compareLogWindowStart: 50,
   compareLogWindowSize: 500,
   wpxColumnMode: 'continent',
+  allCallsignsCountryFilter: 'Slovenia',
   logSearch: 'S53',
   logFieldFilter: '599',
   logBandFilter: '20M',
@@ -361,6 +362,18 @@ add('Permalink diagnostics report a meaningful v3 reduction', diagnostic.selecte
 
 const permalink = codec.buildPermalink();
 add('buildPermalink uses canonical public origin', permalink.startsWith('https://s53m.com/SH6/?state='), permalink);
+
+const full = codec.parsePermalinkState(new URL(codec.buildPermalink({ fullData: true })).search);
+add('Full-data link omits report filters', !full.logFilters.search && !full.logFilters.timeRange && !full.logFilters.callsignsCountry
+  && !full.compareTimeRangeLock && !full.globalBandFilter && !full.globalRadioFilter && !full.globalYearsFilter.length
+  && !full.globalMonthsFilter.length && !full.multiplierOverview.mode && !full.multiplierOverview.group
+  && !full.multiplierOpportunities.filters.search && !full.slots[0].spots.bandFilter.length && !full.slots[0].rbn.bandFilter.length, full.logFilters);
+add('Full-data link retains scoring, files, reports and page sizes',
+  full.slots[0].file.name === 'S55OO.log' && full.slots[0].scoringRuleOverride === 'wrtc_2022' && full.compareCount === 4
+  && full.multiplierOverview.view === 'tradeoff' && full.logPageSize === 250 && !full.logPage && !full.compareLogWindowStart, full.multiplierOverview);
+add('Sharing full data leaves filtered view intact', permalink === codec.buildPermalink()
+  && codec.parsePermalinkState(new URL(permalink).search).logFilters.callsignsCountry === 'Slovenia'
+  && codec.filterDescriptions().some(description => description.startsWith('Log time:')), codec.filterDescriptions());
 
 const savedCurrent = perspectiveStore.saveCurrentComparePerspective();
 add('Saved perspective retains multiplier settings', JSON.stringify(savedCurrent.multiplierOverview) === JSON.stringify(state.multiplierOverview), savedCurrent.multiplierOverview);

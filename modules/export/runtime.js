@@ -4,6 +4,8 @@ export function createExportRuntime(deps = {}) {
   const {
     getState,
     getReports,
+    navSections = [],
+    navSectionByReport = {},
     getSlotById,
     getActiveCompareSlots,
     withBandContext,
@@ -156,13 +158,13 @@ export function createExportRuntime(deps = {}) {
     showOverlayNotice?.(`Exported ${filename}.`, 1800);
   }
 
-  function stripLinks(html, staticMultiplier = false) {
+  function stripLinks(html, staticMultiplier = false, expandDetails = true) {
     const wrapper = document.createElement('div');
     wrapper.innerHTML = typeof globalThis.SH6ReportCleanup === 'function'
       ? globalThis.SH6ReportCleanup(html) : html;
     // Comparison settings have no behavior in a static document.
     wrapper.querySelectorAll('.report-more-controls').forEach((element) => element.remove());
-    wrapper.querySelectorAll('details').forEach((details) => details.setAttribute('open', ''));
+    if (expandDetails) wrapper.querySelectorAll('details').forEach((details) => details.setAttribute('open', ''));
     if (staticMultiplier) {
       const activeTab = wrapper.querySelector('.multiplier-view-tabs [aria-selected="true"]');
       const panel = wrapper.querySelector('#multiplier-view-panel');
@@ -210,14 +212,14 @@ export function createExportRuntime(deps = {}) {
     return wrapper.innerHTML;
   }
 
-  function renderReportExport(report) {
+  function renderReportExport(report, expandDetails = true) {
     if (report.id === 'log') return renderLogExport();
-    if (report.id === 'multipliers' && renderMultiplierExport) return stripLinks(renderMultiplierExport(), true);
+    if (report.id === 'multipliers' && renderMultiplierExport) return stripLinks(renderMultiplierExport(), true, expandDetails);
     if (report.id === 'map_view') {
       return '<p>Map view is interactive and not included in exports. Use the in-app map or KMZ files.</p>';
     }
     const html = withStaticVirtualTableRender(() => renderReport(report));
-    return stripLinks(html, report.id === 'run_sp_inband' || report.id === 'breaks');
+    return stripLinks(html, report.id === 'run_sp_inband' || report.id === 'breaks', expandDetails);
   }
 
   function resolveExportReports(reportIds) {
@@ -235,7 +237,7 @@ export function createExportRuntime(deps = {}) {
     return reportList.map((r) => `
       <section class="export-section">
         <div class="export-header">
-          <div class="export-title">${r.title}</div>
+          <div class="export-title">${escapeHtml(r.title)}</div>
           <div class="export-page"></div>
         </div>
         ${withBandContext(r.id, () => renderReportExport(r))}
@@ -254,12 +256,98 @@ export function createExportRuntime(deps = {}) {
     }
   }
 
+  function buildReportSite(reportList, styleText) {
+    const sections = navSections.length ? navSections : [{ id: 'reports', title: 'Reports', openByDefault: true }];
+    const titles = new Map(getReportsSafe().map(report => [report.id, report.title]));
+    const entries = reportList.map(report => ({
+      report,
+      id: 'sh6-report-' + encodeURIComponent(report.id),
+      title: report.parentId && titles.has(report.parentId) ? `${titles.get(report.parentId)} · ${report.title}` : report.title,
+      group: navSectionByReport[report.id] || navSectionByReport[report.parentId] || sections[0].id
+    }));
+    const groups = sections.map(section => ({ section, items: entries.filter(entry => entry.group === section.id) }))
+      .filter(group => group.items.length);
+    const ordered = groups.flatMap(group => group.items);
+    const menu = groups.map(({ section, items }, index) => `<details class="nav-section"${section.openByDefault || index === 0 ? ' open' : ''}>
+      <summary class="nav-section-summary">${escapeHtml(section.title)}</summary><ul>${items.map(entry =>
+        `<li><a href="#${escapeAttr(entry.id)}">${escapeHtml(entry.title)}</a></li>`).join('')}</ul></details>`).join('');
+    const pages = ordered.map(({ report, id, title }, i) => `<section id="${escapeAttr(id)}" class="export-section" tabindex="-1">
+      <header><h1 class="view-title">${escapeHtml(title)}</h1><nav aria-label="Adjacent reports">${i ? `<a href="#${escapeAttr(ordered[i - 1].id)}">‹ Previous</a>` : ''}
+      ${i + 1 < ordered.length ? `<a href="#${escapeAttr(ordered[i + 1].id)}">Next ›</a>` : ''}</nav></header>
+      ${withBandContext(report.id, () => renderReportExport(report, false))}
+    </section>`).join('');
+    const meta = getStateSafe().derived?.contestMeta || {};
+    const title = ['SH6', meta.stationCallsign, meta.contestId].filter(Boolean).join(' · ');
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>${escapeHtml(title)}</title><style>${styleText}</style>
+      <style>
+        .report-site { margin:0; font:14px var(--sh6-font-family,system-ui,sans-serif); color:#17283c; background:#eef3f9 }
+        .site-brand { display:block; padding:.85rem 1rem; background:#18497c; color:white; font-size:1.15rem }
+        .site-layout { display:grid; grid-template-columns:minmax(14rem,20rem) minmax(0,1fr); gap:1rem; padding:1rem }
+        .site-menu { align-self:start; position:sticky; top:.5rem; max-height:calc(100vh - 2rem); overflow:auto; background:white; border:1px solid #c8d5e4; border-radius:6px; padding:.75rem }
+        .site-menu input { box-sizing:border-box; width:100%; margin-bottom:.5rem; padding:.45rem }
+        .site-menu ul { list-style:none; margin:0; padding:.2rem 0 .5rem }
+        .site-menu summary { cursor:pointer; font-weight:bold; padding:.45rem }
+        .site-menu a { display:block; padding:.3rem .6rem; color:#174c80; text-decoration:none; border-radius:3px }
+        .site-menu a:hover,.site-menu a:focus-visible { text-decoration:underline }
+        .site-menu a[aria-current=page] { background:#174c80; color:#fff }
+        .site-pages { min-width:0; font-size:inherit }
+        .site-pages > section { margin:0; padding:.75rem; background:white; border:1px solid #c8d5e4; border-radius:6px; overflow:auto }
+        .site-pages > section > header { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:.75rem }
+        .site-pages > section > header nav { display:flex; gap:.75rem; white-space:nowrap }
+        .site-pages > section > header h1 { flex:1; margin:0; font-size:1.15rem }
+        @media(max-width:700px){.site-layout{grid-template-columns:minmax(0,1fr);gap:.5rem;padding:.5rem}.site-menu{position:static;max-height:25vh}}
+        @media print {.site-layout{display:block;padding:0}.site-menu,.site-pages > section > header nav{display:none}.site-pages > section{overflow:visible;border:none;break-before:auto;break-inside:auto}}
+      </style></head><body class="ui-theme-nt report-site"><strong class="site-brand">${escapeHtml(title)}</strong>
+      <div class="site-layout"><nav class="site-menu" aria-label="Reports"><input hidden type="search" aria-label="Find a report" placeholder="Find a report"><p hidden>No matching reports.</p>${menu}</nav><main class="site-pages export-doc">${pages}</main></div>
+      <script>
+        (() => {
+          const pages = Array.from(document.querySelector('.site-pages').children);
+          const menu = document.querySelector('.site-menu');
+          const links = Array.from(menu.querySelectorAll('a'));
+          const search = menu.querySelector('input');
+          const groups = Array.from(menu.querySelectorAll('details'));
+          const initialOpen = groups.map(group => group.open);
+          function filterMenu() {
+            const query = search.value.trim().toLowerCase();
+            for (const link of links) link.parentElement.hidden = !link.textContent.toLowerCase().includes(query);
+            groups.forEach((group, i) => {
+              group.hidden = !group.querySelector('li:not([hidden])');
+              group.open = query ? !group.hidden : initialOpen[i] || !!group.querySelector('[aria-current]');
+            });
+            menu.querySelector('p').hidden = groups.some(group => !group.hidden);
+          }
+          search.hidden = links.length < 2;
+          search.addEventListener('input', filterMenu);
+          function showReport() {
+            const requested = location.hash.slice(1);
+            const page = pages.find(item => item.id === requested) || pages[0];
+            if (!page) return;
+            for (const item of pages) item.hidden = item !== page;
+            for (const link of links) {
+              if (link.hash.slice(1) === page.id) {
+                link.setAttribute('aria-current', 'page');
+                link.closest('details').open = true;
+              } else link.removeAttribute('aria-current');
+            }
+            if (search.value) {
+              search.value = '';
+              filterMenu();
+            }
+            if (requested) page.focus({preventScroll:true});
+            window.scrollTo(0, 0);
+          }
+          window.addEventListener('hashchange', showReport);
+          showReport();
+        })();
+      </script></body></html>`;
+  }
+
   async function exportHtmlFile(reportIds) {
     const state = getStateSafe();
     if (!state.qsoData) return;
     const styleText = await getStyleText();
-    const body = `<div class="export-doc">${buildExportHtmlSections(resolveExportReports(reportIds))}</div>`;
-    const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>SH6 Export</title><style>${styleText}</style></head><body>${body}</body></html>`;
+    const html = buildReportSite(resolveExportReports(reportIds), styleText);
     const blob = new Blob([html], { type: 'text/html' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

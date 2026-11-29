@@ -98,6 +98,7 @@
         const downloads = [];
         const alerts = [];
         const objectUrls = [];
+        const htmlExports = [];
 
         const nativeFetch = window.fetch.bind(window);
         const nativeAlert = window.alert.bind(window);
@@ -120,6 +121,7 @@
         };
         URL.createObjectURL = (blob) => {
           const url = `blob:sh6-export-${objectUrls.length + 1}`;
+          if (blob.type === 'text/html') htmlExports.push(blob);
           objectUrls.push({
             url,
             type: String(blob?.type || ''),
@@ -346,6 +348,39 @@
         await new Promise((resolve) => setTimeout(resolve, 40));
         add('Current-report HTML export tracks analytics', events.some((entry) => entry.name === 'download_html'), JSON.stringify(events));
         add('Current-report HTML export triggers a download', downloads.some((entry) => entry.download.endsWith('.html')), JSON.stringify(downloads));
+
+        const single = new DOMParser().parseFromString(await htmlExports[0].text(), 'text/html');
+        add('Current-report export includes only the current page', single.querySelectorAll('.site-menu a').length === 1
+          && single.querySelector('.site-pages > section h1').textContent === 'Summary');
+        runtime.openExportDialog('html');
+        document.getElementById('exportDoIt').click();
+        await new Promise(resolve => setTimeout(resolve, 40));
+        const frame = document.createElement('iframe');
+        const ready = new Promise(resolve => frame.onload = resolve);
+        const siteUrl = nativeCreateObjectURL(htmlExports.at(-1));
+        frame.src = siteUrl;
+        document.body.appendChild(frame);
+        await ready;
+        const doc = frame.contentDocument;
+        const visible = () => [...doc.querySelectorAll('.site-pages > section')].filter(page => !page.hidden);
+        add('Standalone export starts on one report', visible().length === 1 && visible()[0].id === 'sh6-report-summary');
+        const search = doc.querySelector('.site-menu input');
+        search.value = 'insights';
+        search.dispatchEvent(new Event('input'));
+        add('Report search narrows the menu', doc.querySelectorAll('.site-menu li:not([hidden])').length === 1);
+        const navigate = click => new Promise(resolve => {
+          frame.contentWindow.addEventListener('hashchange', resolve, { once: true });
+          click();
+        });
+        await navigate(() => doc.querySelector('.site-menu a[href="#sh6-report-compare_insights"]').click());
+        add('Menu opens the chosen report', visible().length === 1 && visible()[0].id === 'sh6-report-compare_insights'
+          && doc.querySelector('.site-menu [aria-current="page"]').textContent === 'Compare Insights');
+        await navigate(() => visible()[0].querySelector('header a:last-child').click());
+        add('Next opens the Log with its exported QSOs', visible()[0].id === 'sh6-report-log' && visible()[0].textContent.includes('S55OO'));
+        await navigate(() => frame.contentWindow.history.back());
+        add('Browser Back restores the previous page', visible()[0].id === 'sh6-report-compare_insights');
+        frame.remove();
+        nativeRevokeObjectURL(siteUrl);
 
         runtime.exportCbrForSlot('B');
         add('CBR export tracks analytics with slot context', events.some((entry) => entry.name === 'download_cbr' && entry.payload?.slot === 'B'), JSON.stringify(events));

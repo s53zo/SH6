@@ -1,5 +1,5 @@
-import '../analysis/core.js?v=6.3.62';
-import '../compare/compare-core.js?v=6.3.62';
+import '../analysis/core.js?v=6.3.63';
+import '../compare/compare-core.js?v=6.3.63';
 
 let analysisResources = {};
 const compareLogsBySlot = new Map();

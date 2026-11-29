@@ -2,6 +2,10 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.3.63 (2026-11-29)
+
+- Browse exported HTML one report at a time with the SH6 report menu, report search, and Previous and Next links. The selected reports travel together in one file that opens offline.
+
 ## v6.3.62 (2026-11-29)
 
 - Show active filters and a Clear filters button across reports, including the saved UTC range.

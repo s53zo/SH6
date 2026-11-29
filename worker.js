@@ -1,4 +1,4 @@
-import './modules/compare/compare-core.js?v=6.3.62';
+import './modules/compare/compare-core.js?v=6.3.63';
 
 function getCompareCore() {
   const core = globalThis.SH6CompareCore;

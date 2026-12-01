@@ -137,7 +137,7 @@ const state = {
 const slotMap = new Map([
   ['A', {
     qsoData: { qsos: [1, 2] },
-    logFile: { name: 'S55OO.log', size: 14535, source: 'Archive', path: 'ZRS_KVP/2025/jesen/S55OO.log' },
+    logFile: { name: 'S55OO.log', entryCategory: 'none', size: 14535, source: 'Archive', path: 'ZRS_KVP/2025/jesen/S55OO.log' },
     rawLogText: 'RAW-A',
     rawLogBytes: new Uint8Array([0, 159, 146, 150]),
     scoringRuleOverride: 'wrtc_2022',
@@ -147,7 +147,7 @@ const slotMap = new Map([
   }],
   ['B', {
     qsoData: { qsos: [1] },
-    logFile: { name: 'S53M.log', size: 15573, source: 'Archive', path: 'ZRS_KVP/2025/jesen/S53M.log' },
+    logFile: { name: 'S53M.log', entryCategory: 'M/2', size: 15573, source: 'Archive', path: 'ZRS_KVP/2025/jesen/S53M.log' },
     rawLogText: '',
     scoringRuleOverride: 'wrtc_2026',
     skipped: false,
@@ -256,6 +256,7 @@ add('Permalink parse restores synchronized radio filters', parsed?.globalRadioFi
 add('Permalink parse restores radio heatmap settings', parsed?.radioHeatMetric === 'combinedRate' && parsed?.radioHeatA === '0' && parsed?.radioHeatB === '1', { metric: parsed?.radioHeatMetric, a: parsed?.radioHeatA, b: parsed?.radioHeatB });
 add('Permalink parse restores multiplier opportunity settings', parsed?.multiplierOpportunities?.referenceSlotId === 'B' && parsed?.multiplierOpportunities?.windowMinutes === 30 && parsed?.multiplierOpportunities?.filters?.confidence === 'High' && parsed?.multiplierOpportunities?.filters?.evidence === 'RBN' && parsed?.multiplierOpportunities?.filters?.status === 'Plausible opportunity', parsed?.multiplierOpportunities);
 add('Permalink parse restores slot archive path', parsed?.slots?.[0]?.archivePath === 'ZRS_KVP/2025/jesen/S55OO.log', parsed?.slots?.[0]);
+add('Full sessions, compact sessions and permalinks preserve explicit None and M/2 choices', [payload, codec.inflateCompactSessionPayload(compact), parsed].every(session => session?.slots[0].file.entryCategory === 'none' && session?.slots[1].file.entryCategory === 'M/2'));
 add('Permalink parse restores WRTC 2022 scoring override', parsed?.slots?.[0]?.scoringRuleOverride === 'wrtc_2022', parsed?.slots?.[0]);
 add('Permalink parse restores WRTC 2026 scoring override', parsed?.slots?.[1]?.scoringRuleOverride === 'wrtc_2026', parsed?.slots?.[1]);
 add('Permalink parse restores skipped compact slot', parsed?.slots?.[2]?.skipped === true, parsed?.slots?.[2]);

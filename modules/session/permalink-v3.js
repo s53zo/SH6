@@ -59,7 +59,8 @@ export const POSITIONAL_SLOT_FIELDS = Object.freeze([
   'q', // 6 scoring-rule override
   't', // 7 source type (a/l)
   's', // 8 spot-settings tuple
-  'r'  // 9 RBN-settings tuple
+  'r', // 9 RBN-settings tuple
+  'e'  // 10 user-selected entry category
 ]);
 
 const TOP_INDEX = Object.freeze({
@@ -419,7 +420,7 @@ function validateSlotTuple(tuple) {
   validateTuple(tuple, POSITIONAL_SLOT_FIELDS.length, 'slot');
   validateOptional(tuple, 0, (value) => validateString(value, 'slot ID'));
   validateOptional(tuple, 1, (value) => validateNumber(value, 'slot skipped flag'));
-  [2, 4, 5, 6, 7].forEach((index) => validateOptional(tuple, index, (value) => validateString(value, `slot.${POSITIONAL_SLOT_FIELDS[index]}`)));
+  [2, 4, 5, 6, 7, 10].forEach((index) => validateOptional(tuple, index, (value) => validateString(value, `slot.${POSITIONAL_SLOT_FIELDS[index]}`)));
   validateOptional(tuple, 3, (value) => validateNumber(value, 'slot size'));
   validateOptional(tuple, SLOT_SPOTS_INDEX, (spots) => validateScalarTuple(
     spots,

@@ -2,6 +2,11 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.3.64 (2026-12-01)
+
+- Ask for the entry category when a log leaves it unspecified. None keeps it unspecified. Sessions and permalinks retain the choice for each log.
+- Check CQ WW Multi-Two band changes in N1MM ADIF exports using logged Run 1 / Run 2 assignments. The audit uses second-resolution timestamps when the evidence supports them and flags ambiguous ordering.
+
 ## v6.3.63 (2026-11-29)
 
 - Browse exported HTML one report at a time with the SH6 report menu, report search, and Previous and Next links. The selected reports travel together in one file that opens offline.

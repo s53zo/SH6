@@ -21,7 +21,7 @@ try {
  const lines=(family,tx,changes=9,mode='SSB',id='0',year=2026)=>[...header(family,tx,mode,year),...Array.from({length:changes+1},(_,i)=>`QSO: ${i%2?7020:14020} ${mode==='CW'?'CW':'PH'} ${year}-10-24 00${String(i*2).padStart(2,'0')} S53TEST 599 15 K${i}AA 599 ${family==='WW'?'05':String(i+1).padStart(3,'0')}${family==='WPX'&&tx==='ONE'?'':' '+id}`),'END-OF-LOG:'].join('\n');
  const residence=(mode='SSB')=>[...header('WW','ONE',mode),`QSO: 14020 ${mode==='CW'?'CW':'PH'} 2026-10-24 0000 S53TEST 599 15 K0AA 599 05 0`,`QSO: 7020 ${mode==='CW'?'CW':'PH'} 2026-10-24 0009 S53TEST 599 15 K1AA 599 05 0`,'END-OF-LOG:'].join('\n');
  let sequence=0;
- const upload=async(content,id='A')=>{const previous=w.SH6.getSlotById(id)?.logVersion;const dt=new w.DataTransfer();dt.items.add(new w.File([content],`op-audit-${sequence++}.log`));const input=d.getElementById(id==='A'?'fileInput':'fileInput'+id);input.files=dt.files;input.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(()=>w.SH6.getSlotById(id)?.logVersion!==previous && w.SH6.getSlotById(id)?.qsoData && ready());};
+ const upload=async(content,id='A',ext='log')=>{const previous=w.SH6.getSlotById(id)?.logVersion;const dt=new w.DataTransfer();dt.items.add(new w.File([content],`op-audit-${sequence++}.${ext}`));const input=d.getElementById(id==='A'?'fileInput':'fileInput'+id);input.files=dt.files;input.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(()=>w.SH6.getSlotById(id)?.logVersion!==previous && w.SH6.getSlotById(id)?.qsoData && ready());};
  let auditImmutable=true;
  const audit=async()=>{await wait(ready);const originals=['A','B','C','D'].map(id=>w.SH6.getSlotById(id)?.fullQsoData?.qsos).filter(Boolean).map(list=>({list,json:JSON.stringify(list)}));await report('Operating rules audit');auditImmutable=auditImmutable && originals.every(({list,json})=>JSON.stringify(list)===json);};
  const view=()=>d.getElementById('viewContainer');
@@ -31,6 +31,19 @@ try {
   ...Array.from({length:n+1},(_,i)=>`QSO: ${mode==='MIXED'?14020:i%2?7020:14020} ${mode==='RTTY'?'RY':mode==='CW' || mode==='MIXED' && i%2===0?'CW':'PH'} ${year}-08-01 00${String(i*2).padStart(2,'0')} S53TEST 599 15 DL${i}AA 599 14${op==='SINGLE-OP' || tx==='ONE' && !contest.startsWith('CQ-WW-')?'':' '+id}`),'END-OF-LOG:'
  ].join('\n');
  check('hidden with no log',!nav('Operating rules audit'));
+ const adi='<EOH>\n<CALL:4>K1AA <QSO_DATE:8>20261128 <TIME_ON:6>120001 <FREQ:5>14.02 <BAND:3>20M <MODE:2>CW <CONTEST_ID:8>CQ-WW-CW <STATION_CALLSIGN:4>TEST <APP_N1MM_RUN1RUN2:1>2 <APP_N1MM_RADIO_NR:1>1 <EOR>';
+ for (const choice of ['none','SO','M/2']) {
+   await upload(adi,'A','adi');
+   await wait(()=>d.querySelector('.log-category-dialog[open]'));
+   const select=d.querySelector('.log-category-dialog select');
+   check('None is the default for '+choice,select.value==='none');
+   select.value=choice;d.querySelector('.log-category-dialog button').click();
+   await wait(()=>!d.querySelector('.log-category-dialog'));
+   if(choice==='SO') await wait(()=>state.derived.contestMeta.categoryOperator==='SINGLE-OP');
+   if(choice!=='M/2') check(choice+' leaves CQ WW M/2 audit hidden',!nav('Operating rules audit'));
+ }
+ await wait(()=>nav('Operating rules audit'));await audit();
+ check('Selected M/2 uses N1MM Run 2',d.querySelector('.audit-hourly').textContent.includes('Run 2'));
  for(const [contest,tx,mode,limit,op] of [
   ['EU-HF','ONE','MIXED',10,'SINGLE-OP'],['EU-HF','ONE','CW',10,'SINGLE-OP'],['EU-HF','ONE','SSB',10,'SINGLE-OP'],
   ['CQ-WW-RTTY','ONE','RTTY',8,'MULTI-OP'],['CQ-WW-RTTY','TWO','RTTY',8,'MULTI-OP'],

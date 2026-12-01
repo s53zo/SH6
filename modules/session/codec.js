@@ -71,6 +71,7 @@ export function createSessionCodec(deps = {}) {
         size: Number.isFinite(slot.logFile?.size) ? slot.logFile.size : 0,
         source: slot.logFile?.source || ''
       };
+      if (slot.logFile.entryCategory) file.entryCategory = slot.logFile.entryCategory;
       const path = slot.logFile?.path || '';
       const sourceType = path ? 'archive' : 'local';
       const data = {
@@ -367,6 +368,7 @@ export function createSessionCodec(deps = {}) {
       if (source) item.o = source;
       if (slot.archivePath) item.p = slot.archivePath;
       if (slot.scoringRuleOverride) item.q = slot.scoringRuleOverride;
+      if (typeof slot.file?.entryCategory === 'string' && slot.file.entryCategory) item.e = slot.file.entryCategory;
       if (slot.sourceType === 'local') item.t = 'l';
       else if (slot.archivePath || slot.sourceType === 'archive') item.t = 'a';
       const spots = compactSpotSettingsData(slot.spots, false);
@@ -399,6 +401,7 @@ export function createSessionCodec(deps = {}) {
           size: Number.isFinite(size) ? size : 0,
           source: typeof item.o === 'string' ? item.o : (sourceType === 'archive' ? 'Archive' : 'Local')
         };
+        if (typeof item.e === 'string' && item.e) file.entryCategory = item.e;
         const slot = {
           id,
           empty: false,

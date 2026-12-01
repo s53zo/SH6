@@ -1521,7 +1521,7 @@
   }
 
   function shouldParseCabrilloTxId(header) {
-    const tx = String(normalizeCabrilloHeaderValue(header?.['CATEGORY-TRANSMITTER'] || '') || '').toUpperCase();
+    const tx = (declaredCategoryField(normalizeCabrilloHeaderValue(header?.['CATEGORY-TRANSMITTER'])) || '').toUpperCase();
     const op = String(normalizeCabrilloHeaderValue(header?.['CATEGORY-OPERATOR'] || '') || '').toUpperCase();
     return Boolean((tx && tx !== 'ONE' && tx !== 'SINGLE') || op.includes('MULTI'));
   }
@@ -2196,6 +2196,7 @@
         STATION_CALLSIGN: meta.CALLSIGN || meta.CALL || null,
         CONTEST: meta.CONTEST || null,
         CATEGORY_OPERATOR: meta['CATEGORY-OPERATOR'] || null,
+        CATEGORY: meta.CATEGORY || null,
         CATEGORY_ASSISTED: meta['CATEGORY-ASSISTED'] || null,
         CATEGORY_POWER: meta['CATEGORY-POWER'] || null,
         CATEGORY_BAND: meta['CATEGORY-BAND'] || null,
@@ -2697,6 +2698,11 @@
     return dupes;
   }
 
+  function declaredCategoryField(value) {
+    const field = String(value ?? '').trim();
+    return /^(?:|UNKNOWN|N\/A|NONE)$/i.test(field) ? null : field;
+  }
+
   function deriveContestMeta(qsos) {
     const meta = {
       stationCallsign: null,
@@ -2717,20 +2723,39 @@
       const r = q.raw || {};
       if (!meta.stationCallsign) meta.stationCallsign = firstNonNull(r.STATION_CALLSIGN, r.OPERATOR, q.op);
       if (!meta.contestId) meta.contestId = firstNonNull(r.CONTEST_ID, r.CONTEST_NAME, r.CONTEST);
-      if (!meta.category) meta.category = firstNonNull(r.CATEGORY_OPERATOR, r.CATEGORY, r.CATEGORY_OVERLAY);
-      if (!meta.categoryOperator) meta.categoryOperator = firstNonNull(r.CATEGORY_OPERATOR, r.CATEGORY);
+      if (!meta.categoryOperator) meta.categoryOperator = declaredCategoryField(r.CATEGORY_OPERATOR) || declaredCategoryField(r.CATEGORY);
+      meta.category = meta.categoryOperator || meta.category || declaredCategoryField(r.CATEGORY_OVERLAY);
       if (!meta.categoryMode) meta.categoryMode = firstNonNull(r.CATEGORY_MODE, r.MODE);
       if (!meta.categoryBand) meta.categoryBand = firstNonNull(r.CATEGORY_BAND, r.BAND);
       if (!meta.categoryPower) meta.categoryPower = firstNonNull(r.CATEGORY_POWER);
-      if (!meta.categoryTransmitter) meta.categoryTransmitter = firstNonNull(r.CATEGORY_TRANSMITTER);
+      if (!meta.categoryTransmitter) meta.categoryTransmitter = declaredCategoryField(r.CATEGORY_TRANSMITTER);
       if (!meta.categoryStation) meta.categoryStation = firstNonNull(r.CATEGORY_STATION);
       if (meta.claimedScore == null) meta.claimedScore = firstNonNull(r.CLAIMED_SCORE, r.CLAIMED, r.APP_N1MM_CLAIMED_SCORE);
       if (!meta.club) meta.club = firstNonNull(r.CLUB, r.APP_N1MM_CLUB);
       if (!meta.software) meta.software = firstNonNull(r.APP_N1MM_N1MMVERSION, r.SW_VERSION, r.SOFTWARE);
       if (!meta.operators) meta.operators = firstNonNull(r.OPERATORS);
-      if (meta.stationCallsign && meta.contestId && meta.category) break;
+      // A logger can omit the category or transmitter on its first ADIF records.
+      if (meta.stationCallsign && meta.contestId && meta.categoryOperator &&
+          (meta.categoryOperator.toUpperCase() !== 'MULTI-OP' || meta.categoryTransmitter)) break;
     }
     return meta;
+  }
+
+  const entryCategories = [
+    { id: 'SO', label: 'Single operator', operator: 'SINGLE-OP' },
+    { id: 'M/S', label: 'Multi-Single (M/S)', operator: 'MULTI-OP', transmitter: 'ONE' },
+    { id: 'M/2', label: 'Multi-Two (M/2)', operator: 'MULTI-OP', transmitter: 'TWO' },
+    { id: 'M/M', label: 'Multi-Multi (M/M)', operator: 'MULTI-OP', transmitter: 'UNLIMITED' },
+    { id: 'M/L', label: 'Multi-Limited (M/L)', operator: 'MULTI-OP', transmitter: 'LIMITED' },
+    { id: 'CHECKLOG', label: 'Checklog', operator: 'CHECKLOG' }
+  ];
+
+  function missingCategoryOptions(meta = {}) {
+    const op = declaredCategoryField(meta?.categoryOperator)?.toUpperCase();
+    const tx = declaredCategoryField(meta?.categoryTransmitter)?.toUpperCase();
+    if (op && (op !== 'MULTI-OP' || tx)) return [];
+    return entryCategories.filter(option => (!op || option.operator === op)
+      && (!tx || option.transmitter === tx || (tx === 'ONE' && option.id === 'SO')));
   }
 
   function normalizeContestKey(value) {
@@ -6961,6 +6986,14 @@
 
     const station = deriveStation(qsos);
     const contestMeta = deriveContestMeta(qsos);
+    const choice = context.logFile?.entryCategory;
+    if (choice && choice !== 'none') {
+      const entry = missingCategoryOptions(contestMeta).find(option => option.id === choice);
+      if (entry) {
+        contestMeta.category = contestMeta.categoryOperator = entry.operator;
+        if (entry.transmitter) contestMeta.categoryTransmitter = entry.transmitter;
+      }
+    }
     const qtc = buildQtcAnalysis(qtcs, qsos, contestMeta);
     const countryPrefixMap = buildCountryPrefixMap();
     const callMetaCache = new Map();
@@ -7612,6 +7645,7 @@
   }
 
   const api = {
+    missingCategoryOptions,
     parseCtyDat,
     parseMasterDta,
     parseLogFile,

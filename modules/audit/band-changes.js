@@ -19,11 +19,23 @@
     for(const id of ids) {
       const valid=model.usable.filter(e=>!p.perStream || e.id===id);
       const barriers=[...model.invalid,...model.excluded].filter(e=>!p.perStream || !/^[01]$/.test(e.id) || e.id===id);
-      const byMinute=new Map();
-      for(const e of valid) {if(!byMinute.has(e.minute)) byMinute.set(e.minute,[]);byMinute.get(e.minute).push(e);}
+      // A minute-only QSO or an interrupted sequence leaves order within
+      // that stream-minute ambiguous. Keep the seconds in all other minutes.
+      const coarseMinutes=new Set(barriers.map(e=>e.minute));
+      if(model.n1mmM2) {
+        for(const e of valid) if(!/^\d{6}$/.test(e.q.raw?.TIME_ON)) coarseMinutes.add(e.minute);
+      }
+      const groups=new Map();
+      for(const e of valid) {
+        const time=model.n1mmM2 && !coarseMinutes.has(e.minute)?e.q.ts:e.minute*60000;
+        if(!groups.has(time)) groups.set(time,[]);
+        groups.get(time).push(e);
+      }
       let previous=new Map([[null,0]]),hour=null,row=null,barrierIndex=0,lastMinute=null,lastIndex=null;
       const placedBarriers=barriers.filter(e=>e.minute!=null).sort((a,b)=>a.minute-b.minute);
-      for(const [minute,group] of [...byMinute].sort((a,b)=>a[0]-b[0])) {
+      for(const [time,group] of [...groups].sort((a,b)=>a[0]-b[0])) {
+        const minute=group[0].minute;
+        const exactSecond=!!model.n1mmM2 && !coarseMinutes.has(minute);
         const nextHour=Math.floor(minute/60)*60;
         if(nextHour!==hour) {
           hour=nextHour;
@@ -51,11 +63,11 @@
         const previousBands=[...previous.keys()].filter(Boolean);
         if(ambiguous) row.uncertain=true;
         if(count!==row.count || ambiguous || row.sequence.length===0 || interrupted) {
-          row.sequence.push({minute,index:group[0].index,indexes:group.map(e=>e.index),bands,from:previousBands,count,ambiguous,interrupted,previousIndex:lastIndex});
+          row.sequence.push({minute,time,exactSecond,index:group[0].index,indexes:group.map(e=>e.index),bands,from:previousBands,count,ambiguous,interrupted,previousIndex:lastIndex});
         }
         row.count=count;
         if(count>p.limit && !row.finding) {
-          model.findings.push({kind:'Changes',index:group[0].index,minute,id,band:bands.join(' / '),hour,priorIndex:lastIndex,minimum:row.uncertain || ambiguous,detail:`${row.uncertain?'At least ':''}${count} ${changeLabel} changes in UTC hour ${new Date(hour*60000).toISOString().slice(0,13).replace('T',' ')}:00; allowance ${p.limit}. ${row.uncertain?'By this minute the minimum exceeds the allowance; the exact first excess contact may be earlier.':'This contact establishes the change above the allowance.'} See the hour’s preceding band sequence.`});
+          model.findings.push({kind:'Changes',index:group[0].index,minute,time,exactSecond,id,band:bands.join(' / '),hour,priorIndex:lastIndex,minimum:row.uncertain || ambiguous,detail:`${row.uncertain?'At least ':''}${count} ${changeLabel} changes in UTC hour ${new Date(hour*60000).toISOString().slice(0,13).replace('T',' ')}:00; allowance ${p.limit}. ${row.uncertain?'By this timestamp the minimum exceeds the allowance; the exact first excess contact may be earlier.':'This contact establishes the change above the allowance.'} See the hour’s preceding band sequence.`});
           row.finding=true;
         }
         // A same-minute excluded/unknown record might occur after the known

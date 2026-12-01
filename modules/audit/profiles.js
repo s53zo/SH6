@@ -88,17 +88,21 @@
   function sourceMeta(meta={},rawText='') {
     if(!/^\s*START-OF-LOG:/im.test(rawText) || !/^\s*QSO:/im.test(rawText)) return meta;
     const header=key=>new RegExp(`^[\\t ]*${key}:[\\t ]*([^\\r\\n]*)`,'im').exec(rawText)?.[1]?.trim() || '';
+    const declaredCategory = key => {
+      const value = header(key);
+      return /^(UNKNOWN|N\/A|NONE)$/i.test(value) ? '' : value;
+    };
     const contest=header('CONTEST') || meta.contestId;
     const euhfc=['EUHFC','EU-HF','EUROPEAN HF CHAMPIONSHIP'].includes(String(contest || '').trim().toUpperCase());
     // Read legacy CATEGORY locally for audits; do not change scoring metadata.
     // General metadata's first-QSO MODE/BAND fallback cannot establish an
     // EUHFC entry category, particularly for Mixed band/mode counting.
     return {...meta,contestId:contest,
-      categoryOperator:header('CATEGORY-OPERATOR') || header('CATEGORY') || meta.categoryOperator,
+      categoryOperator:declaredCategory('CATEGORY-OPERATOR') || declaredCategory('CATEGORY') || meta.categoryOperator,
       categoryMode:header('CATEGORY-MODE') || (euhfc?'':meta.categoryMode),
       categoryBand:header('CATEGORY-BAND') || (euhfc?'':meta.categoryBand),
       categoryPower:header('CATEGORY-POWER') || meta.categoryPower,
-      categoryTransmitter:header('CATEGORY-TRANSMITTER') || meta.categoryTransmitter,
+      categoryTransmitter:declaredCategory('CATEGORY-TRANSMITTER') || meta.categoryTransmitter,
       categoryStation:header('CATEGORY-STATION') || meta.categoryStation};
   }
   function identify(meta = {}) {

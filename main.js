@@ -182,7 +182,7 @@
 
   let reports = [];
 
-  const APP_VERSION = 'v6.3.63';
+  const APP_VERSION = 'v6.3.64';
   const EMPTY_ANALYSIS_RESOURCE_LIST = Object.freeze([]);
   const performanceTimeline = {
     events: [],
@@ -284,40 +284,40 @@
   ]);
   const COMPARE_PERSPECTIVE_STORAGE_KEY = 'sh6_compare_perspectives_v1';
   const COMPARE_PERSPECTIVE_LIMIT = 12;
-  const COMPARE_WORKSPACE_MODULE_URL = './modules/compare/workspace-ui.js?v=6.3.63';
-  const COMPARE_CONTROLLER_RUNTIME_MODULE_URL = './modules/compare/controller-runtime.js?v=6.3.63';
-  const COMPARE_INSIGHTS_MODEL_MODULE_URL = './modules/compare/insights-model.js?v=6.3.63';
-  const COMPARE_INSIGHTS_UI_MODULE_URL = './modules/compare/insights-ui.js?v=6.3.63';
-  const RETAINED_RUNTIME_MODULE_URL = './modules/reports/retained-runtime.js?v=6.3.63';
-  const NAVIGATION_RUNTIME_MODULE_URL = './modules/ui/navigation-runtime.js?v=6.3.63';
-  const STORAGE_RUNTIME_MODULE_URL = './modules/storage/runtime.js?v=6.3.63';
-  const ARCHIVE_CLIENT_MODULE_URL = './modules/archive/client.js?v=6.3.63';
-  const ARCHIVE_SEARCH_RUNTIME_MODULE_URL = './modules/archive/search-runtime.js?v=6.3.63';
-  const LOAD_PANEL_RUNTIME_MODULE_URL = './modules/ui/load-panel-runtime.js?v=6.3.63';
-  const ANALYSIS_CONTROLS_RUNTIME_MODULE_URL = './modules/ui/analysis-controls-runtime.js?v=6.3.63';
-  const COACH_RUNTIME_MODULE_URL = './modules/coach/runtime.js?v=6.3.63';
-  const CANVAS_ZOOM_RUNTIME_MODULE_URL = './modules/ui/canvas-zoom-runtime.js?v=6.3.63';
-  const RBN_SIGNAL_EXPORT_RUNTIME_MODULE_URL = './modules/spots/signal-export-runtime.js?v=6.3.63';
-  const SPOTS_COMPARE_RUNTIME_MODULE_URL = './modules/spots/compare-runtime.js?v=6.3.63';
-  const SPOTS_DRILLDOWN_RUNTIME_MODULE_URL = './modules/spots/drilldown-runtime.js?v=6.3.63';
-  const SPOTS_COACH_SUMMARY_RUNTIME_MODULE_URL = './modules/spots/coach-summary-runtime.js?v=6.3.63';
-  const SPOTS_DIAGNOSTICS_RUNTIME_MODULE_URL = './modules/spots/diagnostics-runtime.js?v=6.3.63';
-  const SPOTS_CHARTS_RUNTIME_MODULE_URL = './modules/spots/charts-runtime.js?v=6.3.63';
-  const SPOTS_DATA_RUNTIME_MODULE_URL = './modules/spots/data-runtime.js?v=6.3.63';
-  const SPOTS_ACTIONS_RUNTIME_MODULE_URL = './modules/spots/actions-runtime.js?v=6.3.63';
-  const RBN_COMPARE_CHART_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-chart-runtime.js?v=6.3.63';
-  const RBN_COMPARE_VIEW_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-view-runtime.js?v=6.3.63';
-  const RBN_COMPARE_MODEL_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-model-runtime.js?v=6.3.63';
-  const RBN_COMPARE_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-runtime.js?v=6.3.63';
-  const INVESTIGATION_ACTIONS_RUNTIME_MODULE_URL = './modules/ui/investigation-actions-runtime.js?v=6.3.63';
-  const INVESTIGATION_WORKSPACE_MODULE_URL = './modules/reports/investigation-workspace.js?v=6.3.63';
-  const SESSION_CODEC_MODULE_URL = './modules/session/codec.js?v=6.3.63';
-  const SESSION_PERSPECTIVES_MODULE_URL = './modules/session/perspectives.js?v=6.3.63';
-  const EXPORT_RUNTIME_MODULE_URL = './modules/export/runtime.js?v=6.3.63';
-  const QTC_RUNTIME_MODULE_URL = './modules/qtc/runtime.js?v=6.3.63';
-  const MULTIPLIER_OPPORTUNITIES_MODEL_MODULE_URL = './modules/multipliers/opportunities-model.js?v=6.3.63';
-  const MULTIPLIER_OPPORTUNITIES_VIEW_MODULE_URL = './modules/multipliers/opportunities-view.js?v=6.3.63';
-  const RADIO_RUNTIME_MODULE_URL = './modules/radio/runtime.js?v=6.3.63';
+  const COMPARE_WORKSPACE_MODULE_URL = './modules/compare/workspace-ui.js?v=6.3.64';
+  const COMPARE_CONTROLLER_RUNTIME_MODULE_URL = './modules/compare/controller-runtime.js?v=6.3.64';
+  const COMPARE_INSIGHTS_MODEL_MODULE_URL = './modules/compare/insights-model.js?v=6.3.64';
+  const COMPARE_INSIGHTS_UI_MODULE_URL = './modules/compare/insights-ui.js?v=6.3.64';
+  const RETAINED_RUNTIME_MODULE_URL = './modules/reports/retained-runtime.js?v=6.3.64';
+  const NAVIGATION_RUNTIME_MODULE_URL = './modules/ui/navigation-runtime.js?v=6.3.64';
+  const STORAGE_RUNTIME_MODULE_URL = './modules/storage/runtime.js?v=6.3.64';
+  const ARCHIVE_CLIENT_MODULE_URL = './modules/archive/client.js?v=6.3.64';
+  const ARCHIVE_SEARCH_RUNTIME_MODULE_URL = './modules/archive/search-runtime.js?v=6.3.64';
+  const LOAD_PANEL_RUNTIME_MODULE_URL = './modules/ui/load-panel-runtime.js?v=6.3.64';
+  const ANALYSIS_CONTROLS_RUNTIME_MODULE_URL = './modules/ui/analysis-controls-runtime.js?v=6.3.64';
+  const COACH_RUNTIME_MODULE_URL = './modules/coach/runtime.js?v=6.3.64';
+  const CANVAS_ZOOM_RUNTIME_MODULE_URL = './modules/ui/canvas-zoom-runtime.js?v=6.3.64';
+  const RBN_SIGNAL_EXPORT_RUNTIME_MODULE_URL = './modules/spots/signal-export-runtime.js?v=6.3.64';
+  const SPOTS_COMPARE_RUNTIME_MODULE_URL = './modules/spots/compare-runtime.js?v=6.3.64';
+  const SPOTS_DRILLDOWN_RUNTIME_MODULE_URL = './modules/spots/drilldown-runtime.js?v=6.3.64';
+  const SPOTS_COACH_SUMMARY_RUNTIME_MODULE_URL = './modules/spots/coach-summary-runtime.js?v=6.3.64';
+  const SPOTS_DIAGNOSTICS_RUNTIME_MODULE_URL = './modules/spots/diagnostics-runtime.js?v=6.3.64';
+  const SPOTS_CHARTS_RUNTIME_MODULE_URL = './modules/spots/charts-runtime.js?v=6.3.64';
+  const SPOTS_DATA_RUNTIME_MODULE_URL = './modules/spots/data-runtime.js?v=6.3.64';
+  const SPOTS_ACTIONS_RUNTIME_MODULE_URL = './modules/spots/actions-runtime.js?v=6.3.64';
+  const RBN_COMPARE_CHART_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-chart-runtime.js?v=6.3.64';
+  const RBN_COMPARE_VIEW_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-view-runtime.js?v=6.3.64';
+  const RBN_COMPARE_MODEL_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-model-runtime.js?v=6.3.64';
+  const RBN_COMPARE_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-runtime.js?v=6.3.64';
+  const INVESTIGATION_ACTIONS_RUNTIME_MODULE_URL = './modules/ui/investigation-actions-runtime.js?v=6.3.64';
+  const INVESTIGATION_WORKSPACE_MODULE_URL = './modules/reports/investigation-workspace.js?v=6.3.64';
+  const SESSION_CODEC_MODULE_URL = './modules/session/codec.js?v=6.3.64';
+  const SESSION_PERSPECTIVES_MODULE_URL = './modules/session/perspectives.js?v=6.3.64';
+  const EXPORT_RUNTIME_MODULE_URL = './modules/export/runtime.js?v=6.3.64';
+  const QTC_RUNTIME_MODULE_URL = './modules/qtc/runtime.js?v=6.3.64';
+  const MULTIPLIER_OPPORTUNITIES_MODEL_MODULE_URL = './modules/multipliers/opportunities-model.js?v=6.3.64';
+  const MULTIPLIER_OPPORTUNITIES_VIEW_MODULE_URL = './modules/multipliers/opportunities-view.js?v=6.3.64';
+  const RADIO_RUNTIME_MODULE_URL = './modules/radio/runtime.js?v=6.3.64';
   const SQLJS_BASE_URLS = [
     'https://cdn.jsdelivr.net/npm/sql.js@1.8.0/dist/',
     'https://unpkg.com/sql.js@1.8.0/dist/'
@@ -623,6 +623,7 @@
   }
 
   function resetMainSlot() {
+    closeCategoryPrompt('A');
     state.logFile = null;
     state.skipped = false;
     state.qsoData = null;
@@ -655,6 +656,7 @@
   function resetCompareSlot(slotId) {
     const idx = COMPARE_SLOT_IDS.indexOf(String(slotId || '').toUpperCase());
     if (idx < 0) return;
+    closeCategoryPrompt(COMPARE_SLOT_IDS[idx]);
     if (state.compareSlots[idx]) {
       state.compareSlots[idx].analysisSeq = (state.compareSlots[idx].analysisSeq || 0) + 1;
     }
@@ -1231,7 +1233,7 @@
         if (data.rawText) {
           await applyLoadedLogToSlot(id, data.rawText, data.file?.name || `${id}.log`, data.file?.size || data.rawText.length, 'Session', null, data.archivePath || '', {
             deferUiRefresh: true,
-            scoringRuleOverride: data.scoringRuleOverride || '',
+            entryCategory: data.file?.entryCategory, scoringRuleOverride: data.scoringRuleOverride || '',
             rawBytes: decodeRawBytes(data.rawBytesBase64)
           });
           applySpotSettings(getSlotById(id), data);
@@ -1242,7 +1244,7 @@
           if (cachedRaw && cachedRaw.text) {
             await applyLoadedLogToSlot(id, cachedRaw.text, data.file?.name || `${id}.log`, data.file?.size || cachedRaw.text.length, 'Autosave', null, data.archivePath || '', {
               deferUiRefresh: true,
-              scoringRuleOverride: data.scoringRuleOverride || '',
+              entryCategory: data.file?.entryCategory, scoringRuleOverride: data.scoringRuleOverride || '',
               rawBytes: decodeRawBytes(cachedRaw.rawBytesBase64)
             });
             applySpotSettings(getSlotById(id), data);
@@ -1255,7 +1257,7 @@
             const name = data.file?.name || data.archivePath.split('/').pop() || `${id}.log`;
             await applyLoadedLogToSlot(id, result.text, name, result.text.length, 'Archive', null, data.archivePath, {
               deferUiRefresh: true,
-              scoringRuleOverride: data.scoringRuleOverride || ''
+              entryCategory: data.file?.entryCategory, scoringRuleOverride: data.scoringRuleOverride || ''
             });
             applySpotSettings(getSlotById(id), data);
           } else {
@@ -2041,8 +2043,8 @@
 
   async function loadMultiplierOverviewModule() {
     const [model, view] = await Promise.all([
-      import('./modules/multipliers/overview-model.js?v=6.3.63'),
-      import('./modules/multipliers/overview-view.js?v=6.3.63')
+      import('./modules/multipliers/overview-model.js?v=6.3.64'),
+      import('./modules/multipliers/overview-view.js?v=6.3.64')
     ]);
     multiplierOverviewRuntime = { ...model, ...view };
   }
@@ -6738,7 +6740,7 @@
       });
       const pending = permalinkLogPromptQueue.find(entry => entry.id === String(slotId || 'A').toUpperCase());
       const parsed = await applyLoadedLogToSlot(slotId, text, file.name, file.size, sourceLabel || 'Uploaded', statusEl, undefined, {
-        rawBytes: fileBytes, scoringRuleOverride: pending?.settings?.scoringRuleOverride
+        rawBytes: fileBytes, entryCategory: pending?.settings?.file?.entryCategory, scoringRuleOverride: pending?.settings?.scoringRuleOverride
       });
       if (parsed && parsed.type === 'unknown') {
         showInvalidFileAlert('Invalid log file. The format could not be recognized.');
@@ -6854,6 +6856,42 @@ function syncEngineCompareLogForSlot(slot) {
     runEngineTask('setCompareLog', { slotId, log, slotLogVersion }).catch(() => {});
   }
 
+  function closeCategoryPrompt(slotId) {
+    document.querySelector(`.log-category-dialog[data-slot="${slotId}"]`)?.close();
+  }
+
+  let categoryPromptQueue = Promise.resolve();
+  function promptForMissingCategory(slotId, target) {
+    const file = target.logFile;
+    const meta = target.fullDerived?.contestMeta;
+    const options = getAnalysisCore().missingCategoryOptions(meta);
+    if (!options.length || file.entryCategory === 'none' || options.some(option => option.id === file.entryCategory)
+      || !target.fullQsoData?.qsos?.length) return;
+    const isCurrent = () => getSlotById(slotId) === target && target.logFile === file;
+    categoryPromptQueue = categoryPromptQueue.then(async () => {
+      if (!isCurrent()) return;
+      const dialog = document.createElement('dialog');
+      dialog.className = 'export-dialog log-category-dialog';
+      dialog.dataset.slot = slotId;
+      dialog.setAttribute('aria-labelledby', 'log-category-heading');
+      dialog.innerHTML = `<form method="dialog"><h3 id="log-category-heading">Choose the log category</h3>
+        <p>Log ${escapeHtml(slotId)} · ${escapeHtml(file.name)}</p>
+        <label>Entry category <select autofocus><option value="none">None</option>${options.map(o =>
+          `<option value="${escapeAttr(o.id)}">${escapeHtml(o.label)}</option>`).join('')}</select></label>
+        <p>Choose None to leave the category unspecified.</p><button class="button" value="apply">Continue</button></form>`;
+      document.body.append(dialog);
+      const closed = new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }));
+      dialog.showModal();
+      await closed;
+      const choice = dialog.returnValue === 'apply' ? dialog.querySelector('select').value : 'none';
+      dialog.remove();
+      if (!isCurrent()) return;
+      file.entryCategory = choice;
+      if (choice !== 'none') await recomputeDerived('entry-category');
+      scheduleAutosaveSession();
+    }).catch(error => console.error('Log category selection failed', error));
+  }
+
   async function applyLoadedLogToSlot(slotId, text, filename, size, sourceLabel, statusEl, sourcePath, renderOptions = {}) {
     const loadStartedAt = performanceNow();
     const safeSize = Number.isFinite(size) ? size : text.length;
@@ -6867,6 +6905,8 @@ function syncEngineCompareLogForSlot(slot) {
     target.apiEnrichment = createApiEnrichmentState();
     const reconstructed = typeof sourcePath === 'string' && sourcePath.startsWith('RECONSTRUCTED_LOGS/');
     target.logFile = { name: filename, size: safeSize, source: sourceLabel || '' };
+    closeCategoryPrompt(slotKey);
+    if (renderOptions.entryCategory) target.logFile.entryCategory = renderOptions.entryCategory;
     if (sourcePath) target.logFile.path = sourcePath;
     if (reconstructed) target.logFile.reconstructed = true;
     target.logPage = 0;
@@ -6989,6 +7029,7 @@ function syncEngineCompareLogForSlot(slot) {
       qsoCount: target.qsoData.qsos.length || 0,
       slotId: slotKey
     });
+    promptForMissingCategory(slotKey, target);
     maybePromptWrtcScoringForSlot(slotKey, target, { deferUiRefresh });
     if (Array.isArray(state.sessionNotice) && state.sessionNotice.length) {
       const tag = `slot ${String(slotId || '').toUpperCase()}`;
@@ -20980,12 +21021,12 @@ function syncEngineCompareLogForSlot(slot) {
     if(!integrityModules) {
       if(integrityLoadError) return `<p class="state-warning">Log integrity review unavailable: ${escapeHtml(integrityLoadError)}. Reload to retry.</p>`;
       if(!integrityLoading) integrityLoading=Promise.all([
-        import('./modules/integrity/model.js?v=6.3.63'),
-        import('./modules/integrity/view.js?v=6.3.63'),
-        import('./modules/integrity/evidence.js?v=6.3.63'),
-        import('./modules/integrity/impact.js?v=6.3.63'),
-        import('./modules/integrity/spots.js?v=6.3.63'),
-        import('./modules/integrity/spot-view.js?v=6.3.63')
+        import('./modules/integrity/model.js?v=6.3.64'),
+        import('./modules/integrity/view.js?v=6.3.64'),
+        import('./modules/integrity/evidence.js?v=6.3.64'),
+        import('./modules/integrity/impact.js?v=6.3.64'),
+        import('./modules/integrity/spots.js?v=6.3.64'),
+        import('./modules/integrity/spot-view.js?v=6.3.64')
       ]).then(([model,view,evidence,impact,spots,spotView])=>{integrityModules={...model,...view,...evidence,...impact,...spots,...spotView};renderActiveReport();})
         .catch(error=>{integrityLoading=null;integrityLoadError=error.message;renderActiveReport();});
       return '<p>Loading log integrity review…</p>';

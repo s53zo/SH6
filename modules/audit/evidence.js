@@ -23,6 +23,12 @@
     const tokens=String(q?.rawLine || q?.raw?.RAW_LINE || '').trim().split(/\s+/);
     return cabrillo && tokens.length===12 && /^QSO:$/i.test(tokens[0]) && /^[01]$/.test(tokens[11])?tokens[11]:'';
   }
+  function n1mmRunId(q) {
+    const run=q?.raw?.APP_N1MM_RUN1RUN2;
+    if(run==='1') return '0';
+    if(run==='2') return '1';
+    return '';
+  }
   function prepare(qsos=[],meta={},rawText='') {
     meta=globalThis.SH6OperatingAuditProfiles.sourceMeta(meta,rawText);
     if(!/^\s*START-OF-LOG:/im.test(rawText)
@@ -41,7 +47,9 @@
       return model;
     }
     const cabrillo=/^\s*START-OF-LOG:/im.test(rawText);
-    const entries=qsos.map((q,index)=>({q,index,minute:minuteOf(q),band:String(q?.band || '').toUpperCase(),mode:modeKey(q?.mode),id:declaredId(q,cabrillo)}));
+    const n1mmM2=!cabrillo && detected.family==='CQWW' && detected.category==='M/2'
+      && qsos.some(q=>q?.raw?.APP_N1MM_RUN1RUN2!=null);
+    const entries=qsos.map((q,index)=>({q,index,minute:minuteOf(q),band:String(q?.band || '').toUpperCase(),mode:modeKey(q?.mode),id:n1mmM2?n1mmRunId(q):declaredId(q,cabrillo)}));
     model.entries=entries;
     const years=[...new Set(entries.filter(e=>e.minute!=null).map(e=>new Date(e.minute*60000).getUTCFullYear()))];
     model.year=years.length===1?years[0]:null;
@@ -57,7 +65,11 @@
     }
     const p=model.profile;
     model.notices.push(...(p.notices || []));
-    if(p.perStream && !cabrillo) {
+    if(n1mmM2) {
+      model.n1mmM2=true;
+      model.notices.push('Signal assignments come from the N1MM Run 1 / Run 2 field in the ADIF export.');
+    }
+    if(p.perStream && !cabrillo && !n1mmM2) {
       model.status='Insufficient evidence';
       model.notices.push('A Cabrillo source with declared signal IDs is required. ADIF physical radio numbers and inferred operating styles are not stream assignments.');
       return model;
@@ -70,7 +82,7 @@
     model.start=entries.reduce((n,e)=>e.minute==null?n:Math.min(n,e.minute),Infinity);
     model.end=entries.reduce((n,e)=>e.minute==null?n:Math.max(n,e.minute+1),-Infinity);
     model.excluded=[];
-    for(const line of String(rawText).split(/\r\n|\n|\r/)) {
+    for(const line of cabrillo?String(rawText).split(/\r\n|\n|\r/):[]) {
       if(!/^\s*X-QSO:/i.test(line)) continue;
       const tokens=line.trim().split(/\s+/),date=tokens[3] || '',time=tokens[4] || '';
       const ts=/^\d{4}-\d{2}-\d{2}$/.test(date) && /^\d{4}$/.test(time)?Date.parse(`${date}T${time.slice(0,2)}:${time.slice(2)}:00Z`):NaN;
@@ -80,7 +92,7 @@
     model.xCount=model.excluded.length;
     // Raw records skipped by the existing parser cannot silently become a
     // complete sequence. They are an unknown-time barrier, not new score data.
-    model.unparsed=cabrillo?Math.max(0,(String(rawText).match(/^\s*QSO:/gim)||[]).length-qsos.length):0;
+    model.unparsed=cabrillo?Math.max(0,(String(rawText).match(/^\s*QSO:/gim)||[]).length-qsos.length):n1mmM2?Math.max(0,(rawText.match(/<EOR>/gi)||[]).length-qsos.length):0;
     model.coverage=entries.length?100*(entries.length-model.invalid.length)/entries.length:0;
     model.hasUnknownTime=entries.some(e=>e.minute==null) || model.unparsed>0 || model.excluded.some(e=>e.minute==null);
     if(model.unparsed) model.notices.push(`${model.unparsed} raw QSO records were not parsed. Hourly sequences may be incomplete.`);

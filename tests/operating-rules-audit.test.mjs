@@ -133,3 +133,27 @@ assert.equal(build(atYear(series(1),2008),meta('WPX','ONE')).checked,false,'pre-
 assert.equal(build(atYear(series(1),2010),meta('WPX','ONE'),'ADIF').profile.kind,'changes','2010 removes the MULT clock and needs no functional IDs');
 assert.equal(wpx2009(series(1)).profile.perStream,true);
 console.log('Historical edition inventory, every supported year/mode, and WPX 2009/2010 transition: PASS');
+
+const adif='<APP_N1MM_RUN1RUN2:1>2 <EOR>';
+const undeclared={contestId:'CQ-WW-SSB'};
+const n1mm=Array.from({length:10},(_,i)=>({...q(0,i%2?'40M':'20M','1'),ts:epoch+i*1000,
+  raw:{TIME_ON:'0000'+String(i).padStart(2,'0'),QSO_DATE:'20260101',APP_N1MM_RUN1RUN2:'2',APP_N1MM_RADIO_NR:'1'}}));
+assert.equal(api.applicable(undeclared,adif),false);
+assert.equal(api.build(n1mm,undeclared,adif).checked,false);
+assert.equal(api.applicable({...undeclared,categoryOperator:'SINGLE-OP'},adif),false);
+const preview=api.build(n1mm,meta(),adif);
+assert.ok(hour(preview,'1').sequence.every(e=>e.exactSecond));
+assert.equal(hour(preview,'1').count,9);
+assert.equal(hour(preview,'0'),undefined);
+const missing=api.build([...n1mm,{...n1mm[0],raw:{...n1mm[0].raw,APP_N1MM_RUN1RUN2:''}}],meta(),adif);
+assert.equal(missing.invalid.length,1);
+assert.ok(hour(missing,'1').sequence.every(e=>!e.exactSecond));
+const laterMinuteOnly={...q(60,'40M'),raw:{QSO_DATE:'20260101',TIME_ON:'0100',APP_N1MM_RUN1RUN2:'2'}};
+const mixed=api.build([...n1mm,laterMinuteOnly],meta(),adif);
+assert.equal(hour(mixed,'1').count,9,'minute-only record in another hour must preserve earlier seconds');
+assert.equal(hour(mixed,'1',60).sequence[0].exactSecond,false);
+const tied=api.build(n1mm.map(e=>({...e,ts:epoch,raw:{...e.raw,TIME_ON:'000000'}})),meta(),adif);
+assert.equal(hour(tied,'1').count,1);
+assert.equal(hour(tied,'1').uncertain,true);
+const misleadingTag=api.build(n1mm.map(e=>({...e,raw:{TIME_ON:e.raw.TIME_ON,QSO_DATE:e.raw.QSO_DATE,COMMENT:adif}})),meta(),adif);
+assert.equal(misleadingTag.checked,false,'a tag inside comment text cannot establish signal assignments');

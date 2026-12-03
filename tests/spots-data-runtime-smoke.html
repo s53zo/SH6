@@ -250,7 +250,7 @@
             );
           }
           if (String(url).startsWith('https://rbn.example.test/query')) {
-            if (rbnUnavailable) return new Response(null, {status: 503});
+            if (rbnUnavailable) return new Response(null, {status: 500});
             return new Response(JSON.stringify({
               total: 2,
               totalOfUs: 1,

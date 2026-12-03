@@ -63,7 +63,7 @@ export async function loadMultiplierSpotHistory({targets,clusterBaseUrl,rbnUrl,p
  onProgress({spots,coverage,phase:'rbn'});
  const rbnDays=days.map(t=>new Date(t).toISOString().slice(0,10).replace(/-/g,''));
  const calls=[...new Set(targets.map(q=>call(q.call)))];let cursor=0,rateLimited=false;
- const batch=fetchRbnBatch?await waitForShared(()=>fetchRbnBatch(calls,rbnDays,{signal,onProgress:()=>onProgress({spots,coverage,phase:'rbn'})})):null;
+ const batch=fetchRbnBatch?await waitForShared(()=>fetchRbnBatch(calls,rbnDays,{signal,onProgress:progress=>onProgress({spots,coverage,phase:'rbn',retryAt:progress?.retryAt})})):null;
  await Promise.all(Array.from({length:2},async()=>{
   while(cursor<calls.length) {
    const dx=calls[cursor++];

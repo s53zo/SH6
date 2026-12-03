@@ -77,3 +77,52 @@ test('changing selected UTC dates uses only evidence from those dates when reusi
   assert.equal(day.total, 1);
   assert.equal(calls.mock.callCount(), 1);
 });
+
+test('busy station schedules recovery and recalculates only after successful RBN data', async t => {
+  const slot = station();
+  let attempts = 0, refreshed = 0, resume, delay;
+  t.mock.method(globalThis, 'setTimeout', (callback, ms) => { resume = callback; delay = ms; return 123; });
+  t.mock.method(globalThis, 'fetch', async () => ++attempts === 1
+    ? new Response(null, {status:503})
+    : reply('TEST', ['20251129']));
+  const runtime = createSpotsDataRuntime({rbnProxyUrl:proxy, refreshOperatingStyleSpotAnchors: () => refreshed++});
+  await runtime.loadRbnForCurrentLog(slot);
+  assert.equal(slot.rbnState.status, 'qrx');
+  assert.equal(delay, 15000);
+  assert.equal(refreshed, 0);
+  slot.rbnState.lastErrorAt -= delay;
+  resume();
+  await slot.rbnState.inflightPromise;
+  assert.equal(attempts, 2);
+  assert.equal(slot.rbnState.status, 'ready');
+  assert.equal(refreshed, 1);
+});
+
+test('cancelling integrity during a busy batch wait prevents another query', async t => {
+  const controller = new AbortController();
+  const calls = t.mock.method(globalThis, 'fetch', () => Response.json({error:'Server busy'}));
+  const runtime = createSpotsDataRuntime({rbnProxyUrl:proxy});
+  await assert.rejects(runtime.fetchRbnSpotsBatch(['TEST'], ['20251129'], {
+    signal: controller.signal, onProgress: progress => { if (progress.retryAt) controller.abort(); }
+  }), {name:'AbortError'});
+  assert.equal(calls.mock.callCount(), 1);
+});
+
+test('persistent station busy responses back off and leave manual retry available', async t => {
+  const timers = [];
+  t.mock.method(globalThis, 'setTimeout', (callback, delay) => { timers.push({callback, delay}); return 123; });
+  const calls = t.mock.method(globalThis, 'fetch', () => new Response(null, {status:503}));
+  const slot = station();
+  const runtime = createSpotsDataRuntime({rbnProxyUrl:proxy});
+  await runtime.loadRbnForCurrentLog(slot);
+  for (const delay of [15000, 30000, 60000]) {
+    const timer = timers.shift();
+    assert.equal(timer.delay, delay);
+    slot.rbnState.lastErrorAt -= delay;
+    timer.callback();
+    await slot.rbnState.inflightPromise;
+  }
+  assert.equal(timers.length, 0);
+  assert.equal(slot.rbnState.status, 'error');
+  assert.equal(calls.mock.callCount(), 4);
+});

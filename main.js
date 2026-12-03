@@ -6738,6 +6738,14 @@
         row?.classList.remove('hidden');setSourceIndicator(label,url,status);
       }
     }
+    if (dom.rbnStatus?.classList.contains('status-qrx') || reports[state.activeIndex]?.id === 'log_integrity_review' && dom.rbnStatus?.textContent === 'loading') {
+      const deadlines = activeSlots.flatMap(({slot, id}) => {
+        const data = slot.rbnState;
+        const review = reports[state.activeIndex]?.id === 'log_integrity_review' && integrityModels.get(id)?.multiplierSpots;
+        return [data?.status === 'qrx' && data.lastErrorAt + data.retryAfterMs, review?.loading && review.retryAt].filter(t => t > Date.now());
+      });
+      if (deadlines.length) dom.rbnStatus.textContent = 'Busy · retry at ' + new Date(Math.min(...deadlines)).toISOString().slice(11,19) + ' UTC';
+    }
     if (dom.spotHunterStatus) {
       const status = mapSpotStatus(state.spotHunterStatus);
       dom.spotHunterStatus.textContent = formatStatus(status, state.spotHunterSource);
@@ -20925,6 +20933,10 @@ function syncEngineCompareLogForSlot(slot) {
       if(!current() || controller.signal.aborted)return;
       const incomplete=[['Spots',slot.spotsState],['RBN',slot.rbnState]].filter(([,source])=>source?.status!=='ready' || source.errors?.length || source.truncatedOfUs);
       data.awaitingStationRetry = incomplete.some(([, source]) => source?.status === 'qrx');
+      if(data.awaitingStationRetry) {
+        data.status = 'Waiting for station spots. SH6 will retry automatically and calculate the review after loading.';
+        return;
+      }
       if(incomplete.length)throw new Error('Station '+incomplete.map(([name,source])=>name+': '+(source?.error || source?.status || 'unavailable')+(source?.errors?.length?' (incomplete coverage)':'')+(source?.truncatedOfUs?' (truncated)':'')).join('; ')+'. Results are withheld; retry when data is available.');
       data.stationReady=true;model.stationLoading=false;model.version=slot.logVersion;model.scoreKey=integrityScoreKey(slot);data.autoAttempt=model.scoreKey;
       const selection=integrityOffRunTargets(slot),targets=selection.targets;data.operatingSelection=selection;
@@ -20933,7 +20945,7 @@ function syncEngineCompareLogForSlot(slot) {
       if(!targets.length){data.history=null;data.rows=[];data.currentCheckValid=true;model.cases=integrityModules.detectSequences(sourceQsos,model);data.status='No off-RUN multiplier contacts with reliable frequency evidence are available for spot analysis.';return;}
       if(!data.history || data.key!==key || data.history.status!=='loaded') {
         data.history=await integrityModules.loadMultiplierSpotHistory({targets,clusterBaseUrl:SPOTS_BASE_URL,rbnUrl:RBN_PROXY_URL,parseBand:parseBandFromFreq,signal:controller.signal,fetchClusterText:fetchSpotFile,fetchRbnData:fetchRbnSpots,fetchRbnBatch:(calls,days,options)=>getSpotsDataRuntime().fetchRbnSpotsBatch(calls,days,{...options,ofUsOnly:true}),
-          onProgress:progress=>{if(data.controller!==controller || controller.signal.aborted || !data.loading)return;data.progressCoverage=progress.coverage.slice();if(progress.phase)data.phase=progress.phase;if(!current()){data.controller.abort();return;}data.status=`Please wait: loading spot history: ${progress.coverage.length} source queries finished.`;updateDataStatus();if(reports[state.activeIndex]?.id==='log_integrity_review')renderActiveReport();}});
+          onProgress:progress=>{if(data.controller!==controller || controller.signal.aborted || !data.loading)return;data.retryAt=progress.retryAt;data.progressCoverage=progress.coverage.slice();if(progress.phase)data.phase=progress.phase;if(!current()){data.controller.abort();return;}data.status=progress.retryAt ? 'RBN busy · retry at ' + new Date(progress.retryAt).toISOString().slice(11,19) + ' UTC' : `Please wait: loading spot history: ${progress.coverage.length} source queries finished.`;updateDataStatus();if(reports[state.activeIndex]?.id==='log_integrity_review')renderActiveReport();}});
         data.key=key;
       }
       if(!current())return;
@@ -21134,10 +21146,16 @@ function syncEngineCompareLogForSlot(slot) {
             if(reports[state.activeIndex]?.id===reportId && integrityModels.get(id)===model && integrityScoreKey(slot)===key && model.multiplierSpots?.currentCheckValid && !model.loading){model.evidenceAutoAttempt=evidenceKey;loadIntegrityEvidence(id);}
           });
         }
-        if (data.awaitingStationRetry && !data.loading &&
-            [slot.spotsState, slot.rbnState].every(source => source?.status === 'ready')) {
-          data.awaitingStationRetry = false;
-          delete data.autoAttempt;
+        if (data.awaitingStationRetry && !data.loading) {
+          const stationSources = [slot.spotsState, slot.rbnState];
+          if (stationSources.every(source => source?.status === 'ready')) {
+            data.awaitingStationRetry = false;
+            delete data.autoAttempt;
+          } else if (stationSources.every(source => !['qrx', 'loading'].includes(source?.status))) {
+            data.awaitingStationRetry = false;
+            data.status = 'Station spots are unavailable. Retry loading Spots/RBN to calculate the review.';
+            queueMicrotask(() => { if (reports[state.activeIndex]?.id === reportId) renderActiveReport(); });
+          }
         }
         if(data.autoAttempt===key || data.autoScheduled===key || data.loading)continue;
         data.autoScheduled=key;

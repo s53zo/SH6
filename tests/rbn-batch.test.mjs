@@ -3,7 +3,7 @@ import {createSpotsDataRuntime} from '../modules/spots/data-runtime.js';
 const original=globalThis.fetch,urls=[];let mode='ok';
 globalThis.fetch=async url=>{
  urls.push(String(url));const u=new URL(url),days=u.searchParams.get('days').split(','),calls=(u.searchParams.get('calls') || u.searchParams.get('call')).split(',');
- if(mode==='429')return new Response('',{status:429});
+ if(mode==='429'){mode='ok';return new Response('',{status:429,headers:{'Retry-After':'1'}});}
  const results=calls.map(call=>({call,days,ofUsSpots:days.map(day=>({dxCall:call,spotter:'RX1',ts:Date.parse(day.slice(0,4)+'-'+day.slice(4,6)+'-'+day.slice(6)+'T00:00:00Z'),freqKHz:14020})),byUsSpots:[],errors:mode==='partial'?[{error:'missing data'}]:[],truncatedOfUs:false,truncatedByUs:false,total:days.length,totalOfUs:days.length,totalByUs:0}));
  return new Response(JSON.stringify(u.searchParams.has('calls')?{batchVersion:1,results:mode==='missing'?results.slice(1):results}:results[0]));
 };
@@ -19,6 +19,6 @@ try {
  const subset=await runtime.fetchRbnSpotsBatch(['K0AA'],['20251129']);assert.equal(urls.length,cached);assert.equal(subset.get('K0AA').ofUsSpots.length,1,'cached supersets do not leak other days');
  mode='partial';await runtime.fetchRbnSpotsBatch(['DL1AA'],['20251129']);let count=urls.length;await runtime.fetchRbnSpotsBatch(['DL1AA'],['20251129']);assert.equal(urls.length,count+1,'partial entries remain retryable');
  mode='missing';await assert.rejects(()=>runtime.fetchRbnSpotsBatch(['DL2AA'],['20251129']),/omitted/);
- mode='429';count=urls.length;await assert.rejects(()=>runtime.fetchRbnSpotsBatch(calls.map(c=>'W'+c),days),/429/);assert.equal(urls.length,count+1,'rate limiting stops later batches');
+ mode='429';count=urls.length;const recovered=await runtime.fetchRbnSpotsBatch(['W1AA'],days.slice(0,2));assert.equal(urls.length,count+2);assert.ok(recovered.has('W1AA'),'rate limited batch resumes');
  console.log('RBN batches: bounded grouping, cache reuse, date slicing, partial/malformed responses and rate-limit stop: PASS');
 } finally {globalThis.fetch=original;}

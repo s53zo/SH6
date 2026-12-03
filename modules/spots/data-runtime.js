@@ -566,6 +566,48 @@ export function createSpotsDataRuntime(deps = {}) {
     return data;
   }
 
+  const maxRbnRetries = 3;
+
+  function checkRbnBusy(response, body) {
+    const message = String(body?.error || body?.status || '');
+    if (![429, 503].includes(response.status) && !/\bbusy\b/i.test(message)) return;
+    const hint = response.headers.get('Retry-After')?.trim() || '';
+    const delay = /^\d+$/.test(hint) ? Number(hint) * 1000 : Date.parse(hint) - Date.now();
+    const error = new Error(message || 'RBN temporarily unavailable (HTTP ' + response.status + ')');
+    error.status = response.status;
+    error.rbnBusy = true;
+    if (Number.isFinite(delay)) error.retryAfterMs = Math.max(1000, delay);
+    throw error;
+  }
+
+  function rbnRetryDelay(error, attempt) {
+    return error.retryAfterMs || 15000 * (2 ** attempt);
+  }
+
+  async function retryRbnRequest(load, signal, onProgress) {
+    for (let attempt = 0; ; attempt++) {
+      signal?.throwIfAborted();
+      try {
+        return await load();
+      } catch (error) {
+        if (!error.rbnBusy || attempt >= maxRbnRetries) throw error;
+        const delay = rbnRetryDelay(error, attempt);
+        signal?.throwIfAborted();
+        onProgress?.({retryAt: Date.now() + delay});
+        await new Promise((resolve, reject) => {
+          const cancel = () => { clearTimeout(timer); reject(signal.reason); };
+          const timer = setTimeout(() => {
+            signal?.removeEventListener('abort', cancel);
+            resolve();
+          }, delay);
+          signal?.addEventListener('abort', cancel, {once:true});
+          if (signal?.aborted) cancel();
+        });
+        onProgress?.({retryAt: null});
+      }
+    }
+  }
+
   async function fetchRbnSpots(call, days) {
     const wanted = [...new Set(days || [])].sort();
     const dx = normalizeCallSafe(call);
@@ -596,10 +638,17 @@ export function createSpotsDataRuntime(deps = {}) {
     const readGroup=async(group,groupDays)=>{
       if(signal?.aborted)throw new Error('Cancelled');
       const url=rbnProxyUrl+'?'+new URLSearchParams({calls:group.join(','),days:groupDays.join(','),...(ofUsOnly?{ofUsOnly:'1'}:{})});
-      const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(90000)});
-      if([400,404,405].includes(response.status)){const fallback=new Map();for(const dx of group){if(signal?.aborted)throw new Error('Cancelled');fallback.set(dx,await fetchRbnSpotsUncached(dx,groupDays));}return fallback;}
-      if(!response.ok)throw new Error('HTTP '+response.status);
-      const data=await response.json();
+      const data = await retryRbnRequest(async () => {
+        const response = await fetch(url, {cache:'no-store', signal:AbortSignal.timeout(90000)});
+        checkRbnBusy(response);
+        if ([400,404,405].includes(response.status)) return null;
+        const body = await response.json().catch(error => { if (response.ok) throw error; return null; });
+        checkRbnBusy(response, body);
+        if (!response.ok) throw new Error(body?.error || 'HTTP ' + response.status);
+        if (!body) throw new Error('Invalid RBN batch response');
+        return body;
+      }, signal, onProgress);
+      if(data===null){const fallback=new Map();for(const dx of group){if(signal?.aborted)throw new Error('Cancelled');fallback.set(dx,await retryRbnRequest(()=>fetchRbnSpotsUncached(dx,groupDays),signal,onProgress));}return fallback;}
       if(data.batchVersion!==1 || !Array.isArray(data.results))throw new Error('Invalid RBN batch response');
       const results=new Map();
       for(const entry of data.results){
@@ -682,14 +731,7 @@ export function createSpotsDataRuntime(deps = {}) {
     if (days && days.length) params.set('days', days.join(','));
     const url = `${rbnProxyUrl}?${params.toString()}`;
     const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(30000) });
-    if (res.status === 429) {
-      const retryAfter = String(res.headers.get('retry-after') || '').trim();
-      const retryAfterSeconds = retryAfter && /^\d+$/.test(retryAfter) ? Number(retryAfter) : null;
-      const err = new Error('Rate limited (HTTP 429).');
-      err.status = 429;
-      err.retryAfterMs = Number.isFinite(retryAfterSeconds) ? retryAfterSeconds * 1000 : 15000;
-      throw err;
-    }
+    checkRbnBusy(res);
     if (res.status === 404) {
       return {
         call: String(call || ''),
@@ -706,17 +748,9 @@ export function createSpotsDataRuntime(deps = {}) {
         notFound: true
       };
     }
-    if (!res.ok) {
-      let msg = `HTTP ${res.status}`;
-      try {
-        const body = await res.json();
-        if (body && typeof body === 'object' && body.error) msg = String(body.error);
-      } catch (err) {
-        // ignore parse failures
-      }
-      throw new Error(msg);
-    }
-    const data = await res.json();
+    const data = await res.json().catch(error => { if (res.ok) throw error; return null; });
+    checkRbnBusy(res, data);
+    if (!res.ok) throw new Error(data?.error || 'HTTP ' + res.status);
     if (!Array.isArray(data?.ofUsSpots) || !Array.isArray(data.byUsSpots)) throw new Error('Invalid RBN response');
     if (data.call && normalizeCallSafe(data.call) !== normalizeCallSafe(call)) throw new Error('Unexpected RBN callsign');
     if (Array.isArray(data.days) && days.some(day => !data.days.includes(day))) {
@@ -733,6 +767,7 @@ export function createSpotsDataRuntime(deps = {}) {
       if (data.status === 'qrx' && elapsed < (data.retryAfterMs || 15000)) return;
       if (data.status === 'error' && !retry && elapsed < 60000) return;
     }
+    const retryCount = data.lastErrorKey === attemptKey && data.status === 'qrx' ? data.retryCount || 0 : 0;
     const win = getWindowSafe();
     if (data.retryTimer) win.clearTimeout(data.retryTimer);
     data.retryTimer = null;
@@ -766,9 +801,10 @@ export function createSpotsDataRuntime(deps = {}) {
         data.lastErrorStatus = Number.isFinite(error?.status) ? error.status : null;
         data.lastErrorKey = attemptKey;
         data.lastErrorAt = Date.now();
-        if (error?.status === 429) {
+        if (source === 'rbn' ? error.rbnBusy && retryCount < maxRbnRetries : error?.status === 429) {
+          data.retryCount = retryCount + 1;
           data.status = 'qrx';
-          data.retryAfterMs = error.retryAfterMs || 15000;
+          data.retryAfterMs = source === 'rbn' ? rbnRetryDelay(error, retryCount) : error.retryAfterMs || 15000;
           data.retryTimer = win.setTimeout(() => {
             if (target[source + 'State'] === data) loadSpotsForSource(target, source);
           }, data.retryAfterMs);
@@ -1082,7 +1118,7 @@ export function createSpotsDataRuntime(deps = {}) {
     fetchSpotFile,
     formatRbnComment,
     normalizeRbnSpot,
-    fetchRbnSpots,
+    fetchRbnSpots: (call, days) => retryRbnRequest(() => fetchRbnSpots(call, days)),
     fetchRbnSpotsBatch,
     loadSpotsForCurrentLog,
     loadRbnForCurrentLog,

@@ -1,3 +1,5 @@
+mod scan_queue;
+use scan_queue::{ScanPermit, ScanQueue};
 use lazy_static::lazy_static;
 use std::collections::HashMap;
 use std::fs::{self, OpenOptions};
@@ -29,7 +31,7 @@ const DEFAULT_LIVE_LOOKBACK_SECONDS: u64 = 900;
 const MAX_LIVE_LOOKBACK_SECONDS: u64 = 3_600;
 
 lazy_static! {
-    static ref SCAN_LOCK: Mutex<()> = Mutex::new(());
+    static ref SCAN_QUEUE: ScanQueue = ScanQueue::default();
     static ref LIVE_LOCK: Mutex<()> = Mutex::new(());
 }
 
@@ -1331,6 +1333,18 @@ fn handle_live_request(params: &HashMap<String, String>, stream: &mut TcpStream)
     respond_json_items(stream, 200, "OK", &body, batch.spots.len());
 }
 
+// A two-day scan takes about eight seconds on the production two-vCPU host.
+const SCAN_WAITERS: usize = 2;
+const SCAN_WAIT: Duration = Duration::from_secs(15);
+
+fn acquire_scan(stream: &mut TcpStream) -> Option<ScanPermit<'static>> {
+    let permit = SCAN_QUEUE.acquire(SCAN_WAITERS, SCAN_WAIT);
+    if permit.is_none() {
+        respond_json(stream, 503, "Service Unavailable", r#"{"error":"Historical RBN service is busy"}"#);
+    }
+    permit
+}
+
 fn handle_request(method: &str, url: &str, stream: &mut TcpStream) {
     if method != "GET" {
         respond_text(stream, 405, "Method Not Allowed", "method not allowed");
@@ -1414,7 +1428,7 @@ fn handle_request(method: &str, url: &str, stream: &mut TcpStream) {
 
     let today_utc = current_utc_day();
 
-    let _guard = SCAN_LOCK.lock().unwrap();
+    let _guard = match acquire_scan(stream) { Some(guard) => guard, None => return };
     for day in &days {
         let cap_of_us = MAX_SPOTS_PER_SIDE.saturating_sub(of_us.len());
         let cap_by_us = MAX_SPOTS_PER_SIDE.saturating_sub(by_us.len());
@@ -1606,7 +1620,7 @@ fn handle_batch_request(params: &HashMap<String,String>, stream: &mut TcpStream)
     };
     let mut results:HashMap<String,BatchCall>=calls.iter().map(|call|(base_call(call),BatchCall{skip_by:of_us_only,..BatchCall::default()})).collect();
     let mut errors=Vec::new(); let mut stored=0;
-    let _guard=SCAN_LOCK.lock().unwrap();
+    let _guard = match acquire_scan(stream) { Some(guard) => guard, None => return };
     for day in &days {
         if let Err(error)=scan_batch_day(day,&mut results,&mut stored) {errors.push(DayError{day:day.clone(),error});}
     }

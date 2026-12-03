@@ -13,6 +13,10 @@ The optional `ofUsOnly=1` query returns only spots of the requested stations, wi
 
 Each date is decompressed/filtered once for all requested calls, under the existing archive-scan lock. The 100,000-record budget covers the complete batch, including both directions and dates. Counts continue after the budget is exhausted, and affected calls carry truncation flags. Missing days yield explicit per-call errors, never confirmed empty coverage. Live-day batches read the live shard once.
 
+## Historical scan queue
+
+Single-call and batch queries share one active scan and two waiting places in arrival order. A waiting request has 15 seconds to start. A full queue or an expired wait returns HTTP 503 so SH6 can retry. The live feed and health checks bypass the scan queue.
+
 ## Build and stage
 
 On the Linux host with the existing Rust toolchain/dependency cache:

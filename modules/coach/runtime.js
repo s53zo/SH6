@@ -28,7 +28,7 @@ export function createCoachRuntime(deps = {}) {
     getStatusElBySlot
   } = deps;
 
-  let cqApiRetryTimer = null;
+  let cqApiRequestSequence = 0;
   let competitorCoachRetryTimer = null;
 
   function getStateSafe() {
@@ -525,13 +525,10 @@ export function createCoachRuntime(deps = {}) {
     return /\b429\b/i.test(msg) || /rate\s*limit/i.test(msg) || /Transient API status 429/i.test(msg);
   }
 
-  function scheduleCqApiRetry(fn, delayMs = 15000) {
-    if (cqApiRetryTimer) return;
-    const win = getWindowSafe();
-    cqApiRetryTimer = win.setTimeout(() => {
-      cqApiRetryTimer = null;
-      fn();
-    }, Math.max(1000, Number(delayMs) || 15000));
+  function scheduleCqApiRetry(slot, slotId, requestKey) {
+    getWindowSafe().setTimeout(() => {
+      if (slot.apiEnrichment?.requestKey === requestKey) triggerCqApiEnrichmentForSlot(slot, slotId);
+    }, 15000);
   }
 
   function scheduleCompetitorCoachRetry(fn, delayMs = 15000) {
@@ -546,12 +543,18 @@ export function createCoachRuntime(deps = {}) {
   async function triggerCqApiEnrichmentForSlot(slot, slotId = 'A') {
     if (!slot || !slot.qsoData || !slot.derived) return;
 
-    if (!slot.apiEnrichment) slot.apiEnrichment = createApiState();
+    const token = ++cqApiRequestSequence;
+    const recovering = slot.apiEnrichment?.status === 'error' || Boolean(slot.apiEnrichment?.warning || slot.apiEnrichment?.recovering);
+    slot.apiEnrichment = { ...createApiState(), status: 'loading', recovering, requestKey: token };
+    setCqApiStatus('loading', cqApiProxyBase, null);
+    renderActiveReportSafe();
 
     let client = null;
     try {
       client = await ensureCqApiClient();
+      if (slot.apiEnrichment?.requestKey !== token) return;
     } catch (err) {
+      if (slot.apiEnrichment?.requestKey !== token) return;
       slot.apiEnrichment = {
         ...createApiState(),
         status: 'error',
@@ -579,15 +582,6 @@ export function createCoachRuntime(deps = {}) {
       return;
     }
 
-    const token = `${req.contestId}:${req.callsign}:${req.year}:${req.mode}:${Date.now()}`;
-    slot.apiEnrichment = {
-      ...createApiState(),
-      status: 'loading',
-      requestKey: token
-    };
-    setCqApiStatus('loading', cqApiProxyBase, null);
-    renderActiveReportSafe();
-
     try {
       const result = await client.enrich(req);
       if (!slot.apiEnrichment || slot.apiEnrichment.requestKey !== token) return;
@@ -602,6 +596,9 @@ export function createCoachRuntime(deps = {}) {
           helperActive: Boolean(result.helperActive),
           data: result
         };
+        if (recovering && !partialFailure && slot === getStateSafe()) {
+          slot.competitorCoach = createCoachState(slot.competitorCoach);
+        }
         setCqApiStatus(partialFailure ? 'partial' : 'ok', result.source || cqApiProxyBase, partialFailure || null);
       } else if (result?.unsupported) {
         slot.apiEnrichment = {
@@ -616,10 +613,12 @@ export function createCoachRuntime(deps = {}) {
           slot.apiEnrichment = {
             ...createApiState(),
             status: 'loading',
+            rateLimited: true,
+            recovering,
             requestKey: token
           };
           setCqApiStatus('qrx', result?.source || cqApiProxyBase, null);
-          scheduleCqApiRetry(() => triggerCqApiEnrichmentForSlot(slot, slotId), 15000);
+          scheduleCqApiRetry(slot, slotId, token);
         } else {
           slot.apiEnrichment = {
             ...createApiState(),
@@ -636,10 +635,12 @@ export function createCoachRuntime(deps = {}) {
         slot.apiEnrichment = {
           ...createApiState(),
           status: 'loading',
+          rateLimited: true,
+          recovering,
           requestKey: token
         };
         setCqApiStatus('qrx', cqApiProxyBase, null);
-        scheduleCqApiRetry(() => triggerCqApiEnrichmentForSlot(slot, slotId), 15000);
+        scheduleCqApiRetry(slot, slotId, token);
       } else {
         slot.apiEnrichment = {
           ...createApiState(),
@@ -799,6 +800,7 @@ export function createCoachRuntime(deps = {}) {
       mode: context.mode,
       year: context.year
     };
+    const activeRequest = state.competitorCoach;
     if (getActiveReportIdSafe() === 'competitor_coach') renderActiveReportSafe();
 
     try {
@@ -875,6 +877,7 @@ export function createCoachRuntime(deps = {}) {
         return meta;
       };
 
+      if (state.competitorCoach !== activeRequest) return;
       const model = win.SH6CompetitorCoach.buildModel({
         rows: cohortRows,
         scopeType,
@@ -917,6 +920,7 @@ export function createCoachRuntime(deps = {}) {
         cohort_rows: state.competitorCoach.totalRows
       });
     } catch (err) {
+      if (state.competitorCoach !== activeRequest) return;
       const msg = err && err.message ? err.message : 'Competitor cohort fetch failed.';
       if (isRateLimitText(msg)) {
         state.competitorCoach = {

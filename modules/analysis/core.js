@@ -7627,7 +7627,10 @@
   }
 
   function deriveLog(qsoData, context = {}, resources = {}) {
-    return withAnalysisEnv(resources, () => {
+    // Reference-data recomputation shares resources across logs. Each log supplies its own spot anchors.
+    const logResources = Array.isArray(context.operatingStyleSpotAnchors)
+      ? { ...resources, operatingStyleSpotAnchors: context.operatingStyleSpotAnchors } : resources;
+    return withAnalysisEnv(logResources, () => {
       const safeData = qsoData && typeof qsoData === 'object'
         ? Object.assign({}, qsoData, {
           qsos: Array.isArray(qsoData.qsos) ? qsoData.qsos : [],

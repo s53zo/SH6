@@ -551,6 +551,21 @@ export function createSpotsDataRuntime(deps = {}) {
     return spot;
   }
 
+  function copyRbnDays(cached, days) {
+    const data = structuredClone(cached);
+    if (!days.length || !data.days.some(day => !days.includes(day))) return data;
+    for (const key of ['ofUsSpots', 'byUsSpots']) {
+      data[key] = data[key].filter(spot => Number.isFinite(Number(spot.ts))
+        && days.includes(new Date(Number(spot.ts)).toISOString().slice(0, 10).replace(/-/g, '')));
+    }
+    data.days = days.slice();
+    data.totalOfUs = data.ofUsSpots.length;
+    data.totalByUs = data.byUsSpots.length;
+    const signature = s => [s.dxCall, s.spotterRaw || s.spotter, s.ts, s.freqKHz, s.txMode || s.mode].join('|');
+    data.total = new Set([...data.ofUsSpots, ...data.byUsSpots].map(signature)).size;
+    return data;
+  }
+
   async function fetchRbnSpots(call, days) {
     const wanted = [...new Set(days || [])].sort();
     const dx = normalizeCallSafe(call);
@@ -563,7 +578,7 @@ export function createSpotsDataRuntime(deps = {}) {
     for (const [key, cached] of historyCache) {
       if (key.startsWith(prefix) && cached.expires > Date.now() && complete(cached.value)) {
         historyCache.delete(key); historyCache.set(key, cached);
-        return structuredClone(cached.value);
+        return copyRbnDays(cached.value, wanted);
       }
     }
     const data = await cachedHistory(prefix + wanted.join(','),
@@ -623,12 +638,7 @@ export function createSpotsDataRuntime(deps = {}) {
         const prefix='rbn:'+rbnProxyUrl+':'+dx+':';
         const cached=[...historyCache].find(([key,c])=>key.startsWith(prefix) && c.expires>Date.now() && (ofUsOnly || c.value.byUsIncluded!==false) && groupDays.every(d=>c.value.days?.includes(d)));
         if(cached){
-          const data=structuredClone(cached[1].value);
-          if(data.days.some(day=>!groupDays.includes(day))){
-            const signature=s=>[s.dxCall,s.spotterRaw || s.spotter,s.ts,s.freqKHz,s.txMode || s.mode].join('|');
-            for(const key of ['ofUsSpots','byUsSpots'])data[key]=data[key].filter(s=>Number.isFinite(Number(s.ts)) && groupDays.includes(new Date(Number(s.ts)).toISOString().slice(0,10).replace(/-/g,'')));
-            data.days=groupDays;data.totalOfUs=data.ofUsSpots.length;data.totalByUs=data.byUsSpots.length;data.total=new Set([...data.ofUsSpots,...data.byUsSpots].map(signature)).size;
-          }
+          const data=copyRbnDays(cached[1].value,groupDays);
           pendingCalls.push([dx,Promise.resolve(data)]);
         }
         else if(historyInflight.has(keyFor(dx)))pendingCalls.push([dx,historyInflight.get(keyFor(dx))]);
@@ -707,11 +717,82 @@ export function createSpotsDataRuntime(deps = {}) {
       throw new Error(msg);
     }
     const data = await res.json();
-    if (!data || typeof data !== 'object') throw new Error('Invalid RBN response');
+    if (!Array.isArray(data?.ofUsSpots) || !Array.isArray(data.byUsSpots)) throw new Error('Invalid RBN response');
+    if (data.call && normalizeCallSafe(data.call) !== normalizeCallSafe(call)) throw new Error('Unexpected RBN callsign');
+    if (Array.isArray(data.days) && days.some(day => !data.days.includes(day))) {
+      data.errors = [...(data.errors || []), {error: 'Response did not confirm requested dates'}];
+    }
     return data;
   }
 
-  async function loadSpotsForCurrentLog(slot = getStateSafe()) {
+  function loadStationSpotData(target, source, attemptKey, retry, load, apply) {
+    const data = getSpotStateBySource(target, source);
+    if (data.inflightKey === attemptKey && data.inflightPromise) return data.inflightPromise;
+    if (data.lastErrorKey === attemptKey) {
+      const elapsed = Date.now() - data.lastErrorAt;
+      if (data.status === 'qrx' && elapsed < (data.retryAfterMs || 15000)) return;
+      if (data.status === 'error' && !retry && elapsed < 60000) return;
+    }
+    const win = getWindowSafe();
+    if (data.retryTimer) win.clearTimeout(data.retryTimer);
+    data.retryTimer = null;
+    data.status = 'loading';
+    data.error = null;
+    data.lastErrorKey = null;
+    data.lastErrorAt = 0;
+    data.lastErrorStatus = null;
+    data.retryAfterMs = 0;
+    data.errors = [];
+    data.stats = null;
+
+    // Publish the entire load before rendering. Re-entrant consumers wait for
+    // both the response and derived stats, even while QSO indexes are building.
+    const current = () => target[source + 'State'] === data && data.inflightPromise === request;
+    const qsos = target.qsoData.qsos;
+    const request = Promise.resolve().then(async () => {
+      try {
+        const indexes = await buildSpotIndexesAsync(qsos);
+        if (!current()) return;
+        const result = await load();
+        if (!current()) return;
+        data.qsoIndex = indexes.qsoIndex;
+        data.qsoCallIndex = indexes.qsoCallIndex;
+        apply(result);
+        data.status = 'ready';
+        computeSpotsStats(target, data);
+        refreshOperatingStyleSpotAnchorsSafe(target);
+      } catch (error) {
+        if (!current()) return;
+        data.lastErrorStatus = Number.isFinite(error?.status) ? error.status : null;
+        data.lastErrorKey = attemptKey;
+        data.lastErrorAt = Date.now();
+        if (error?.status === 429) {
+          data.status = 'qrx';
+          data.retryAfterMs = error.retryAfterMs || 15000;
+          data.retryTimer = win.setTimeout(() => {
+            if (target[source + 'State'] === data) loadSpotsForSource(target, source);
+          }, data.retryAfterMs);
+        } else {
+          data.status = 'error';
+          data.error = error?.message || 'Failed to load spots.';
+        }
+      } finally {
+        if (current()) {
+          data.inflightKey = null;
+          data.inflightPromise = null;
+          updateDataStatusSafe();
+          renderActiveReportSafe();
+        }
+      }
+    });
+    data.inflightKey = attemptKey;
+    data.inflightPromise = request;
+    updateDataStatusSafe();
+    renderActiveReportSafe();
+    return request;
+  }
+
+  async function loadSpotsForCurrentLog(slot = getStateSafe(), retry = false) {
     const target = resolveSlot(slot);
     const spotsState = ensureSpotsState(target);
     if (!target?.derived || !target?.qsoData) return;
@@ -721,6 +802,7 @@ export function createSpotsDataRuntime(deps = {}) {
     if (!call || !Number.isFinite(minTs) || !Number.isFinite(maxTs)) {
       spotsState.status = 'error';
       spotsState.error = 'Missing callsign or time range.';
+      updateDataStatusSafe();
       renderActiveReportSafe();
       return;
     }
@@ -732,46 +814,10 @@ export function createSpotsDataRuntime(deps = {}) {
     const candidateCallSet = new Set(candidateCalls);
     const candidateKey = candidateCalls.join(',');
     const attemptKey = `${call}|${windowKey}|${candidateKey}`;
-    const now = Date.now();
-    const minRetryDelayMs = (spotsState.lastErrorStatus === 429)
-      ? Math.max(3000, Math.min(60000, Number(spotsState.retryAfterMs) || 15000))
-      : 60000;
-    if (
-      spotsState.status === 'error'
-      && String(spotsState.lastErrorKey || '') === attemptKey
-      && (now - Number(spotsState.lastErrorAt || 0)) < minRetryDelayMs
-    ) {
-      return;
-    }
-    if (
-      spotsState.status === 'qrx'
-      && String(spotsState.lastErrorKey || '') === attemptKey
-      && (now - Number(spotsState.lastErrorAt || 0)) < minRetryDelayMs
-    ) {
-      return;
-    }
     if (spotsState.status === 'ready' && spotsState.lastWindowKey === windowKey && spotsState.lastCall === call && spotsState.lastCandidateKey === candidateKey) {
       renderActiveReportSafe();
       return;
     }
-    if (
-      spotsState.status === 'loading'
-      && spotsState.inflightPromise
-      && String(spotsState.inflightKey || '') === attemptKey
-    ) {
-      return spotsState.inflightPromise;
-    }
-    spotsState.status = 'loading';
-    spotsState.error = null;
-    spotsState.lastErrorKey = null;
-    spotsState.lastErrorAt = 0;
-    spotsState.lastErrorStatus = null;
-    spotsState.retryAfterMs = 0;
-    spotsState.errors = [];
-    spotsState.stats = null;
-    spotsState.inflightKey = attemptKey;
-    updateDataStatusSafe();
-    renderActiveReportSafe();
     const days = buildSpotDayList(minTs, maxTs);
     const urls = days.map((day) => ({
       day,
@@ -780,57 +826,49 @@ export function createSpotsDataRuntime(deps = {}) {
         `${spotsBaseUrl}/${day.year}/${day.doy}.dat.gz`
       ]
     }));
-    const { qsoIndex, qsoCallIndex } = await buildSpotIndexesAsync(target.qsoData.qsos);
-    try {
-      if (spotsState.retryTimer) {
-        win.clearTimeout(spotsState.retryTimer);
-        spotsState.retryTimer = null;
-      }
-      spotsState.inflightPromise = (async () => {
-        let total = 0;
-        const ofUsSpots = [];
-        const byUsSpots = [];
-        const candidateSpots = [];
-        for (const entry of urls) {
-          let text = null;
-          let lastErr = null;
-          for (const url of entry.urls) {
-            try {
-              text = await fetchSpotFile(url);
-              break;
-            } catch (err) {
-              lastErr = err;
-            }
-          }
-          if (text == null) throw lastErr || new Error('Spot file missing');
-          const lines = text.split(/\r?\n/);
-          for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
-            const line = lines[lineIndex];
-            if (!line) continue;
-            const spot = parseSpotLine(line);
-            if (!spot) continue;
-            total += 1;
-            if (spot.dxCall === call) {
-              ofUsSpots.push(spot);
-            }
-            if (spot.spotter === call) {
-              byUsSpots.push(spot);
-            }
-            const multiplierEntities = typeof mapSpotMultiplierEntities === 'function'
-              ? mapSpotMultiplierEntities(spot, target)
-              : [];
-            if (multiplierEntities.length) candidateSpots.push({ ...spot, multiplierEntities });
-            else if (candidateCallSet.has(spot.dxCall)) candidateSpots.push(spot);
-            if (lineIndex > 0 && lineIndex % 10000 === 0) {
-              await new Promise((resolve) => win.setTimeout(resolve, 0));
-            }
+    return loadStationSpotData(target, 'spots', attemptKey, retry, async () => {
+      let total = 0;
+      const ofUsSpots = [];
+      const byUsSpots = [];
+      const candidateSpots = [];
+      for (const entry of urls) {
+        let text = null;
+        let lastErr = null;
+        for (const url of entry.urls) {
+          try {
+            text = await fetchSpotFile(url);
+            break;
+          } catch (err) {
+            if (err?.status === 429) throw err;
+            lastErr = err;
           }
         }
-        return { total, ofUsSpots, byUsSpots, candidateSpots };
-      })();
-      const data = await spotsState.inflightPromise;
-      spotsState.status = 'ready';
-      spotsState.error = null;
+        if (text == null) throw lastErr || new Error('Spot file missing');
+        const lines = text.split(/\r?\n/);
+        for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
+          const line = lines[lineIndex];
+          if (!line) continue;
+          const spot = parseSpotLine(line);
+          if (!spot) continue;
+          total += 1;
+          if (spot.dxCall === call) {
+            ofUsSpots.push(spot);
+          }
+          if (spot.spotter === call) {
+            byUsSpots.push(spot);
+          }
+          const multiplierEntities = typeof mapSpotMultiplierEntities === 'function'
+            ? mapSpotMultiplierEntities(spot, target)
+            : [];
+          if (multiplierEntities.length) candidateSpots.push({ ...spot, multiplierEntities });
+          else if (candidateCallSet.has(spot.dxCall)) candidateSpots.push(spot);
+          if (lineIndex > 0 && lineIndex % 10000 === 0) {
+            await new Promise((resolve) => win.setTimeout(resolve, 0));
+          }
+        }
+      }
+      return { total, ofUsSpots, byUsSpots, candidateSpots };
+    }, data => {
       spotsState.lastWindowKey = windowKey;
       spotsState.lastCall = call;
       spotsState.lastCandidateKey = candidateKey;
@@ -842,36 +880,10 @@ export function createSpotsDataRuntime(deps = {}) {
       spotsState.truncatedOfUs = false;
       spotsState.truncatedByUs = false;
       spotsState.summaryOnly = false;
-      spotsState.qsoIndex = qsoIndex;
-      spotsState.qsoCallIndex = qsoCallIndex;
-      computeSpotsStats(target);
-      refreshOperatingStyleSpotAnchorsSafe(target);
-    } catch (err) {
-      const status = err && typeof err === 'object' && Number.isFinite(err.status) ? Number(err.status) : null;
-      const retryAfterMs = err && typeof err === 'object' && Number.isFinite(err.retryAfterMs) ? Number(err.retryAfterMs) : 0;
-      spotsState.lastErrorStatus = status;
-      spotsState.retryAfterMs = retryAfterMs;
-      if (status === 429) {
-        spotsState.status = 'qrx';
-        spotsState.error = null;
-        if (spotsState.retryTimer) win.clearTimeout(spotsState.retryTimer);
-        spotsState.retryTimer = win.setTimeout(() => loadSpotsForCurrentLog(target), retryAfterMs || 15000);
-      } else {
-        spotsState.status = 'error';
-        spotsState.error = err && err.message ? err.message : 'Failed to load spots.';
-      }
-      spotsState.lastErrorKey = attemptKey;
-      spotsState.lastErrorAt = Date.now();
-    }
-    if (spotsState.status !== 'loading') {
-      spotsState.inflightKey = null;
-      spotsState.inflightPromise = null;
-    }
-    updateDataStatusSafe();
-    renderActiveReportSafe();
+    });
   }
 
-  async function loadRbnForCurrentLog(slot = getStateSafe()) {
+  async function loadRbnForCurrentLog(slot = getStateSafe(), retry = false) {
     const target = resolveSlot(slot);
     const rbnState = ensureRbnState(target);
     if (!target?.derived || !target?.qsoData) return;
@@ -881,27 +893,16 @@ export function createSpotsDataRuntime(deps = {}) {
     if (!call || !Number.isFinite(minTs) || !Number.isFinite(maxTs)) {
       rbnState.status = 'error';
       rbnState.error = 'Missing callsign or time range.';
+      updateDataStatusSafe();
       renderActiveReportSafe();
       return;
     }
-    const win = getWindowSafe();
     const windowKey = buildSpotWindowKey(minTs, maxTs);
     const days = selectRbnDaysForSlot(target, minTs, maxTs);
     const daysKey = (days || []).join(',');
     const attemptKey = `${call}|${windowKey}|${daysKey}`;
-    const now = Date.now();
-    const minRetryDelayMs = (rbnState.lastErrorStatus === 429)
-      ? Math.max(3000, Math.min(60000, Number(rbnState.retryAfterMs) || 15000))
-      : 60000;
     if (
-      rbnState.status === 'error'
-      && String(rbnState.lastErrorKey || '') === attemptKey
-      && (now - Number(rbnState.lastErrorAt || 0)) < minRetryDelayMs
-    ) {
-      return;
-    }
-    if (
-      rbnState.status === 'ready'
+      rbnState.status === 'ready' && !(retry && (rbnState.errors?.length || rbnState.truncatedOfUs || rbnState.truncatedByUs))
       && rbnState.lastWindowKey === windowKey
       && rbnState.lastCall === call
       && String(rbnState.lastDaysKey || '') === daysKey
@@ -909,32 +910,9 @@ export function createSpotsDataRuntime(deps = {}) {
       renderActiveReportSafe();
       return;
     }
-    rbnState.status = 'loading';
-    rbnState.error = null;
-    rbnState.lastErrorKey = null;
-    rbnState.lastErrorAt = 0;
-    rbnState.lastErrorStatus = null;
-    rbnState.retryAfterMs = 0;
-    rbnState.errors = [];
-    rbnState.stats = null;
-    rbnState.inflightKey = attemptKey;
-    updateDataStatusSafe();
-    renderActiveReportSafe();
-    const { qsoIndex, qsoCallIndex } = await buildSpotIndexesAsync(target.qsoData.qsos);
-    try {
-      if (rbnState.retryTimer) {
-        win.clearTimeout(rbnState.retryTimer);
-        rbnState.retryTimer = null;
-      }
-      if (!(rbnState.inflightPromise && String(rbnState.inflightKey || '') === attemptKey)) {
-        rbnState.inflightKey = attemptKey;
-        rbnState.inflightPromise = fetchRbnSpots(call, days);
-      }
-      const data = await rbnState.inflightPromise;
+    return loadStationSpotData(target, 'rbn', attemptKey, retry, () => fetchRbnSpots(call, days), data => {
       const ofUsSpots = (data.ofUsSpots || []).map(normalizeRbnSpot).filter(Boolean);
       const byUsSpots = (data.byUsSpots || []).map(normalizeRbnSpot).filter(Boolean);
-      rbnState.status = 'ready';
-      rbnState.error = null;
       rbnState.lastWindowKey = windowKey;
       rbnState.lastCall = call;
       rbnState.lastDaysKey = daysKey;
@@ -947,33 +925,7 @@ export function createSpotsDataRuntime(deps = {}) {
       rbnState.truncatedByUs = Boolean(data.truncatedByUs);
       rbnState.summaryOnly = (rbnState.totalOfUs + rbnState.totalByUs) > rbnSummaryOnlyThreshold;
       rbnState.raw = { ofUsSpots, byUsSpots };
-      rbnState.qsoIndex = qsoIndex;
-      rbnState.qsoCallIndex = qsoCallIndex;
-      computeSpotsStats(target, rbnState);
-      refreshOperatingStyleSpotAnchorsSafe(target);
-    } catch (err) {
-      const status = err && typeof err === 'object' && Number.isFinite(err.status) ? Number(err.status) : null;
-      const retryAfterMs = err && typeof err === 'object' && Number.isFinite(err.retryAfterMs) ? Number(err.retryAfterMs) : 0;
-      rbnState.lastErrorStatus = status;
-      rbnState.retryAfterMs = retryAfterMs;
-      if (status === 429) {
-        rbnState.status = 'qrx';
-        rbnState.error = null;
-        if (rbnState.retryTimer) win.clearTimeout(rbnState.retryTimer);
-        rbnState.retryTimer = win.setTimeout(() => loadRbnForCurrentLog(target), retryAfterMs || 15000);
-      } else {
-        rbnState.status = 'error';
-        rbnState.error = err && err.message ? err.message : 'Failed to load RBN spots.';
-      }
-      rbnState.lastErrorKey = attemptKey;
-      rbnState.lastErrorAt = Date.now();
-    }
-    if (rbnState.status !== 'loading') {
-      rbnState.inflightKey = null;
-      rbnState.inflightPromise = null;
-    }
-    updateDataStatusSafe();
-    renderActiveReportSafe();
+    });
   }
 
   function computeSpotsStats(slot = getStateSafe(), spotsStateOverride = null) {

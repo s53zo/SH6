@@ -141,7 +141,7 @@
         add(
           'Main.js delegates the extracted spots helpers to the runtime',
           mainSource.includes('return getSpotsDataRuntime().buildSpotDayList(minTs, maxTs);')
-            && mainSource.includes('return getSpotsDataRuntime().loadSpotsForCurrentLog(slot);')
+            && mainSource.includes('return getSpotsDataRuntime().loadSpotsForCurrentLog(slot, retry);')
             && mainSource.includes('return getSpotsDataRuntime().computeSpotsStats(slot, spotsStateOverride);')
         );
         add('Spots data runtime exports the factory', moduleSource.includes('export function createSpotsDataRuntime'));
@@ -237,6 +237,7 @@
         );
 
         const originalFetch = globalThis.fetch;
+        let rbnUnavailable = true;
         globalThis.fetch = async (url) => {
           fetchCalls.push(String(url));
           if (String(url).startsWith('https://spots.example.test/')) {
@@ -249,6 +250,7 @@
             );
           }
           if (String(url).startsWith('https://rbn.example.test/query')) {
+            if (rbnUnavailable) return new Response(null, {status: 503});
             return new Response(JSON.stringify({
               total: 2,
               totalOfUs: 1,
@@ -305,6 +307,16 @@
           );
 
           await runtime.loadRbnForCurrentLog(state);
+          add('A failed RBN load leaves a retryable error', state.rbnState.status === 'error');
+          const attempts = fetchCalls.length;
+          rbnUnavailable = false;
+          await runtime.loadRbnForCurrentLog(state);
+          add('Automatic loads respect the failure cooldown', fetchCalls.length === attempts);
+          const beforeIndexes = engineCalls.length;
+          await Promise.all([runtime.loadRbnForCurrentLog(state, true), runtime.loadRbnForCurrentLog(state, true)]);
+          add('Concurrent retries share indexing, fetching and recalculation',
+            engineCalls.length === beforeIndexes + 1 && fetchCalls.length === attempts + 1
+              && state.rbnState.status === 'ready' && anchorRefreshCalls.length === 2);
           add(
             'loadRbnForCurrentLog normalizes RBN rows and computes matched DX stats',
             state.rbnState.status === 'ready'

@@ -37,3 +37,17 @@ test('relative, malformed and misleading sources cannot claim a remote badge', (
     assert.equal(isProxy(source), false, String(source));
   }
 });
+
+test('integrity retry distinguishes station and multiplier coverage for each source', () => {
+  const { integritySourceStatus } = globalThis.SH6SourceStatus;
+  const slot = { spotsState: { status: 'ready' }, rbnState: { status: 'qrx' } };
+  const data = { phase: 'station', currentCheckValid: false };
+  assert.equal(integritySourceStatus(data, slot, 'Cluster'), 'ok');
+  assert.equal(integritySourceStatus(data, slot, 'RBN'), 'qrx');
+  data.phase = 'rbn';
+  data.progressCoverage = [{ source: 'Cluster', status: 'loaded' }];
+  assert.equal(integritySourceStatus(data, slot, 'Cluster'), 'ok');
+  assert.equal(integritySourceStatus(data, slot, 'RBN'), 'unavailable');
+  data.progressCoverage.push({ source: 'RBN', status: 'partial' });
+  assert.equal(integritySourceStatus(data, slot, 'RBN'), 'partial');
+});

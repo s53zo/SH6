@@ -2567,6 +2567,14 @@ body.analysis-mode-dxer .load-tip-badge {
   font-weight: 700;
 }
 
+.data-retry {
+  margin-inline-start: .35em;
+  padding: 0 .3em;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
 .data-status {
   font-size: 12px;
   color: #555;

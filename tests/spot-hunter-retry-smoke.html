@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Spot hunter retry smoke</title>
+<p id="status">RUNNING</p>
+<pre id="result"></pre>
+<div class="spot-hunter" data-slot="A"></div>
+<div class="spot-hunter" data-slot="B"></div>
+<script>
+  const requests = [];
+  let latestStatus;
+  window.fetch = () => new Promise(resolve => requests.push(resolve));
+  window.SH6 = {
+    getSlotById: () => ({ qsoData: { qsos: [] } }),
+    setSpotHunterStatus: status => { latestStatus = status; },
+    sortBands: bands => bands,
+    formatNumberSh6: String
+  };
+  Date.now = () => Date.UTC(2026, 11, 3, 12);
+</script>
+<script src="../spot_hunter.js"></script>
+<script>
+(async () => {
+  const checks = [];
+  const check = (name, value) => {
+    checks.push({name, ok: Boolean(value)});
+    if (!value) throw new Error(name);
+  };
+  async function until(predicate) {
+    for (let i = 0; i < 100; i++) {
+      if (predicate()) return;
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    throw new Error('Timed out waiting for the Spot hunter report');
+  }
+  try {
+    window.SpotHunterRender();
+    requests.shift()(new Response('', {status: 503}));
+    await until(() => document.querySelector('[data-slot="A"]').textContent.includes('Failed to load'));
+    requests.shift()(new Response(''));
+    await until(() => document.querySelector('[data-slot="B"]').textContent.includes('No new results'));
+    check('Failure of Log A remains visible after Log B finishes',
+      latestStatus === 'error' && document.querySelector('[data-slot="A"]').textContent.includes('Failed to load'));
+    const healthy = document.querySelector('[data-slot="B"] .spot-hunter-controls');
+    await window.SpotHunterRetry();
+    check('Retry recovers Log A and retains the healthy Log B view',
+      latestStatus === 'ok' && healthy.isConnected && !document.querySelector('[data-slot="A"]').textContent.includes('Failed to load'));
+    document.getElementById('status').textContent = 'PASS';
+  } catch (error) {
+    document.getElementById('status').textContent = 'FAIL';
+    checks.push({error: String(error)});
+  }
+  document.getElementById('result').textContent = JSON.stringify({checks});
+})();
+</script>

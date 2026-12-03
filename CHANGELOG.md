@@ -2,6 +2,12 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.3.65 (2026-12-03)
+
+- Retry failed external data loads from the status panel. SH6 refreshes affected reports when the data arrives and reuses successful spot lookups.
+- Show which source needs a retry when cluster and RBN coverage differ in Log integrity review. Preserve each log’s operating-style spot evidence during recalculation and respect server-requested retry delays.
+- Offer the WRTC scoring chooser when a newly selected entry category makes the loaded log eligible.
+
 ## v6.3.64 (2026-12-01)
 
 - Ask for the entry category when a log leaves it unspecified. None keeps it unspecified. Sessions and permalinks retain the choice for each log.

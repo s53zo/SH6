@@ -467,8 +467,11 @@
             cqApiError: state.cqApiError
           })
         );
+        state.competitorCoach.status = 'ready';
         enrichmentRecordFailure = false;
         await runtime.triggerCqApiEnrichmentForSlot(state, 'A');
+        add('Recovering CQ API data invalidates the previously computed coach comparison',
+          state.cqApiStatus === 'ok' && state.competitorCoach.status === 'idle');
 
         const context = runtime.buildCompetitorCoachContext(state.cqApiClient);
         add(

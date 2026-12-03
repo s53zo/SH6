@@ -77,6 +77,16 @@ assert.equal(JSON.stringify(sparse),sparseBefore);
 assert.deepEqual(classify(sparse,Infinity),['SEARCH','SEARCH','SEARCH']);
 console.log('Explicit entrant anchors inform integrity classification without mutating contacts or leaking into historical classification: PASS');
 
+const comparisonAnchors = [{source:'spots', ts:sparse[0].ts, band:'20M', freqMHz:14.02}];
+const sharedResources = {};
+for (const anchors of [comparisonAnchors, []]) {
+  const {derived} = globalThis.SH6AnalysisCore.deriveLog(
+    {qsos: structuredClone(sparse)}, {operatingStyleSpotAnchors: anchors}, sharedResources);
+  assert.equal(derived.operatingStyle.meta.spotAnchorCount, anchors.length);
+}
+assert.equal(sharedResources.operatingStyleSpotAnchors, undefined);
+console.log('Reference-data recalculation preserves the independent spot anchors of each compared log: PASS');
+
 const ordered=renderMultiplierSpotReview({multiplierSpots:{rows:[{...both,call:'LATER',ts:ts+60000,index:2},{...both,call:'EARLIER',ts,index:1}]}},'A');
 assert.ok(ordered.indexOf('EARLIER')<ordered.indexOf('LATER'));
 assert.ok(!ordered.includes('<th>Credits</th>'));assert.ok(!ordered.includes('difference 0.00'));

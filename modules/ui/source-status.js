@@ -23,5 +23,21 @@
     return classifySource(source).className === 'source-proxy';
   }
 
-  globalScope.SH6SourceStatus = { classifySource, isProxy };
+  function integritySourceStatus(data, slot, source) {
+    if (!data) return 'pending';
+    if (data.phase === 'station') {
+      const station = source === 'RBN' ? slot.rbnState : slot.spotsState;
+      if (station?.status === 'ready') return station.errors?.length || station.truncatedOfUs ? 'partial' : 'ok';
+      if (station?.status === 'qrx') return 'qrx';
+      return data.loading ? 'loading' : 'unavailable';
+    }
+    if (data.currentCheckValid) return 'ok';
+    if (data.loading && (source === 'RBN' || data.phase !== 'rbn')) return 'loading';
+    const coverage = (data.progressCoverage || []).filter(entry => entry.source === source);
+    if (!coverage.length) return 'unavailable';
+    if (coverage.every(entry => entry.status === 'loaded')) return 'ok';
+    return coverage.some(entry => entry.status !== 'unavailable') ? 'partial' : 'unavailable';
+  }
+
+  globalScope.SH6SourceStatus = { classifySource, isProxy, integritySourceStatus };
 })(globalThis);

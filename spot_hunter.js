@@ -383,6 +383,16 @@
     return stateBySlot.get(slotId);
   };
 
+  const loads = new WeakMap();
+
+  function publishStatus(container, state) {
+    loads.set(container, state);
+    const visible = Array.from(document.querySelectorAll('.spot-hunter'), element => loads.get(element)).filter(Boolean);
+    const failed = visible.find(item => item.error);
+    const status = failed ? 'error' : visible.some(item => item.loading) ? 'loading' : 'ok';
+    SH6.setSpotHunterStatus(status, { source: SPOTS_BASE_URL, error: failed?.error });
+  }
+
   const renderForContainer = async (container) => {
     const slotId = container.dataset.slot || 'A';
     const slot = SH6.getSlotById(slotId);
@@ -422,7 +432,10 @@
     const modeFilters = controls.querySelector('.spot-hunter-mode-filters');
     const tableWrap = controls.querySelector('.spot-hunter-table-wrap');
 
+    let request = 0;
     const refresh = async () => {
+      const currentRequest = ++request;
+      const isCurrent = () => currentRequest === request && controls.isConnected;
       const minutes = Number(slider.value) || 60;
       state.windowMinutes = minutes;
       windowLabel.textContent = formatWindowLabel(minutes);
@@ -436,8 +449,9 @@
       const windowMsLocal = minutes * 60000;
       const startLocal = nowLocal - windowMsLocal;
       try {
-        SH6.setSpotHunterStatus('loading', { source: SPOTS_BASE_URL });
+        publishStatus(container, {loading: true});
         const data = await fetchSpotsForWindow(startLocal, nowLocal);
+        if (!isCurrent()) return;
         const active = buildActiveSlots(data.spots, nowLocal, windowMsLocal);
         let windowCount = 0;
         const unworked = [];
@@ -477,7 +491,7 @@
         const groupedRows = buildGroupedRows(filteredEntries, groupingParts);
         const dateRange = formatDateRange(data.keys || []);
         renderTable(tableWrap, groupedRows, { url: data.url, windowCount, dateRange, unworkedCount: unworked.length }, groupingParts);
-        SH6.setSpotHunterStatus('ok', { source: SPOTS_BASE_URL });
+        publishStatus(container, {loading: false});
         if (hasBand) {
           filters.querySelectorAll('.spot-hunter-filter').forEach((btn) => {
             btn.addEventListener('click', () => {
@@ -495,8 +509,9 @@
           });
         }
       } catch (err) {
+        if (!isCurrent()) return;
         tableWrap.innerHTML = '<p>Failed to load the selected spots window.</p>';
-        SH6.setSpotHunterStatus('error', { source: SPOTS_BASE_URL, error: err ? String(err) : 'Spot fetch failed' });
+        publishStatus(container, {error: String(err || 'Spot fetch failed'), retry: refresh});
       }
     };
 
@@ -513,6 +528,9 @@
 
     refresh();
   };
+
+  window.SpotHunterRetry = () => Promise.all(Array.from(document.querySelectorAll('.spot-hunter'),
+    container => loads.get(container)?.retry?.()));
 
   window.SpotHunterRender = () => {
     const containers = document.querySelectorAll('.spot-hunter');

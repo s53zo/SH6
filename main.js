@@ -182,7 +182,7 @@
 
   let reports = [];
 
-  const APP_VERSION = 'v6.3.64';
+  const APP_VERSION = 'v6.3.65';
   const EMPTY_ANALYSIS_RESOURCE_LIST = Object.freeze([]);
   const performanceTimeline = {
     events: [],
@@ -284,40 +284,40 @@
   ]);
   const COMPARE_PERSPECTIVE_STORAGE_KEY = 'sh6_compare_perspectives_v1';
   const COMPARE_PERSPECTIVE_LIMIT = 12;
-  const COMPARE_WORKSPACE_MODULE_URL = './modules/compare/workspace-ui.js?v=6.3.64';
-  const COMPARE_CONTROLLER_RUNTIME_MODULE_URL = './modules/compare/controller-runtime.js?v=6.3.64';
-  const COMPARE_INSIGHTS_MODEL_MODULE_URL = './modules/compare/insights-model.js?v=6.3.64';
-  const COMPARE_INSIGHTS_UI_MODULE_URL = './modules/compare/insights-ui.js?v=6.3.64';
-  const RETAINED_RUNTIME_MODULE_URL = './modules/reports/retained-runtime.js?v=6.3.64';
-  const NAVIGATION_RUNTIME_MODULE_URL = './modules/ui/navigation-runtime.js?v=6.3.64';
-  const STORAGE_RUNTIME_MODULE_URL = './modules/storage/runtime.js?v=6.3.64';
-  const ARCHIVE_CLIENT_MODULE_URL = './modules/archive/client.js?v=6.3.64';
-  const ARCHIVE_SEARCH_RUNTIME_MODULE_URL = './modules/archive/search-runtime.js?v=6.3.64';
-  const LOAD_PANEL_RUNTIME_MODULE_URL = './modules/ui/load-panel-runtime.js?v=6.3.64';
-  const ANALYSIS_CONTROLS_RUNTIME_MODULE_URL = './modules/ui/analysis-controls-runtime.js?v=6.3.64';
-  const COACH_RUNTIME_MODULE_URL = './modules/coach/runtime.js?v=6.3.64';
-  const CANVAS_ZOOM_RUNTIME_MODULE_URL = './modules/ui/canvas-zoom-runtime.js?v=6.3.64';
-  const RBN_SIGNAL_EXPORT_RUNTIME_MODULE_URL = './modules/spots/signal-export-runtime.js?v=6.3.64';
-  const SPOTS_COMPARE_RUNTIME_MODULE_URL = './modules/spots/compare-runtime.js?v=6.3.64';
-  const SPOTS_DRILLDOWN_RUNTIME_MODULE_URL = './modules/spots/drilldown-runtime.js?v=6.3.64';
-  const SPOTS_COACH_SUMMARY_RUNTIME_MODULE_URL = './modules/spots/coach-summary-runtime.js?v=6.3.64';
-  const SPOTS_DIAGNOSTICS_RUNTIME_MODULE_URL = './modules/spots/diagnostics-runtime.js?v=6.3.64';
-  const SPOTS_CHARTS_RUNTIME_MODULE_URL = './modules/spots/charts-runtime.js?v=6.3.64';
-  const SPOTS_DATA_RUNTIME_MODULE_URL = './modules/spots/data-runtime.js?v=6.3.64';
-  const SPOTS_ACTIONS_RUNTIME_MODULE_URL = './modules/spots/actions-runtime.js?v=6.3.64';
-  const RBN_COMPARE_CHART_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-chart-runtime.js?v=6.3.64';
-  const RBN_COMPARE_VIEW_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-view-runtime.js?v=6.3.64';
-  const RBN_COMPARE_MODEL_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-model-runtime.js?v=6.3.64';
-  const RBN_COMPARE_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-runtime.js?v=6.3.64';
-  const INVESTIGATION_ACTIONS_RUNTIME_MODULE_URL = './modules/ui/investigation-actions-runtime.js?v=6.3.64';
-  const INVESTIGATION_WORKSPACE_MODULE_URL = './modules/reports/investigation-workspace.js?v=6.3.64';
-  const SESSION_CODEC_MODULE_URL = './modules/session/codec.js?v=6.3.64';
-  const SESSION_PERSPECTIVES_MODULE_URL = './modules/session/perspectives.js?v=6.3.64';
-  const EXPORT_RUNTIME_MODULE_URL = './modules/export/runtime.js?v=6.3.64';
-  const QTC_RUNTIME_MODULE_URL = './modules/qtc/runtime.js?v=6.3.64';
-  const MULTIPLIER_OPPORTUNITIES_MODEL_MODULE_URL = './modules/multipliers/opportunities-model.js?v=6.3.64';
-  const MULTIPLIER_OPPORTUNITIES_VIEW_MODULE_URL = './modules/multipliers/opportunities-view.js?v=6.3.64';
-  const RADIO_RUNTIME_MODULE_URL = './modules/radio/runtime.js?v=6.3.64';
+  const COMPARE_WORKSPACE_MODULE_URL = './modules/compare/workspace-ui.js?v=6.3.65';
+  const COMPARE_CONTROLLER_RUNTIME_MODULE_URL = './modules/compare/controller-runtime.js?v=6.3.65';
+  const COMPARE_INSIGHTS_MODEL_MODULE_URL = './modules/compare/insights-model.js?v=6.3.65';
+  const COMPARE_INSIGHTS_UI_MODULE_URL = './modules/compare/insights-ui.js?v=6.3.65';
+  const RETAINED_RUNTIME_MODULE_URL = './modules/reports/retained-runtime.js?v=6.3.65';
+  const NAVIGATION_RUNTIME_MODULE_URL = './modules/ui/navigation-runtime.js?v=6.3.65';
+  const STORAGE_RUNTIME_MODULE_URL = './modules/storage/runtime.js?v=6.3.65';
+  const ARCHIVE_CLIENT_MODULE_URL = './modules/archive/client.js?v=6.3.65';
+  const ARCHIVE_SEARCH_RUNTIME_MODULE_URL = './modules/archive/search-runtime.js?v=6.3.65';
+  const LOAD_PANEL_RUNTIME_MODULE_URL = './modules/ui/load-panel-runtime.js?v=6.3.65';
+  const ANALYSIS_CONTROLS_RUNTIME_MODULE_URL = './modules/ui/analysis-controls-runtime.js?v=6.3.65';
+  const COACH_RUNTIME_MODULE_URL = './modules/coach/runtime.js?v=6.3.65';
+  const CANVAS_ZOOM_RUNTIME_MODULE_URL = './modules/ui/canvas-zoom-runtime.js?v=6.3.65';
+  const RBN_SIGNAL_EXPORT_RUNTIME_MODULE_URL = './modules/spots/signal-export-runtime.js?v=6.3.65';
+  const SPOTS_COMPARE_RUNTIME_MODULE_URL = './modules/spots/compare-runtime.js?v=6.3.65';
+  const SPOTS_DRILLDOWN_RUNTIME_MODULE_URL = './modules/spots/drilldown-runtime.js?v=6.3.65';
+  const SPOTS_COACH_SUMMARY_RUNTIME_MODULE_URL = './modules/spots/coach-summary-runtime.js?v=6.3.65';
+  const SPOTS_DIAGNOSTICS_RUNTIME_MODULE_URL = './modules/spots/diagnostics-runtime.js?v=6.3.65';
+  const SPOTS_CHARTS_RUNTIME_MODULE_URL = './modules/spots/charts-runtime.js?v=6.3.65';
+  const SPOTS_DATA_RUNTIME_MODULE_URL = './modules/spots/data-runtime.js?v=6.3.65';
+  const SPOTS_ACTIONS_RUNTIME_MODULE_URL = './modules/spots/actions-runtime.js?v=6.3.65';
+  const RBN_COMPARE_CHART_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-chart-runtime.js?v=6.3.65';
+  const RBN_COMPARE_VIEW_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-view-runtime.js?v=6.3.65';
+  const RBN_COMPARE_MODEL_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-model-runtime.js?v=6.3.65';
+  const RBN_COMPARE_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-runtime.js?v=6.3.65';
+  const INVESTIGATION_ACTIONS_RUNTIME_MODULE_URL = './modules/ui/investigation-actions-runtime.js?v=6.3.65';
+  const INVESTIGATION_WORKSPACE_MODULE_URL = './modules/reports/investigation-workspace.js?v=6.3.65';
+  const SESSION_CODEC_MODULE_URL = './modules/session/codec.js?v=6.3.65';
+  const SESSION_PERSPECTIVES_MODULE_URL = './modules/session/perspectives.js?v=6.3.65';
+  const EXPORT_RUNTIME_MODULE_URL = './modules/export/runtime.js?v=6.3.65';
+  const QTC_RUNTIME_MODULE_URL = './modules/qtc/runtime.js?v=6.3.65';
+  const MULTIPLIER_OPPORTUNITIES_MODEL_MODULE_URL = './modules/multipliers/opportunities-model.js?v=6.3.65';
+  const MULTIPLIER_OPPORTUNITIES_VIEW_MODULE_URL = './modules/multipliers/opportunities-view.js?v=6.3.65';
+  const RADIO_RUNTIME_MODULE_URL = './modules/radio/runtime.js?v=6.3.65';
   const SQLJS_BASE_URLS = [
     'https://cdn.jsdelivr.net/npm/sql.js@1.8.0/dist/',
     'https://unpkg.com/sql.js@1.8.0/dist/'
@@ -1366,7 +1366,10 @@
       script.src = `spot_hunter.js?v=${encodeURIComponent(APP_VERSION)}`;
       script.async = true;
       script.onload = () => resolve();
-      script.onerror = () => reject(new Error('Spot hunter module failed to load.'));
+      script.onerror = () => {
+        spotHunterModulePromise = null;
+        reject(new Error('Spot hunter module failed to load.'));
+      };
       document.head.appendChild(script);
     });
     return spotHunterModulePromise;
@@ -1380,7 +1383,7 @@
       script.src = `${CQ_API_SCRIPT_URL}?v=${encodeURIComponent(APP_VERSION)}`;
       script.async = true;
       script.onload = () => resolve();
-      script.onerror = () => reject(new Error('CQ API module failed to load.'));
+      script.onerror = () => { cqApiModulePromise = null; reject(new Error('CQ API module failed to load.')); };
       document.head.appendChild(script);
     });
     return cqApiModulePromise;
@@ -1569,6 +1572,7 @@
 
   const qrzPhotoInFlight = new Map();
   const callsignGridPending = new Set();
+  const failedGridCalls = new Set();
   let callsignGridTimer = null;
   let callsignGridInFlight = false;
   let callsignLookupLastRequestTs = 0;
@@ -2043,8 +2047,8 @@
 
   async function loadMultiplierOverviewModule() {
     const [model, view] = await Promise.all([
-      import('./modules/multipliers/overview-model.js?v=6.3.64'),
-      import('./modules/multipliers/overview-view.js?v=6.3.64')
+      import('./modules/multipliers/overview-model.js?v=6.3.65'),
+      import('./modules/multipliers/overview-view.js?v=6.3.65')
     ]);
     multiplierOverviewRuntime = { ...model, ...view };
   }
@@ -6558,6 +6562,72 @@
     return status || '';
   }
 
+  const dataRetryButtons = new Map();
+
+  function setupDataRetries() {
+    const labels = { cty: 'cty.dat', master: 'MASTER.DTA', scoring: 'scoring rules', qth: 'QTH data',
+      cqApi: 'CQ API', spots: 'cluster spots', rbn: 'RBN spots', spotHunter: 'Spot hunter' };
+    for (const [source, label] of Object.entries(labels)) {
+      const indicator = document.getElementById(source + 'Status');
+      if (!indicator) continue;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'data-retry';
+      button.hidden = true;
+      button.title = 'Retry ' + label;
+      button.setAttribute('aria-label', button.title);
+      button.textContent = '↻';
+      indicator.after(button);
+      dataRetryButtons.set(source, button);
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        try {
+          await retryDataSource(source);
+        } finally {
+          button.disabled = false;
+          updateDataStatus();
+        }
+      });
+    }
+  }
+
+  function failedDataSlots(source) {
+    return getActiveCompareSlots().filter(({slot}) => {
+      if (!slot?.derived) return false;
+      if (source === 'cqApi') return slot.apiEnrichment?.status === 'error' || slot.apiEnrichment?.warning;
+      const data = slot[source + 'State'];
+      return data?.status === 'error' || (data?.status === 'ready' && (data.errors?.length || data.truncatedOfUs || data.truncatedByUs));
+    });
+  }
+
+  async function retryDataSource(source) {
+    if (['cty', 'master', 'scoring'].includes(source)) return loadReferenceData(source, true);
+    if (source === 'qth') {
+      failedGridCalls.forEach(call => callsignGridPending.add(call));
+      state.qthStatus = 'loading';
+      updateDataStatus();
+      return flushCallsignGridLookup();
+    }
+    if (source === 'spotHunter') {
+      if (reports[state.activeIndex]?.id === 'spot_hunter') {
+        return window.SpotHunterRetry ? window.SpotHunterRetry() : renderActiveReport();
+      }
+      return setActiveReportById('spot_hunter');
+    }
+    if (source === 'cqApi') {
+      for (const {id, slot} of failedDataSlots(source)) await triggerCqApiEnrichmentForSlot(slot, id);
+      return;
+    }
+    if (reports[state.activeIndex]?.id === 'log_integrity_review') {
+      const label = source === 'rbn' ? 'RBN' : 'Cluster';
+      return Promise.all(getActiveCompareSlots().filter(({id, slot}) =>
+        slot?.qsoData?.qsos?.length && ['unavailable', 'partial'].includes(window.SH6SourceStatus.integritySourceStatus(integrityModels.get(id)?.multiplierSpots, slot, label)))
+        .map(({id}) => loadIntegrityMultiplierSpots(id, true)));
+    }
+    return Promise.all(failedDataSlots(source)
+      .map(({slot}) => source === 'rbn' ? loadRbnForCurrentLog(slot, true) : loadSpotsForCurrentLog(slot, true)));
+  }
+
   function updateDataStatus() {
     const { isProxy, classifySource } = window.SH6SourceStatus;
     const setSourceIndicator = (el, src, status) => {
@@ -6618,70 +6688,53 @@
       dom.qthStatusRow.classList.toggle('hidden', state.qthStatus === 'pending');
     }
     setSourceIndicator(dom.qthSourceLabel, state.qthSource, state.qthStatus);
-    if (dom.cqApiStatus) {
-      dom.cqApiStatus.textContent = formatStatus(state.cqApiStatus, state.cqApiSource);
-      dom.cqApiStatus.title = [state.cqApiSource, state.cqApiError].filter(Boolean).join(' ');
-      const proxy = isProxy(state.cqApiSource);
-      dom.cqApiStatus.className = [
-        'status-indicator',
-        state.cqApiStatus === 'ok' ? 'status-ok' : '',
-        state.cqApiStatus === 'partial' ? 'status-warning' : '',
-        state.cqApiStatus === 'loading' ? (proxy ? 'status-proxy-loading' : 'status-loading') : '',
-        state.cqApiStatus === 'qrx' ? 'status-qrx' : '',
-        state.cqApiStatus === 'error' ? 'status-error' : ''
-      ].filter(Boolean).join(' ');
+    const activeSlots = getActiveCompareSlots().filter(({slot}) => slot?.derived);
+    for (const [source, url] of [['spots', SPOTS_BASE_URL], ['rbn', RBN_PROXY_URL], ['cqApi', state.cqApiSource]]) {
+      const indicator = dom[source + 'Status'];
+      if (!indicator) continue;
+      const isCq = source === 'cqApi';
+      const statuses = activeSlots.map(({slot}) => {
+        if (!isCq) return mapSpotStatus(slot[source + 'State']?.status);
+        const info = slot.apiEnrichment;
+        if (info?.rateLimited) return 'qrx';
+        return mapSpotStatus(info?.status);
+      });
+      const coachWaiting = isCq && state.competitorCoach?.status === 'loading'
+        && state.competitorCoach.statusMessage?.startsWith('QRX');
+      const status = statuses.includes('loading') ? 'loading'
+        : statuses.includes('qrx') || coachWaiting ? 'qrx'
+        : statuses.includes('ok') ? 'ok' : 'pending';
+      indicator.textContent = formatStatus(status, url);
+      indicator.title = url || '';
+      indicator.className = 'status-indicator ' + (status === 'loading' && isProxy(url) ? 'status-proxy-loading' : 'status-' + status);
+      const label = dom[source + 'SourceLabel'];
+      const row = dom[source + 'StatusRow'];
+      setSourceIndicator(label, url, status);
+      if (isCq) row?.classList.toggle('hidden', status === 'pending');
+      const failures = failedDataSlots(source);
+      if (!failures.length) continue;
+      const partial = failures.every(({slot}) => source === 'cqApi'
+        ? slot.apiEnrichment.status === 'ready' : slot[source + 'State'].status === 'ready');
+      indicator.textContent = partial ? 'partial' : 'error';
+      indicator.className = 'status-indicator ' + (partial ? 'status-warning' : 'status-error');
+      indicator.title = failures.map(({id, slot}) => {
+        const data = source === 'cqApi' ? slot.apiEnrichment : slot[source + 'State'];
+        return 'Log ' + id + ' · ' + (data.error || data.warning || 'Incomplete coverage');
+      }).join(' / ');
+      row?.classList.remove('hidden');
+      label?.classList.add('hidden');
     }
-    if (dom.cqApiStatusRow) {
-      dom.cqApiStatusRow.classList.toggle('hidden', state.cqApiStatus === 'pending');
-    }
-    setSourceIndicator(dom.cqApiSourceLabel, state.cqApiSource, state.cqApiStatus);
-    if (dom.spotsStatus) {
-      const spotsState = ensureSpotsState(state);
-      const status = mapSpotStatus(spotsState.status);
-      dom.spotsStatus.textContent = formatStatus(status, SPOTS_BASE_URL);
-      dom.spotsStatus.title = SPOTS_BASE_URL;
-      const proxy = isProxy(SPOTS_BASE_URL);
-      dom.spotsStatus.className = [
-        'status-indicator',
-        status === 'ok' ? 'status-ok' : '',
-        status === 'loading' ? (proxy ? 'status-proxy-loading' : 'status-loading') : '',
-        status === 'qrx' ? 'status-qrx' : '',
-        status === 'error' ? 'status-error' : ''
-      ].filter(Boolean).join(' ');
-    }
-    setSourceIndicator(dom.spotsSourceLabel, SPOTS_BASE_URL, mapSpotStatus(ensureSpotsState(state).status));
-    if (dom.rbnStatus) {
-      const rbnState = ensureRbnState(state);
-      const status = mapSpotStatus(rbnState.status);
-      dom.rbnStatus.textContent = formatStatus(status, RBN_PROXY_URL);
-      dom.rbnStatus.title = RBN_PROXY_URL;
-      const proxy = isProxy(RBN_PROXY_URL);
-      dom.rbnStatus.className = [
-        'status-indicator',
-        status === 'ok' ? 'status-ok' : '',
-        status === 'loading' ? (proxy ? 'status-proxy-loading' : 'status-loading') : '',
-        status === 'qrx' ? 'status-qrx' : '',
-        status === 'error' ? 'status-error' : ''
-      ].filter(Boolean).join(' ');
-    }
-    setSourceIndicator(dom.rbnSourceLabel, RBN_PROXY_URL, mapSpotStatus(ensureRbnState(state).status));
     if(reports[state.activeIndex]?.id==='log_integrity_review') {
-      const models=getActiveCompareSlots().map(({id,slot})=>({data:integrityModels.get(id)?.multiplierSpots,slot}));
+      const models = getActiveCompareSlots().filter(({slot}) => slot?.qsoData?.qsos?.length);
       for(const [source,element,row,label,url] of [['Cluster',dom.spotsStatus,dom.spotsStatusRow,dom.spotsSourceLabel,SPOTS_BASE_URL],['RBN',dom.rbnStatus,dom.rbnStatusRow,dom.rbnSourceLabel,RBN_PROXY_URL]]) {
         if(!element)continue;
-        const states=models.map(({data,slot})=>{
-          if(!data)return 'pending';
-          if(data.phase==='station' && data.loading){const cached=source==='RBN'?slot.rbnState:slot.spotsState;return cached?.status==='ready' && !cached.errors?.length && !cached.truncatedOfUs?'ok':cached?.status==='loading'?'loading':'pending';}
-          if(!data.loading && data.currentCheckValid===false)return 'unavailable';
-          if(data.loading && (source==='RBN' || data.phase!=='rbn'))return 'loading';
-          const coverage=(data.loading?data.progressCoverage:data.history?.coverage || []).filter(c=>c.source===source);
-          if(!coverage.length)return data.loading?'loading':data.stationReady?'ok':'unavailable';
-          return coverage.every(c=>c.status==='loaded')?'ok':coverage.some(c=>c.status==='loaded')?'partial':'unavailable';
-        });
-        const status=states.includes('loading')?'loading':states.every(s=>s==='ok')?'ok':states.some(s=>s==='ok' || s==='partial')?'partial':states.every(s=>s==='pending')?'pending':'unavailable';
+        const states = models.map(({id, slot}) => window.SH6SourceStatus.integritySourceStatus(integrityModels.get(id)?.multiplierSpots, slot, source));
+        const status = states.includes('unavailable') || states.includes('partial')
+          ? (states.every(s => s === 'unavailable') ? 'unavailable' : 'partial')
+          : ['loading', 'qrx', 'pending', 'ok'].find(s => states.includes(s)) || 'pending';
         element.textContent=status==='ok'?'OK':status;
-        element.className='status-indicator '+(status==='ok'?'status-ok':status==='loading'?'status-loading':status==='partial'?'status-warning':status==='pending'?'':'status-error');
-        element.title='Log integrity review: '+states.map((s,i)=>`Log ${String.fromCharCode(65+i)}: ${s}`).join('; ');
+        element.className='status-indicator '+(status==='ok'?'status-ok':status==='loading'?'status-loading':status==='partial'?'status-warning':status==='pending'?'':status==='qrx'?'status-qrx':'status-error');
+        element.title='Log integrity review: '+states.map((s,i)=>`Log ${models[i].id}: ${s}`).join('; ');
         row?.classList.remove('hidden');setSourceIndicator(label,url,status);
       }
     }
@@ -6701,6 +6754,16 @@
     setSourceIndicator(dom.spotHunterSourceLabel, state.spotHunterSource, mapSpotStatus(state.spotHunterStatus));
     if (dom.spotHunterStatusRow) {
       dom.spotHunterStatusRow.classList.toggle('hidden', state.spotHunterStatus === 'pending');
+    }
+    const scoring = document.getElementById('scoringStatus');
+    if (scoring) {
+      scoring.textContent = formatStatus(state.scoringStatus, state.scoringSource);
+      scoring.title = state.scoringError || '';
+      scoring.parentElement.classList.toggle('hidden', state.scoringStatus !== 'error');
+    }
+    for (const [source, button] of dataRetryButtons) {
+      const status = document.getElementById(source + 'Status').textContent;
+      button.hidden = !['error', 'partial', 'unavailable'].includes(status);
     }
   }
 
@@ -6887,7 +6950,10 @@ function syncEngineCompareLogForSlot(slot) {
       dialog.remove();
       if (!isCurrent()) return;
       file.entryCategory = choice;
-      if (choice !== 'none') await recomputeDerived('entry-category');
+      if (choice !== 'none') {
+        await recomputeDerived('entry-category');
+        if (isCurrent()) maybePromptWrtcScoringForSlot(slotId, target);
+      }
       scheduleAutosaveSession();
     }).catch(error => console.error('Log category selection failed', error));
   }
@@ -7219,65 +7285,33 @@ function syncEngineCompareLogForSlot(slot) {
   }
 
   function setupDataFileInputs() {
-    if (dom.ctyInput) {
-      dom.ctyInput.addEventListener('change', async (evt) => {
+    for (const source of ['cty', 'master']) {
+      dom[source + 'Input']?.addEventListener('change', async (evt) => {
         const [file] = evt.target.files || [];
         if (!file) return;
+        const attempt = referenceAttempts[source] = Symbol();
         try {
           const text = await file.text();
-          const table = parseCtyDat(text);
-          if (!table || !table.length) {
-            state.ctyTable = null;
-            state.prefixCache = new Map();
-            state.ctyStatus = 'error';
-            state.ctyError = 'Parsed 0 prefixes from cty.dat';
-            state.ctySource = 'local upload';
-          } else {
+          if (referenceAttempts[source] !== attempt) return;
+          const parsed = parseReferenceData(source, text);
+          if (source === 'cty') {
             state.ctyDat = text;
-            state.ctyTable = table;
+            state.ctyTable = parsed;
             state.prefixCache = new Map();
-            state.ctyStatus = 'ok';
-            state.ctyError = null;
-            state.ctySource = 'local upload';
-            await recomputeDerived('cty');
-          }
-        } catch (err) {
-          state.ctyTable = null;
-          state.prefixCache = new Map();
-          state.ctyStatus = 'error';
-          state.ctyError = err && err.message ? err.message : 'Load failed';
-          state.ctySource = 'local upload';
-        }
-        updateDataStatus();
-      });
-    }
-    if (dom.masterInput) {
-      dom.masterInput.addEventListener('change', async (evt) => {
-        const [file] = evt.target.files || [];
-        if (!file) return;
-        try {
-          const text = await file.text();
-          const set = parseMasterDta(text);
-          if (!set || set.size === 0) {
-            state.masterSet = null;
-            state.masterStatus = 'error';
-            state.masterError = 'Parsed 0 calls from MASTER.DTA';
-            state.masterSource = 'local upload';
           } else {
             state.masterDta = text;
-            state.masterSet = set;
-            state.masterStatus = 'ok';
-            state.masterError = null;
-            state.masterSource = 'local upload';
-            await recomputeDerived('master');
+            state.masterSet = parsed;
           }
+          state[source + 'Status'] = 'ok';
+          state[source + 'Error'] = null;
         } catch (err) {
-          state.masterSet = null;
-          state.masterStatus = 'error';
-          state.masterError = err && err.message ? err.message : 'Load failed';
-          state.masterSource = 'local upload';
+          if (referenceAttempts[source] !== attempt) return;
+          state[source + 'Status'] = 'error';
+          state[source + 'Error'] = err.message || 'Load failed';
         }
+        state[source + 'Source'] = 'local upload';
         updateDataStatus();
+        if (state[source + 'Status'] === 'ok') await recomputeDerived(source);
       });
     }
   }
@@ -7296,7 +7330,7 @@ function syncEngineCompareLogForSlot(slot) {
         qsoData,
         slotLogVersion: logVersion,
         analysisSeq,
-        context
+        context: { ...context, operatingStyleSpotAnchors: collectOperatingStyleSpotAnchors(slot) }
       });
       requestBySlot.set(normalizedSlotId, {
         slot,
@@ -7624,7 +7658,13 @@ function syncEngineCompareLogForSlot(slot) {
           }
           break;
         }
-        return { text: res, url };
+        try {
+          const parsed = options.parse ? options.parse(res) : undefined;
+          return { text: res, parsed, url };
+        } catch (error) {
+          lastError = error.message;
+          break;
+        }
       }
     }
     return { error: lastError || (lastRetryAfterMs ? `HTTP 429 (QRX ${Math.round(lastRetryAfterMs / 1000)}s)` : 'All sources failed') };
@@ -7891,7 +7931,13 @@ function syncEngineCompareLogForSlot(slot) {
       // eslint-disable-next-line no-await-in-loop
       const res = await postCallsignLookup(url, chunk);
       if (res.ok) {
+        if (!Array.isArray(res.data?.rows) && !Array.isArray(res.data?.missing)) {
+          return { ok: false, error: 'Invalid callsign lookup response', status: res.status };
+        }
         applyCallsignLookupPayload(res.data);
+        if (!chunk.every(call => getCallsignGridCache().has(call))) {
+          return { ok: false, error: 'Incomplete callsign lookup response', status: res.status };
+        }
         continue;
       }
       const status = Number(res.status);
@@ -7943,7 +7989,8 @@ function syncEngineCompareLogForSlot(slot) {
       let warnings = [];
       for (const url of CALLSIGN_LOOKUP_URLS) {
         // eslint-disable-next-line no-await-in-loop
-        const result = await fetchCallsignGridBatchViaUrl(url, calls);
+        const unresolved = calls.filter(call => !getCallsignGridCache().has(call));
+        const result = await fetchCallsignGridBatchViaUrl(url, unresolved);
         if (Number(result?.status) === 429) {
           state.qthSource = url;
           return { ok: false, warning: warnings.join(' | '), error: result.error || 'HTTP 429', status: 429, retryAfterMs: result.retryAfterMs || CALLSIGN_LOOKUP_RETRY_DELAY_MS };
@@ -7968,7 +8015,6 @@ function syncEngineCompareLogForSlot(slot) {
     if (!pending.length) return;
     callsignGridPending.clear();
     callsignGridInFlight = true;
-    let hadError = false;
     let hadRateLimit = false;
     let retryAfterMs = 0;
     const warnings = [];
@@ -7988,8 +8034,14 @@ function syncEngineCompareLogForSlot(slot) {
           break;
         }
         if (!result.ok) {
-          hadError = true;
+          const cache = getCallsignGridCache();
+          batch.forEach(call => {
+            if (cache.has(call)) failedGridCalls.delete(call);
+            else failedGridCalls.add(call);
+          });
           lastError = result.error || lastError || 'Lookup failed';
+        } else {
+          batch.forEach(call => failedGridCalls.delete(call));
         }
         if (result.warning) warnings.push(result.warning);
       }
@@ -8004,7 +8056,7 @@ function syncEngineCompareLogForSlot(slot) {
           callsignGridTimer = null;
         }
         scheduleCallsignGridLookup(Math.max(1000, retryAfterMs || CALLSIGN_LOOKUP_RETRY_DELAY_MS));
-      } else if (!hadError) {
+      } else if (!failedGridCalls.size) {
         state.qthStatus = 'ok';
         state.qthError = null;
       } else {
@@ -8244,15 +8296,6 @@ function syncEngineCompareLogForSlot(slot) {
     await Promise.allSettled(executing);
   }
 
-  function handleFetchResult(res, target) {
-    if (res && typeof res === 'object' && res.error) {
-      state[target + 'Error'] = res.error;
-      return null;
-    }
-    state[target + 'Error'] = null;
-    return res;
-  }
-
   function isLocalHost() {
     if (typeof window === 'undefined' || !window.location) return false;
     const host = window.location.hostname;
@@ -8269,98 +8312,58 @@ function syncEngineCompareLogForSlot(slot) {
     return locals.concat(remotes);
   }
 
-  function initDataFetches() {
-    const useLocalFirst = isLocalHost();
-    const ctyUrls = useLocalFirst ? buildLocalFirstUrls(CTY_URLS) : buildFetchUrls(CTY_URLS);
-    const masterUrls = useLocalFirst ? buildLocalFirstUrls(MASTER_URLS) : buildFetchUrls(MASTER_URLS);
-    const scoringUrls = useLocalFirst ? buildLocalFirstUrls(buildScoringSpecUrls()) : buildFetchUrls(buildScoringSpecUrls());
-    fetchWithFallback(ctyUrls, (status, url) => {
-      state.ctyStatus = status;
-      if (status === 'error') state.ctySource = url;
-      if (status === 'loading') state.ctySource = url;
-      if (status === 'qrx') state.ctySource = url;
+  const referenceAttempts = {};
+
+  function parseReferenceData(source, text) {
+    if (!text || /^\s*<(?:!doctype|html)\b/i.test(text)) throw new Error('Empty or HTML reference data');
+    if (source === 'cty') {
+      const table = parseCtyDat(text);
+      if (!table?.length) throw new Error('Parsed 0 prefixes from cty.dat');
+      return table;
+    }
+    if (source === 'master') {
+      const calls = parseMasterDta(text);
+      if (!calls?.size || !Array.from(calls).some(call => /^[A-Z0-9/]+$/.test(call) && isCallsignToken(call))) {
+        throw new Error('Parsed 0 calls from MASTER.DTA');
+      }
+      return calls;
+    }
+    const spec = JSON.parse(text);
+    if (!Array.isArray(spec?.rule_sets) || !spec.rule_sets.length) throw new Error('Scoring spec has no rule_sets');
+    return spec;
+  }
+
+  async function loadReferenceData(source, retry = false) {
+    const attempt = referenceAttempts[source] = Symbol();
+    const urls = source === 'cty' ? CTY_URLS : source === 'master' ? MASTER_URLS : buildScoringSpecUrls();
+    const candidates = isLocalHost() ? buildLocalFirstUrls(urls) : buildFetchUrls(urls);
+    const result = await fetchWithFallback(candidates, (status, url) => {
+      if (referenceAttempts[source] !== attempt) return;
+      state[source + 'Status'] = status === 'qrx' ? 'qrx' : 'loading';
+      state[source + 'Source'] = url;
       updateDataStatus();
-    }, { cache: 'default' }).then(async (res) => {
-      if (res.error) {
-        state.ctyError = res.error;
+    }, { cache: retry ? 'reload' : 'default', parse: text => parseReferenceData(source, text) });
+    if (referenceAttempts[source] !== attempt) return;
+    try {
+      if (result.error) throw new Error(result.error);
+      if (source === 'cty') {
+        state.ctyTable = result.parsed;
+        state.ctyDat = result.text;
         state.prefixCache = new Map();
-        updateDataStatus();
-        return;
+      } else if (source === 'master') {
+        state.masterSet = result.parsed;
+        state.masterDta = result.text;
+      } else {
+        applyScoringSpec(result.parsed, result.url);
       }
-      const text = handleFetchResult(res.text, 'cty');
-      state.ctySource = res.url;
-      state.ctyDat = text;
-      if (text) {
-        const table = parseCtyDat(text);
-        if (table && table.length > 0) {
-          state.ctyTable = table;
-          state.prefixCache = new Map();
-          state.ctyError = null;
-          state.ctyStatus = 'ok';
-          await recomputeDerived('cty');
-        } else {
-          state.ctyTable = null;
-          state.prefixCache = new Map();
-          state.ctyError = 'Parsed 0 prefixes from cty.dat';
-          state.ctyStatus = 'error';
-        }
-      }
-      updateDataStatus();
-    });
-
-    fetchWithFallback(masterUrls, (status, url) => {
-      state.masterStatus = status;
-      if (status === 'error') state.masterSource = url;
-      if (status === 'loading') state.masterSource = url;
-      if (status === 'qrx') state.masterSource = url;
-      updateDataStatus();
-    }, { cache: 'default' }).then(async (res) => {
-      if (res.error) {
-        state.masterError = res.error;
-        updateDataStatus();
-        return;
-      }
-      const text = handleFetchResult(res.text, 'master');
-      state.masterSource = res.url;
-      state.masterDta = text;
-      if (text) {
-        const set = parseMasterDta(text);
-        if (set && set.size > 0) {
-          state.masterSet = set;
-          state.masterError = null;
-          state.masterStatus = 'ok';
-          await recomputeDerived('master');
-        } else {
-          state.masterSet = null;
-          state.masterError = 'Parsed 0 calls from MASTER.DTA';
-          state.masterStatus = 'error';
-        }
-      }
-      updateDataStatus();
-    });
-
-    fetchWithFallback(scoringUrls, (status, url) => {
-      state.scoringStatus = status;
-      if (status === 'error' || status === 'loading' || status === 'qrx') state.scoringSource = url;
-    }, { cache: 'default' }).then(async (res) => {
-      if (res.error) {
-        state.scoringError = res.error;
-        state.scoringStatus = 'error';
-        await recomputeDerived('scoring');
-        return;
-      }
-      try {
-        const parsed = JSON.parse(res.text || '{}');
-        if (!Array.isArray(parsed?.rule_sets) || parsed.rule_sets.length === 0) {
-          throw new Error('Scoring spec has no rule_sets');
-        }
-        applyScoringSpec(parsed, res.url);
-      } catch (err) {
-        state.scoringStatus = 'error';
-        state.scoringError = err && err.message ? err.message : 'Failed to parse scoring spec';
-      }
-      await recomputeDerived('scoring');
-    });
+      state[source + 'Status'] = 'ok';
+      state[source + 'Error'] = null;
+    } catch (error) {
+      state[source + 'Status'] = 'error';
+      state[source + 'Error'] = error.message;
+    }
+    updateDataStatus();
+    if (state[source + 'Status'] === 'ok' || source === 'scoring') await recomputeDerived(source);
   }
 
   function parseCtyDat(text) {
@@ -14487,12 +14490,12 @@ function syncEngineCompareLogForSlot(slot) {
     return getSpotsDataRuntime().fetchRbnSpots(call, days);
   }
 
-  async function loadSpotsForCurrentLog(slot = state) {
-    return getSpotsDataRuntime().loadSpotsForCurrentLog(slot);
+  async function loadSpotsForCurrentLog(slot = state, retry = false) {
+    return getSpotsDataRuntime().loadSpotsForCurrentLog(slot, retry);
   }
 
-  async function loadRbnForCurrentLog(slot = state) {
-    return getSpotsDataRuntime().loadRbnForCurrentLog(slot);
+  async function loadRbnForCurrentLog(slot = state, retry = false) {
+    return getSpotsDataRuntime().loadRbnForCurrentLog(slot, retry);
   }
 
   function computeSpotsStats(slot = state, spotsStateOverride = null) {
@@ -20908,7 +20911,7 @@ function syncEngineCompareLogForSlot(slot) {
   function integrityOffRunTargets(slot) {
     return integrityModules.offRunMultiplierContacts((slot.fullQsoData || slot.qsoData)?.qsos || [],(slot.fullDerived || slot.derived)?.scoring,(qsos,at)=>getAnalysisCore().classifyHistoricalOperatingStyles(qsos,at,{operatingStyleSpotAnchors:collectOperatingStyleSpotAnchors(slot)}));
   }
-  async function loadIntegrityMultiplierSpots(id) {
+  async function loadIntegrityMultiplierSpots(id, retry = false) {
     const slot=getSlotById(id),model=integrityModels.get(id);
     if(!slot || !model || !integrityModules || model.multiplierSpots?.loading) return;
     const data=model.multiplierSpots ||= {windowMinutes:10};
@@ -20918,9 +20921,10 @@ function syncEngineCompareLogForSlot(slot) {
     data.status='Please wait: preparing station Spots/RBN, reusing loaded data and fetching only missing history…';updateDataStatus();renderActiveReport();
     try {
       await loadSpotsDataRuntimeModule();
-      await Promise.all([loadSpotsForCurrentLog(slot),loadRbnForCurrentLog(slot)]);
+      await Promise.all([loadSpotsForCurrentLog(slot, retry),loadRbnForCurrentLog(slot, retry)]);
       if(!current() || controller.signal.aborted)return;
       const incomplete=[['Spots',slot.spotsState],['RBN',slot.rbnState]].filter(([,source])=>source?.status!=='ready' || source.errors?.length || source.truncatedOfUs);
+      data.awaitingStationRetry = incomplete.some(([, source]) => source?.status === 'qrx');
       if(incomplete.length)throw new Error('Station '+incomplete.map(([name,source])=>name+': '+(source?.error || source?.status || 'unavailable')+(source?.errors?.length?' (incomplete coverage)':'')+(source?.truncatedOfUs?' (truncated)':'')).join('; ')+'. Results are withheld; retry when data is available.');
       data.stationReady=true;model.stationLoading=false;model.version=slot.logVersion;model.scoreKey=integrityScoreKey(slot);data.autoAttempt=model.scoreKey;
       const selection=integrityOffRunTargets(slot),targets=selection.targets;data.operatingSelection=selection;
@@ -20934,6 +20938,7 @@ function syncEngineCompareLogForSlot(slot) {
       }
       if(!current())return;
       if(controller.signal.aborted)return;
+      data.progressCoverage = data.history.coverage;
       if(data.history.status!=='loaded')throw new Error(integrityModules.incompleteSpotCoverageMessage(data.history));
       data.rows=integrityModules.correlateMultiplierSpots(targets,data.history.spots,data.windowMinutes);data.currentCheckValid=true;
       model.cases=integrityModules.detectSequences(sourceQsos,model);
@@ -21021,12 +21026,12 @@ function syncEngineCompareLogForSlot(slot) {
     if(!integrityModules) {
       if(integrityLoadError) return `<p class="state-warning">Log integrity review unavailable: ${escapeHtml(integrityLoadError)}. Reload to retry.</p>`;
       if(!integrityLoading) integrityLoading=Promise.all([
-        import('./modules/integrity/model.js?v=6.3.64'),
-        import('./modules/integrity/view.js?v=6.3.64'),
-        import('./modules/integrity/evidence.js?v=6.3.64'),
-        import('./modules/integrity/impact.js?v=6.3.64'),
-        import('./modules/integrity/spots.js?v=6.3.64'),
-        import('./modules/integrity/spot-view.js?v=6.3.64')
+        import('./modules/integrity/model.js?v=6.3.65'),
+        import('./modules/integrity/view.js?v=6.3.65'),
+        import('./modules/integrity/evidence.js?v=6.3.65'),
+        import('./modules/integrity/impact.js?v=6.3.65'),
+        import('./modules/integrity/spots.js?v=6.3.65'),
+        import('./modules/integrity/spot-view.js?v=6.3.65')
       ]).then(([model,view,evidence,impact,spots,spotView])=>{integrityModules={...model,...view,...evidence,...impact,...spots,...spotView};renderActiveReport();})
         .catch(error=>{integrityLoading=null;integrityLoadError=error.message;renderActiveReport();});
       return '<p>Loading log integrity review…</p>';
@@ -21129,6 +21134,11 @@ function syncEngineCompareLogForSlot(slot) {
             if(reports[state.activeIndex]?.id===reportId && integrityModels.get(id)===model && integrityScoreKey(slot)===key && model.multiplierSpots?.currentCheckValid && !model.loading){model.evidenceAutoAttempt=evidenceKey;loadIntegrityEvidence(id);}
           });
         }
+        if (data.awaitingStationRetry && !data.loading &&
+            [slot.spotsState, slot.rbnState].every(source => source?.status === 'ready')) {
+          data.awaitingStationRetry = false;
+          delete data.autoAttempt;
+        }
         if(data.autoAttempt===key || data.autoScheduled===key || data.loading)continue;
         data.autoScheduled=key;
         queueMicrotask(()=>{
@@ -21137,7 +21147,7 @@ function syncEngineCompareLogForSlot(slot) {
         });
       }
     }
-    dom.viewContainer.querySelectorAll('[data-integrity-spots]').forEach(button=>button.addEventListener('click',()=>loadIntegrityMultiplierSpots(button.dataset.integritySpots)));
+    dom.viewContainer.querySelectorAll('[data-integrity-spots]').forEach(button=>button.addEventListener('click',()=>loadIntegrityMultiplierSpots(button.dataset.integritySpots, true)));
     dom.viewContainer.querySelectorAll('[data-integrity-spots-cancel]').forEach(button=>button.addEventListener('click',()=>{const data=integrityModels.get(button.dataset.integritySpotsCancel)?.multiplierSpots;if(data){data.controller?.abort();data.status='Cancelling spot loading… Results remain withheld.';renderActiveReport();}}));
     dom.viewContainer.querySelectorAll('[data-integrity-spot-window]').forEach(input=>input.addEventListener('change',()=>{
       const model=integrityModels.get(input.dataset.integritySpotWindow),slot=getSlotById(input.dataset.integritySpotWindow);if(!model || !slot)return;
@@ -21376,6 +21386,9 @@ function syncEngineCompareLogForSlot(slot) {
         })
         .catch((err) => {
           console.error(err);
+          state.spotHunterStatus = 'error';
+          state.spotHunterError = err.message;
+          updateDataStatus();
           const containers = dom.viewContainer.querySelectorAll('.spot-hunter');
           containers.forEach((el) => {
             el.innerHTML = '<p>Unable to load Spot hunter module.</p>';
@@ -23116,7 +23129,8 @@ function syncEngineCompareLogForSlot(slot) {
     setupResetSelectionsAction();
     setupDataFileInputs();
     setupPrevNext();
-    initDataFetches();
+    setupDataRetries();
+    for (const source of ['cty', 'master', 'scoring']) loadReferenceData(source);
     if (dom.bandRibbon) {
       dom.bandRibbon.addEventListener('click', (evt) => {
         const target = evt.target;

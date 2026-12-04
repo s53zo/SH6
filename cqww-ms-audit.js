@@ -25,7 +25,10 @@
         if (!seen.has(e.band)) seen.set(e.band,{countries:new Set(),zones:new Set(),unknownCountry:false,unknownZone:false});
         const s=seen.get(e.band), mm=/\/MM$/i.test(e.q.call || '');
         const country=!mm && e.q.country && !/^(unknown|unresolved)$/i.test(e.q.country)?String(e.q.country):null;
-        const z=Number(e.q.raw?.CQZ ?? e.q.raw?.CQ_ZONE ?? e.q.exchRcvd ?? e.q.raw?.SRX_STRING ?? e.q.cqZone);
+        // The analysis core has already reconciled the exchange, CQZ and CTY.
+        // Standalone callers can also provide contacts before zone assignment.
+        const z=Number(e.q.cqZone !== undefined ? e.q.cqZone :
+          (e.q.exchRcvd ?? e.q.raw?.SRX_STRING ?? e.q.raw?.CQZ ?? e.q.raw?.CQ_ZONE));
         const zone=Number.isInteger(z) && z>=1 && z<=40?z:null;
         const freshCountry=country && !s.countries.has(country) && !s.unknownCountry;
         const freshZone=zone && !s.zones.has(zone) && !s.unknownZone;

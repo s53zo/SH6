@@ -1263,6 +1263,33 @@
     return Number.isFinite(n) ? n : null;
   }
 
+  function parseCqZone(value) {
+    const text = String(value ?? '').trim();
+    const zone = Number(text);
+    return /^\d{1,2}$/.test(text) && zone >= 1 && zone <= 40 ? zone : null;
+  }
+
+  function loggedCqZone(q, logContest) {
+    const raw = q.raw || {};
+    const contest = normalizeContestKey(raw.CONTEST_ID || raw.CONTEST_NAME || raw.CONTEST || logContest);
+    // CQ WW exchanges carry the worked zone. WPX and other contests can put
+    // serials here, so only interpret the exchange for known zone formats.
+    if (/^(?:CQWW|CQWORLDWIDE)(?:CW|SSB|RTTY)?$/.test(contest)) {
+      // ADIF SRX is a serial, whereas SRX_STRING / N1MM EXCHANGE1
+      // carry the actual exchange. Cabrillo also populates SRX_STRING.
+      const exchange = String(firstNonNull(raw.SRX_STRING, raw.APP_N1MM_EXCHANGE1, raw.EXCH_RCVD) ?? '').trim();
+      let zoneToken = exchange;
+      if (contest.endsWith('RTTY')) zoneToken = exchange.split(/\s+/)[0];
+      else if (q.rawLine) {
+        // Single-op Cabrillo logs can append a radio ID to a one-field zone.
+        zoneToken = exchange.replace(/\s+[01]$/, '');
+      }
+      const zone = parseCqZone(zoneToken);
+      if (zone != null) return zone;
+    }
+    return parseCqZone(raw.CQZ) ?? parseCqZone(raw.CQ_ZONE);
+  }
+
   function classifyCallStructure(call) {
     const m = String(call || '').match(/^([A-Z]+)(\d+)([A-Z]+)$/);
     if (!m) return 'other';
@@ -6986,6 +7013,7 @@
 
     const station = deriveStation(qsos);
     const contestMeta = deriveContestMeta(qsos);
+    const logContest = contestMeta.contestId || getArchiveFolderFromPath(context.logFile?.path || context.sourcePath);
     const choice = context.logFile?.entryCategory;
     if (choice && choice !== 'none') {
       const entry = missingCategoryOptions(contestMeta).find(option => option.id === choice);
@@ -7027,9 +7055,8 @@
       if (bucket === 'Phone') bm.phone += 1;
       bm.all += 1;
 
-      const loggedCq = parseZone(q.raw?.CQZ ?? q.raw?.CQ_ZONE);
+      const loggedCq = loggedCqZone(q, logContest);
       const loggedItu = parseZone(q.raw?.ITUZ ?? q.raw?.ITU_ZONE);
-      if (loggedCq != null) q.cqZone = loggedCq;
       if (loggedItu != null) q.ituZone = loggedItu;
 
       let callMeta = q.call ? callMetaCache.get(q.call) : null;
@@ -7046,12 +7073,12 @@
         callMetaCache.set(q.call, callMeta);
       }
       const prefix = callMeta?.prefix || null;
+      q.cqZone = loggedCq ?? prefix?.cqZone ?? null;
       const wpx = callMeta?.wpx || '';
       if (wpx) q.wpxPrefix = wpx;
       if (prefix) {
         const cont = normalizeContinent(prefix.continent);
         q.country = prefix.country;
-        if (q.cqZone == null) q.cqZone = prefix.cqZone;
         if (q.ituZone == null) q.ituZone = prefix.ituZone;
         q.continent = cont;
         q.prefix = prefix.prefix;
@@ -7290,7 +7317,8 @@
       }
       if (prefix) {
         if (prefix.cqZone && loggedCq != null && loggedCq !== prefix.cqZone) {
-          possibleErrors.push({ reason: `CQ zone mismatch: logged ${loggedCq}, prefix ${prefix.cqZone}`, q });
+          possibleErrors.push({ kind: 'cq_zone_mismatch', loggedZone: loggedCq, ctyZone: prefix.cqZone,
+            reason: `CQ zone mismatch: logged ${loggedCq}, CTY ${prefix.cqZone}`, q });
         }
         if (prefix.ituZone && loggedItu != null && loggedItu !== prefix.ituZone) {
           possibleErrors.push({ reason: `ITU zone mismatch: logged ${loggedItu}, prefix ${prefix.ituZone}`, q });

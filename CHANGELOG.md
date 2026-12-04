@@ -2,6 +2,12 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.3.67 (2026-12-04)
+
+- Use the logged CQ zone for zone reports and multiplier scoring. CQ WW logs supply the zone in the received exchange. When the log has no valid zone, SH6 uses the CTY lookup.
+- Show the logged and CTY zones side by side in Possible errors, including for callsigns worked by both stations in a comparison.
+- Use the same resolved CQ zone for CQ WW Multi-Single multiplier eligibility and scoring.
+
 ## v6.3.66 (2026-12-04)
 
 - Choose Joined or Separate when comparing multiplier, hourly QSO and points, band, country, continent, frequency, and RBN signal charts. SH6 remembers the chart layout.

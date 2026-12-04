@@ -30,6 +30,8 @@ m=build([q(0),q(1,'20M','1',{country:'Canada',cqZone:5})]);
 assert.equal(m.findings.filter(f=>f.kind==='Multiplier').length,0,'new country alone qualifies');
 m=build([q(0),q(1,'20M','1',{cqZone:4})]);
 assert.equal(m.findings.filter(f=>f.kind==='Multiplier').length,0,'new zone alone qualifies');
+m=build([q(0),q(1,'20M','1',{cqZone:4,exchRcvd:'04',raw:{CQZ:'05'}})]);
+assert.equal(m.findings.filter(f=>f.kind==='Multiplier').length,0,'MULT eligibility uses the same resolved zone as scoring when raw fields disagree');
 m=build([q(0,'20M','1',{country:null,cqZone:null})]);
 assert.ok(m.findings.some(f=>f.kind==='Multiplier' && /Cannot establish/.test(f.detail)));
 m=build([q(0),q(0,'20M','1')]);

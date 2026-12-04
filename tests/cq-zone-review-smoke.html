@@ -1,0 +1,76 @@
+<!doctype html>
+<meta charset="utf-8"><title>CQ zone review</title>
+<div id="status">RUNNING</div><pre id="result"></pre>
+<iframe id="app" src="../index.html" style="width:1400px;height:900px"></iframe>
+<script>
+(async () => {
+  async function waitFor(condition) {
+    for (let attempt = 0; attempt < 500; attempt++) {
+      if (condition()) return;
+      await new Promise(resolve => setTimeout(resolve, 60));
+    }
+    throw Error('Timed out waiting for ' + condition);
+  }
+  try {
+    const frame = document.getElementById('app');
+    await new Promise(resolve => frame.addEventListener('load', resolve, { once: true }));
+    const win = frame.contentWindow;
+    const doc = frame.contentDocument;
+    const view = doc.getElementById('viewContainer');
+    await waitFor(() => win.SH6 && doc.getElementById('viewTitle').textContent === 'Start' && doc.getElementById('ctyStatus').textContent.includes('OK'));
+    async function load(slot, otherZone) {
+      const transfer = new win.DataTransfer();
+      const log = ['START-OF-LOG: 3.0', 'CONTEST: CQ-WW-CW', 'CALLSIGN: TK0C',
+        'CATEGORY-OPERATOR: MULTI-OP', 'CATEGORY-TRANSMITTER: ONE',
+        'QSO: 14030 CW 2026-11-28 0000 TK0C 599 15 S53M 599 14 0',
+        'QSO: 14030 CW 2026-11-28 0001 TK0C 599 15 S53M 599 14 1',
+        `QSO: 7030 CW 2026-11-28 0002 TK0C 599 15 S53M 599 ${otherZone} 1`,
+        'QSO: 7030 CW 2026-11-28 0003 TK0C 599 15 S57AL 599 15 0', 'END-OF-LOG:'].join('\n');
+      transfer.items.add(new win.File([log], slot + '.log'));
+      const input = doc.getElementById(slot === 'A' ? 'fileInput' : 'fileInput' + slot);
+      input.files = transfer.files;
+      input.dispatchEvent(new win.Event('change', { bubbles: true }));
+      await waitFor(() => win.SH6.getSlotById(slot)?.qsoData?.qsos?.length === 4);
+    }
+    function openReport() {
+      [...doc.querySelectorAll('#navList [data-index]')].find(el => el.textContent.trim() === 'Possible errors').click();
+    }
+    await load('A', 16);
+    openReport();
+    const rows = () => [...view.querySelectorAll('tr')].filter(row => row.querySelector('[data-call="S53M"]'));
+    await waitFor(() => rows().length === 1 && rows()[0].textContent.includes('14 / 15 (×2), 16 / 15'));
+    const toggle = doc.querySelector('input[name="compareCount"][value="2"]');
+    toggle.checked = true;
+    toggle.dispatchEvent(new win.Event('change', { bubbles: true }));
+    await load('B', 17);
+    openReport();
+    await waitFor(() => rows().length === 2 && rows()[1].textContent.includes('17 / 15'));
+    doc.querySelector('#bandRibbon [data-band="20M"]').click();
+    await waitFor(() => rows().length === 2 && rows().every(row =>
+      row.cells[2].textContent.trim() === '2' && row.cells[3].textContent.trim() === '14 / 15 (×2)'));
+    await waitFor(() => rows().every(row => row.cells[row.cells.length - 1].textContent.trim() === 'R0, R1'));
+    let exportedHtml;
+    const nativeClick = win.HTMLAnchorElement.prototype.click;
+    win.HTMLAnchorElement.prototype.click = function () {
+      if (!this.download) return nativeClick.call(this);
+      if (this.download.endsWith('.html')) win.fetch(this.href).then(response => response.text()).then(html => { exportedHtml = html; });
+    };
+    [...doc.querySelectorAll('#navList [data-index]')].find(el => el.textContent.trim() === 'EXPORT PDF, HTML, CBR').click();
+    await waitFor(() => doc.querySelector('[data-export="html"]'));
+    doc.querySelector('[data-export="html"]').click();
+    doc.getElementById('exportSelectNone').click();
+    doc.querySelector('#exportDialog [data-report-id="possible_errors"]').checked = true;
+    doc.getElementById('exportDoIt').click();
+    await waitFor(() => exportedHtml);
+    const exported = new DOMParser().parseFromString(exportedHtml, 'text/html');
+    if ([...exported.querySelectorAll('td')].filter(cell => cell.textContent === '14 / 15 (×2)').length !== 2) {
+      throw Error('Export must include both slots with the active band filter');
+    }
+    document.getElementById('result').textContent = JSON.stringify({ checks: ['Compared repeated and differing zones, band-filtered contacts and both radio IDs', 'Exported both filtered station tables'] });
+    document.getElementById('status').textContent = 'PASS';
+  } catch (error) {
+    document.getElementById('result').textContent = JSON.stringify({ error: error.message });
+    document.getElementById('status').textContent = 'FAIL';
+  }
+})();
+</script>

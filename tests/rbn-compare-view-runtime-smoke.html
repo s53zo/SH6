@@ -106,7 +106,7 @@
           import('../modules/spots/rbn-compare-view-runtime.js')
         ]);
 
-        add('Main.js imports the RBN compare view runtime module', mainSource.includes("const RBN_COMPARE_VIEW_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-view-runtime.js?v=6.3.65';"));
+        add('Main.js imports the RBN compare view runtime module', mainSource.includes("const RBN_COMPARE_VIEW_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-view-runtime.js?v=6.3.66';"));
         add(
           'Main.js preloads the RBN compare view runtime during init',
           mainSource.includes('const rbnCompareViewRuntimeReady = loadRbnCompareViewRuntimeModule();')
@@ -116,7 +116,7 @@
           'Main.js delegates slot legend helpers and report rendering to the view runtime',
           mainSource.includes('return getRbnCompareViewRuntime().slotLegendMarkerSvg(slotId);')
             && mainSource.includes('return getRbnCompareViewRuntime().slotLegendLineSvg(slotId);')
-            && mainSource.includes('return getRbnCompareViewRuntime().renderRbnCompareSignal();')
+            && mainSource.includes('getRbnCompareViewRuntime().renderRbnCompareSignal();')
         );
         add('RBN compare view runtime exports the factory', moduleSource.includes('export function createRbnCompareViewRuntime'));
 
@@ -219,6 +219,11 @@
 
         const html = runtime.renderRbnCompareSignal();
         const rendered = document.createElement('div');
+        state.comparisonChartLayout = 'separate';
+        rendered.innerHTML = runtime.renderRbnCompareSignal();
+        add('Separate signal charts show only the corresponding station legend',
+          ['A','B'].every(id => rendered.querySelectorAll(`canvas[data-slot="${id}"]`).length === 6)
+          && [...rendered.querySelectorAll('.rbn-signal-card')].every(card => card.querySelectorAll('.rbn-slot-chip').length === 1));
         rendered.innerHTML = html;
         add('Slot legend identifies each edition by its UTC start date', html.includes('S55OO · 2025-11-15') && html.includes('N6MJ · 2023-11-25'));
         add('secondary RBN recommendations and tips are marked without hiding controls or query limits',

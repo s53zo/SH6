@@ -7188,3 +7188,5 @@ body.ui-theme-nt .bar-value {
 }
 #permalinkFilterChoice { max-width: min(34rem, 90vw); border: 1px solid #8b9aac; border-radius: 6px; }
 #permalinkFilterChoice::backdrop { background: rgb(0 0 0 / 40%); }
+.comparison-layout { grid-column: 1 / -1; }
+.compare-bar-cell { width: 50%; text-align: left; }

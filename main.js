@@ -182,7 +182,7 @@
 
   let reports = [];
 
-  const APP_VERSION = 'v6.3.65';
+  const APP_VERSION = 'v6.3.66';
   const EMPTY_ANALYSIS_RESOURCE_LIST = Object.freeze([]);
   const performanceTimeline = {
     events: [],
@@ -276,6 +276,8 @@
     'possible_errors'
   ]);
   const COMPARE_TIME_LOCK_REPORTS = new Set([
+    'graphs_qs_by_hour',
+    'graphs_points_by_hour',
     'qs_by_hour_sheet',
     'wpx_by_hour_sheet',
     'points_by_hour_sheet',
@@ -284,40 +286,40 @@
   ]);
   const COMPARE_PERSPECTIVE_STORAGE_KEY = 'sh6_compare_perspectives_v1';
   const COMPARE_PERSPECTIVE_LIMIT = 12;
-  const COMPARE_WORKSPACE_MODULE_URL = './modules/compare/workspace-ui.js?v=6.3.65';
-  const COMPARE_CONTROLLER_RUNTIME_MODULE_URL = './modules/compare/controller-runtime.js?v=6.3.65';
-  const COMPARE_INSIGHTS_MODEL_MODULE_URL = './modules/compare/insights-model.js?v=6.3.65';
-  const COMPARE_INSIGHTS_UI_MODULE_URL = './modules/compare/insights-ui.js?v=6.3.65';
-  const RETAINED_RUNTIME_MODULE_URL = './modules/reports/retained-runtime.js?v=6.3.65';
-  const NAVIGATION_RUNTIME_MODULE_URL = './modules/ui/navigation-runtime.js?v=6.3.65';
-  const STORAGE_RUNTIME_MODULE_URL = './modules/storage/runtime.js?v=6.3.65';
-  const ARCHIVE_CLIENT_MODULE_URL = './modules/archive/client.js?v=6.3.65';
-  const ARCHIVE_SEARCH_RUNTIME_MODULE_URL = './modules/archive/search-runtime.js?v=6.3.65';
-  const LOAD_PANEL_RUNTIME_MODULE_URL = './modules/ui/load-panel-runtime.js?v=6.3.65';
-  const ANALYSIS_CONTROLS_RUNTIME_MODULE_URL = './modules/ui/analysis-controls-runtime.js?v=6.3.65';
-  const COACH_RUNTIME_MODULE_URL = './modules/coach/runtime.js?v=6.3.65';
-  const CANVAS_ZOOM_RUNTIME_MODULE_URL = './modules/ui/canvas-zoom-runtime.js?v=6.3.65';
-  const RBN_SIGNAL_EXPORT_RUNTIME_MODULE_URL = './modules/spots/signal-export-runtime.js?v=6.3.65';
-  const SPOTS_COMPARE_RUNTIME_MODULE_URL = './modules/spots/compare-runtime.js?v=6.3.65';
-  const SPOTS_DRILLDOWN_RUNTIME_MODULE_URL = './modules/spots/drilldown-runtime.js?v=6.3.65';
-  const SPOTS_COACH_SUMMARY_RUNTIME_MODULE_URL = './modules/spots/coach-summary-runtime.js?v=6.3.65';
-  const SPOTS_DIAGNOSTICS_RUNTIME_MODULE_URL = './modules/spots/diagnostics-runtime.js?v=6.3.65';
-  const SPOTS_CHARTS_RUNTIME_MODULE_URL = './modules/spots/charts-runtime.js?v=6.3.65';
-  const SPOTS_DATA_RUNTIME_MODULE_URL = './modules/spots/data-runtime.js?v=6.3.65';
-  const SPOTS_ACTIONS_RUNTIME_MODULE_URL = './modules/spots/actions-runtime.js?v=6.3.65';
-  const RBN_COMPARE_CHART_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-chart-runtime.js?v=6.3.65';
-  const RBN_COMPARE_VIEW_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-view-runtime.js?v=6.3.65';
-  const RBN_COMPARE_MODEL_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-model-runtime.js?v=6.3.65';
-  const RBN_COMPARE_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-runtime.js?v=6.3.65';
-  const INVESTIGATION_ACTIONS_RUNTIME_MODULE_URL = './modules/ui/investigation-actions-runtime.js?v=6.3.65';
-  const INVESTIGATION_WORKSPACE_MODULE_URL = './modules/reports/investigation-workspace.js?v=6.3.65';
-  const SESSION_CODEC_MODULE_URL = './modules/session/codec.js?v=6.3.65';
-  const SESSION_PERSPECTIVES_MODULE_URL = './modules/session/perspectives.js?v=6.3.65';
-  const EXPORT_RUNTIME_MODULE_URL = './modules/export/runtime.js?v=6.3.65';
-  const QTC_RUNTIME_MODULE_URL = './modules/qtc/runtime.js?v=6.3.65';
-  const MULTIPLIER_OPPORTUNITIES_MODEL_MODULE_URL = './modules/multipliers/opportunities-model.js?v=6.3.65';
-  const MULTIPLIER_OPPORTUNITIES_VIEW_MODULE_URL = './modules/multipliers/opportunities-view.js?v=6.3.65';
-  const RADIO_RUNTIME_MODULE_URL = './modules/radio/runtime.js?v=6.3.65';
+  const COMPARE_WORKSPACE_MODULE_URL = './modules/compare/workspace-ui.js?v=6.3.66';
+  const COMPARE_CONTROLLER_RUNTIME_MODULE_URL = './modules/compare/controller-runtime.js?v=6.3.66';
+  const COMPARE_INSIGHTS_MODEL_MODULE_URL = './modules/compare/insights-model.js?v=6.3.66';
+  const COMPARE_INSIGHTS_UI_MODULE_URL = './modules/compare/insights-ui.js?v=6.3.66';
+  const RETAINED_RUNTIME_MODULE_URL = './modules/reports/retained-runtime.js?v=6.3.66';
+  const NAVIGATION_RUNTIME_MODULE_URL = './modules/ui/navigation-runtime.js?v=6.3.66';
+  const STORAGE_RUNTIME_MODULE_URL = './modules/storage/runtime.js?v=6.3.66';
+  const ARCHIVE_CLIENT_MODULE_URL = './modules/archive/client.js?v=6.3.66';
+  const ARCHIVE_SEARCH_RUNTIME_MODULE_URL = './modules/archive/search-runtime.js?v=6.3.66';
+  const LOAD_PANEL_RUNTIME_MODULE_URL = './modules/ui/load-panel-runtime.js?v=6.3.66';
+  const ANALYSIS_CONTROLS_RUNTIME_MODULE_URL = './modules/ui/analysis-controls-runtime.js?v=6.3.66';
+  const COACH_RUNTIME_MODULE_URL = './modules/coach/runtime.js?v=6.3.66';
+  const CANVAS_ZOOM_RUNTIME_MODULE_URL = './modules/ui/canvas-zoom-runtime.js?v=6.3.66';
+  const RBN_SIGNAL_EXPORT_RUNTIME_MODULE_URL = './modules/spots/signal-export-runtime.js?v=6.3.66';
+  const SPOTS_COMPARE_RUNTIME_MODULE_URL = './modules/spots/compare-runtime.js?v=6.3.66';
+  const SPOTS_DRILLDOWN_RUNTIME_MODULE_URL = './modules/spots/drilldown-runtime.js?v=6.3.66';
+  const SPOTS_COACH_SUMMARY_RUNTIME_MODULE_URL = './modules/spots/coach-summary-runtime.js?v=6.3.66';
+  const SPOTS_DIAGNOSTICS_RUNTIME_MODULE_URL = './modules/spots/diagnostics-runtime.js?v=6.3.66';
+  const SPOTS_CHARTS_RUNTIME_MODULE_URL = './modules/spots/charts-runtime.js?v=6.3.66';
+  const SPOTS_DATA_RUNTIME_MODULE_URL = './modules/spots/data-runtime.js?v=6.3.66';
+  const SPOTS_ACTIONS_RUNTIME_MODULE_URL = './modules/spots/actions-runtime.js?v=6.3.66';
+  const RBN_COMPARE_CHART_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-chart-runtime.js?v=6.3.66';
+  const RBN_COMPARE_VIEW_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-view-runtime.js?v=6.3.66';
+  const RBN_COMPARE_MODEL_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-model-runtime.js?v=6.3.66';
+  const RBN_COMPARE_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-runtime.js?v=6.3.66';
+  const INVESTIGATION_ACTIONS_RUNTIME_MODULE_URL = './modules/ui/investigation-actions-runtime.js?v=6.3.66';
+  const INVESTIGATION_WORKSPACE_MODULE_URL = './modules/reports/investigation-workspace.js?v=6.3.66';
+  const SESSION_CODEC_MODULE_URL = './modules/session/codec.js?v=6.3.66';
+  const SESSION_PERSPECTIVES_MODULE_URL = './modules/session/perspectives.js?v=6.3.66';
+  const EXPORT_RUNTIME_MODULE_URL = './modules/export/runtime.js?v=6.3.66';
+  const QTC_RUNTIME_MODULE_URL = './modules/qtc/runtime.js?v=6.3.66';
+  const MULTIPLIER_OPPORTUNITIES_MODEL_MODULE_URL = './modules/multipliers/opportunities-model.js?v=6.3.66';
+  const MULTIPLIER_OPPORTUNITIES_VIEW_MODULE_URL = './modules/multipliers/opportunities-view.js?v=6.3.66';
+  const RADIO_RUNTIME_MODULE_URL = './modules/radio/runtime.js?v=6.3.66';
   const SQLJS_BASE_URLS = [
     'https://cdn.jsdelivr.net/npm/sql.js@1.8.0/dist/',
     'https://unpkg.com/sql.js@1.8.0/dist/'
@@ -1541,6 +1543,7 @@
     compareTimeRangeLock: null,
     wpxColumnMode: WPX_COLUMN_MODE_DEFAULT,
     chartMetricMode: CHART_MODE_ABSOLUTE,
+    comparisonChartLayout: readComparisonChartLayout(),
     uiTheme: UI_THEME_NT,
     navSearch: '',
     compareFocus: cloneCompareFocus(),
@@ -2047,8 +2050,8 @@
 
   async function loadMultiplierOverviewModule() {
     const [model, view] = await Promise.all([
-      import('./modules/multipliers/overview-model.js?v=6.3.65'),
-      import('./modules/multipliers/overview-view.js?v=6.3.65')
+      import('./modules/multipliers/overview-model.js?v=6.3.66'),
+      import('./modules/multipliers/overview-view.js?v=6.3.66')
     ]);
     multiplierOverviewRuntime = { ...model, ...view };
   }
@@ -2082,11 +2085,18 @@
     if (['tradeoff', 'undated'].includes(state.multiplierOverview?.view)) {
       state.multiplierOverview = { ...state.multiplierOverview, view: 'hourly' };
     }
-    const settings = { ...(state.multiplierOverview || {}), sheetBands: getDisplayBandList(), ...options };
+    const settings = { ...(state.multiplierOverview || {}), chartLayout: state.comparisonChartLayout,
+      layoutControls: renderChartLayoutControls(), sheetBands: getDisplayBandList(), ...options };
     const slots = getMultiplierOverviewSlots();
     const groups = Array.from(new Set(slots.flatMap((slot) => slot.selection?.source.groups || []))).sort();
     const select = (key, label, choices, selected) => `<label>${escapeHtml(label)} <select data-mult-overview-setting="${key}">${choices.map(([value, text]) => `<option value="${escapeAttr(value)}"${String(value) === String(selected) ? ' selected' : ''}>${escapeHtml(text)}</option>`).join('')}</select></label>`;
     const activeView = settings.view || 'hourly';
+    if (activeView === 'hourly' && slots.filter(slot => slot.selection).length > 1) {
+      settings.countryPrefixes = new Map();
+      for (const { country, prefix, primary } of state.ctyTable || []) {
+        if (primary && country && prefix) settings.countryPrefixes.set(country.trim().toUpperCase(), prefix);
+      }
+    }
     const tabLabels = { hourly: 'Hourly', rate: 'Rate', cumulative: 'Cumulative', breakdown: 'Band & type', timeline: 'Timeline', efficiency: 'Efficiency' };
     const tabs = `<div class="multiplier-view-tabs no-print" role="tablist" aria-label="Multiplier views">${multiplierOverviewRuntime.OVERVIEW_VIEWS.map(([id]) => `<button type="button" role="tab" id="multiplier-tab-${id}" data-mult-view="${id}" aria-controls="multiplier-view-panel" aria-selected="${id === activeView}" tabindex="${id === activeView ? 0 : -1}">${escapeHtml(tabLabels[id])}</button>`).join('')}</div>`;
     const controls = (settings.view === 'cumulative' ? select('cumulativeBy', 'Progress breakdown', [['total', 'Total credits'], ['band', 'By band'], ['group', 'By multiplier type']], settings.cumulativeBy || 'total') : '')
@@ -15227,7 +15237,8 @@ function syncEngineCompareLogForSlot(slot) {
   }
 
   function renderRbnCompareSignal() {
-    return getRbnCompareViewRuntime().renderRbnCompareSignal();
+    const controls = getActiveCompareSlots().filter(entry => entry.slot?.qsoData && entry.slot?.derived).length > 1 ? renderChartLayoutControls() : '';
+    return controls + getRbnCompareViewRuntime().renderRbnCompareSignal();
   }
 
   function renderSpotsSharedControls(source) {
@@ -16165,14 +16176,14 @@ function syncEngineCompareLogForSlot(slot) {
     `;
   }
 
-  function buildHourBucketMap(qsos, pointsByIndex = null) {
+  function buildHourBucketMap(qsos, pointsByIndex = null, useUtcTimestamp = false) {
     const map = new Map();
     (qsos || []).forEach((q, idx) => {
       if (!Number.isFinite(q.ts)) return;
       const d = new Date(q.ts);
       const day = d.getUTCDay();
       const hour = d.getUTCHours();
-      const key = `${day}-${hour}`;
+      const key = useUtcTimestamp ? Math.floor(q.ts / 3600000) * 3600000 : `${day}-${hour}`;
       if (!map.has(key)) {
         map.set(key, {
           day,
@@ -19206,6 +19217,26 @@ function syncEngineCompareLogForSlot(slot) {
     }).join('');
   }
 
+  function readComparisonChartLayout() {
+    try {
+      return localStorage.getItem('sh6-comparison-chart-layout') === 'separate' ? 'separate' : 'joined';
+    } catch {
+      return 'joined';
+    }
+  }
+
+  function renderChartLayoutControls() {
+    const buttons = ['joined', 'separate'].map(layout => {
+      const active = layout === state.comparisonChartLayout;
+      return `<button type="button" class="chart-mode-btn${active ? ' active' : ''}" aria-pressed="${active}" data-chart-layout="${layout}">${layout === 'joined' ? 'Joined' : 'Separate'}</button>`;
+    });
+    return `<div class="chart-mode-controls comparison-layout no-print" role="group" aria-label="Comparison chart layout">${buttons.join('')}</div>`;
+  }
+
+  function chartStationLabel(entry) {
+    return [entry.label, entry.snapshot.derived?.contestMeta?.stationCallsign].filter(Boolean).join(' · ');
+  }
+
   function renderChartModeControls(reportId, mode) {
     const normalizedMode = normalizeChartMetricMode(mode);
     return `
@@ -19311,9 +19342,36 @@ function syncEngineCompareLogForSlot(slot) {
     return `${renderChartModeControls('charts_continents', mode)}${renderChartContinentsForDerived(state.derived, null, mode)}`;
   }
 
+  function getCategoryChartSlots(reportId) {
+    return getActiveCompareSnapshots({ applyGlobalRadio: false }).map(entry => {
+      if (!entry.ready) return entry;
+      const snapshot = withSlotState(entry.snapshot, () => withBandContext(reportId, () => buildSlotSnapshot(state)), { slotId: entry.id });
+      return { ...entry, snapshot };
+    });
+  }
+
+  function compareCategoryChart(slots, dataSets, key, title, mode, maxValue, separate) {
+    const loaded = slots.filter(entry => entry.ready);
+    if (loaded.length < 2) return separate();
+    const controls = renderChartLayoutControls();
+    if (state.comparisonChartLayout === 'separate') return controls + separate();
+    const categories = [...new Set(dataSets.flat().map(row => row[key]))];
+    const series = loaded.map(entry => {
+      const data = key === 'country' ? entry.snapshot.derived?.countrySummary || [] : dataSets[slots.indexOf(entry)];
+      const rows = resolveChartRowsWithMetric(data, 'qsos', mode, resolveDerivedQsoTotal(entry.snapshot.derived));
+      return {entry, values: new Map(rows.map(row => [row[key], row]))};
+    });
+    const body = categories.map(category => series.map(({entry, values}, index) => {
+      const row = values.get(category);
+      const width = (row?.chartValue || 0) * 100 / maxValue;
+      return `<tr>${index ? '' : `<th scope="rowgroup" rowspan="${series.length}">${escapeHtml(category)}</th>`}<td>${escapeHtml(chartStationLabel(entry))}</td><td>${escapeHtml(row?.chartText ?? '0')}</td><td class="compare-bar-cell"><div class="sum" style="width:${width}%;background:${escapeAttr(entry.color)}"></div></td></tr>`;
+    }).join('')).map(rows => '<tbody>' + rows + '</tbody>').join('');
+    return controls + `<div class="mtc chart-card"><div class="gradient">${escapeHtml(title)}</div><table class="mtc"><thead><tr><th>Category</th><th>Station</th><th>QSOs</th><th></th></tr></thead>${body}</table></div>`;
+  }
+
   function renderChartQsByBandCompareAligned() {
     const mode = normalizeChartMetricMode(state.chartMetricMode);
-    const slots = getActiveCompareSnapshots();
+    const slots = getCategoryChartSlots('charts_qs_by_band');
     const dataSets = slots.map((entry) => buildChartQsByBandData(entry.snapshot.derived));
     const maxValue = mode === CHART_MODE_NORMALIZED
       ? 100
@@ -19321,12 +19379,12 @@ function syncEngineCompareLogForSlot(slot) {
     const htmlBlocks = slots.map((entry) => (
       entry.ready ? renderChartQsByBandForDerived(entry.snapshot.derived, maxValue, mode) : `<p>No ${entry.label} loaded.</p>`
     ));
-    return `${renderChartModeControls('charts_qs_by_band', mode)}${renderComparePanels(slots, htmlBlocks, 'charts_qs_by_band', { chart: true })}`;
+    return `${renderChartModeControls('charts_qs_by_band', mode)}${compareCategoryChart(slots, dataSets, 'bandLabel', 'Qs by band', mode, maxValue, () => renderComparePanels(slots, htmlBlocks, 'charts_qs_by_band', { chart: true }))}`;
   }
 
   function renderChartTop10CountriesCompareAligned() {
     const mode = normalizeChartMetricMode(state.chartMetricMode);
-    const slots = getActiveCompareSnapshots();
+    const slots = getCategoryChartSlots('charts_top_10_countries');
     const dataSets = slots.map((entry) => buildChartTop10CountriesData(entry.snapshot.derived));
     const maxValue = mode === CHART_MODE_NORMALIZED
       ? 100
@@ -19334,12 +19392,12 @@ function syncEngineCompareLogForSlot(slot) {
     const htmlBlocks = slots.map((entry) => (
       entry.ready ? renderChartTop10CountriesForDerived(entry.snapshot.derived, maxValue, mode) : `<p>No ${entry.label} loaded.</p>`
     ));
-    return `${renderChartModeControls('charts_top_10_countries', mode)}${renderComparePanels(slots, htmlBlocks, 'charts_top_10_countries', { chart: true })}`;
+    return `${renderChartModeControls('charts_top_10_countries', mode)}${compareCategoryChart(slots, dataSets, 'country', 'Top 10 countries by station', mode, maxValue, () => renderComparePanels(slots, htmlBlocks, 'charts_top_10_countries', { chart: true }))}`;
   }
 
   function renderChartContinentsCompareAligned() {
     const mode = normalizeChartMetricMode(state.chartMetricMode);
-    const slots = getActiveCompareSnapshots();
+    const slots = getCategoryChartSlots('charts_continents');
     const dataSets = slots.map((entry) => buildChartContinentsData(entry.snapshot.derived));
     const maxValue = mode === CHART_MODE_NORMALIZED
       ? 100
@@ -19347,21 +19405,21 @@ function syncEngineCompareLogForSlot(slot) {
     const htmlBlocks = slots.map((entry) => (
       entry.ready ? renderChartContinentsForDerived(entry.snapshot.derived, maxValue, mode) : `<p>No ${entry.label} loaded.</p>`
     ));
-    return `${renderChartModeControls('charts_continents', mode)}${renderComparePanels(slots, htmlBlocks, 'charts_continents', { chart: true })}`;
+    return `${renderChartModeControls('charts_continents', mode)}${compareCategoryChart(slots, dataSets, 'continent', 'Continents', mode, maxValue, () => renderComparePanels(slots, htmlBlocks, 'charts_continents', { chart: true }))}`;
   }
 
-  function renderFrequencyScatterChart(qsos, rangeOverride, title) {
+  function renderFrequencyScatterChart(qsos, rangeOverride, title, comparison = null) {
     const range = rangeOverride || getFrequencyScatterRange(qsos);
     if (!range) {
       return `<div class="mtc"><div class="gradient">&nbsp;${escapeHtml(title || 'Frequencies')}</div><p>No frequency/time data available.</p></div>`;
     }
-    const { points, total } = sampleFrequencyScatterPoints(qsos, 6000);
+    const { points, total } = comparison || sampleFrequencyScatterPoints(qsos, 6000);
     if (!points.length) {
       return `<div class="mtc"><div class="gradient">&nbsp;${escapeHtml(title || 'Frequencies')}</div><p>No frequency/time data available.</p></div>`;
     }
     const paddedTime = applyRangePadding(range.minTs, range.maxTs, 0.02, 60 * 60 * 1000);
     const paddedFreq = applyRangePadding(range.minFreq, range.maxFreq, 0.05, 0.1);
-    const minTs = paddedTime.min;
+    const minTs = comparison?.relative ? Math.max(0, paddedTime.min) : paddedTime.min;
     const maxTs = paddedTime.max;
     const minFreq = paddedFreq.min;
     const maxFreq = paddedFreq.max;
@@ -19393,7 +19451,7 @@ function syncEngineCompareLogForSlot(slot) {
       const t = minTs + ((maxTs - minTs) * i) / (xTicks - 1);
       const x = xScale(t);
       xGrid.push(`<line class="freq-grid" x1="${x}" y1="${margin.top}" x2="${x}" y2="${height - margin.bottom}"></line>`);
-      const label = formatDateSh6(t);
+      const label = comparison?.relative ? `Day ${Math.floor(t / 86400000) + 1} ${new Date(t).toISOString().slice(11, 16)}Z` : formatDateSh6(t);
       xLabels.push(`<text class="freq-axis-text" x="${x}" y="${height - margin.bottom + 18}" transform="rotate(-35 ${x} ${height - margin.bottom + 18})" text-anchor="end">${escapeHtml(label)}</text>`);
     }
     const yGrid = [];
@@ -19411,7 +19469,7 @@ function syncEngineCompareLogForSlot(slot) {
     const dots = points.map((p) => {
       const x = xScale(p.ts);
       const y = yForPoint(p);
-      return `<circle class="freq-dot" cx="${x}" cy="${y}" r="2"></circle>`;
+      return `<circle class="freq-dot" cx="${x}" cy="${y}" r="2"${p.color ? ` style="fill:${escapeAttr(p.color)}"` : ''}></circle>`;
     }).join('');
     const note = total > points.length
       ? `<div class="freq-scatter-note">Showing ${formatNumberSh6(points.length)} of ${formatNumberSh6(total)} QSOs with frequency.</div>`
@@ -19515,20 +19573,51 @@ function syncEngineCompareLogForSlot(slot) {
     `;
   }
 
-  function renderGraphsQsByHourCompare(bandFilter) {
+  function comparisonChartOrigins(slots) {
+    return multiplierOverviewRuntime.contestDayOrigins(slots.filter(entry => entry.ready).map(({ id, snapshot }) => {
+      const derived = snapshot.fullDerived || snapshot.derived;
+      return { id, start: derived?.timeRange?.minTs, end: derived?.timeRange?.maxTs, contestId: derived?.contestMeta?.contestId };
+    }));
+  }
+
+  function renderHourComparison(bandFilter, points) {
     const slots = getActiveCompareSnapshots();
-    const bandKey = bandFilter ? normalizeBandToken(bandFilter) : '';
-    const maps = slots.map((entry) => buildHourBucketMap(entry.snapshot.qsoData?.qsos || []));
-    const order = buildHourKeyOrderFromMapsList(maps, slots.map((entry) => entry.snapshot.qsoData?.qsos || []));
-    const values = [];
-    maps.forEach((map) => {
-      map.forEach((entry) => values.push(bandKey ? (entry.bands.get(bandKey) || 0) : entry.qsos));
+    const bandKey = normalizeBandToken(bandFilter || state.globalBandFilter || '');
+    const controls = multiplierOverviewRuntime && slots.filter(slot => slot.ready).length > 1 ? renderChartLayoutControls() : '';
+    const joined = Boolean(controls) && state.comparisonChartLayout === 'joined';
+    const lock = getCompareTimeRangeLock();
+    const lists = slots.map(({ snapshot }) => {
+      const qsos = snapshot.qsoData?.qsos || [];
+      const pointsByIndex = points ? getEffectivePointsByIndex(snapshot.derived, qsos) : null;
+      return lock ? filterQsosAndPointsByTsRange(qsos, pointsByIndex, lock) : { qsos, pointsByIndex };
     });
-    const maxValue = Math.max(1, ...values);
-    const htmlBlocks = slots.map((entry, idx) => (
-      entry.ready ? renderGraphsQsByHourForSlot(entry.snapshot, order, maps[idx], bandKey, maxValue) : `<p>No ${entry.label} loaded.</p>`
-    ));
-    return renderComparePanels(slots, htmlBlocks, 'graphs_qs_by_hour');
+    const maps = lists.map(({ qsos, pointsByIndex }) => buildHourBucketMap(qsos, pointsByIndex, joined));
+    const metric = points ? 'points' : 'qsos';
+    const value = bucket => bandKey
+      ? ((points ? bucket.bandPoints : bucket.bands).get(bandKey) || 0)
+      : bucket[metric];
+    if (joined) {
+      const origins = lock ? new Map() : comparisonChartOrigins(slots);
+      const data = slots.flatMap((entry, index) => {
+        if (!entry.ready) return [];
+        const origin = origins.get(entry.id) || 0;
+        const bars = [...maps[index]].sort(([a], [b]) => a - b).map(([time, bucket]) => ({
+          ts: time - origin, start: time - origin, end: time - origin + 3600000, value: value(bucket)
+        }));
+        return [{ label: chartStationLabel(entry), origin, points: bars }];
+      });
+      return controls + multiplierOverviewRuntime.overviewChart(data, points ? 'Points by hour' : 'QSOs by hour', {}, {
+        groupBars: true, contestDayOrigin: origins.size ? 0 : undefined
+      });
+    }
+    const order = buildHourKeyOrderFromMapsList(maps, lists.map(list => list.qsos));
+    let maxValue = 1;
+    for (const map of maps) for (const bucket of map.values()) maxValue = Math.max(maxValue, value(bucket));
+    const renderSlot = points ? renderGraphsPointsByHourForSlot : renderGraphsQsByHourForSlot;
+    const blocks = slots.map((entry, index) => entry.ready
+      ? renderSlot(entry.snapshot, order, maps[index], bandKey, maxValue)
+      : `<p>No ${entry.label} loaded.</p>`);
+    return controls + renderComparePanels(slots, blocks, points ? 'graphs_points_by_hour' : 'graphs_qs_by_hour');
   }
 
   function renderGraphsPointsByHourForSlot(slot, keyOrder, bucketMap, bandFilter, maxValue) {
@@ -19576,25 +19665,6 @@ function syncEngineCompareLogForSlot(slot) {
     map.forEach((entry) => values.push(bandKey ? (entry.bandPoints?.get(bandKey) || 0) : entry.points));
     const maxValue = Math.max(1, ...values);
     return renderGraphsPointsByHourForSlot({ derived: state.derived }, order, map, bandKey, maxValue);
-  }
-
-  function renderGraphsPointsByHourCompare(bandFilter) {
-    const slots = getActiveCompareSnapshots();
-    const bandKey = bandFilter ? normalizeBandToken(bandFilter) : '';
-    const maps = slots.map((entry) => buildHourBucketMap(
-      entry.snapshot.qsoData?.qsos || [],
-      getEffectivePointsByIndex(entry.snapshot.derived, entry.snapshot.qsoData?.qsos || [])
-    ));
-    const order = buildHourKeyOrderFromMapsList(maps, slots.map((entry) => entry.snapshot.qsoData?.qsos || []));
-    const values = [];
-    maps.forEach((map) => {
-      map.forEach((entry) => values.push(bandKey ? (entry.bandPoints?.get(bandKey) || 0) : entry.points));
-    });
-    const maxValue = Math.max(1, ...values);
-    const htmlBlocks = slots.map((entry, idx) => (
-      entry.ready ? renderGraphsPointsByHourForSlot(entry.snapshot, order, maps[idx], bandKey, maxValue) : `<p>No ${entry.label} loaded.</p>`
-    ));
-    return renderComparePanels(slots, htmlBlocks, 'graphs_points_by_hour');
   }
 
   function buildRadioModelForContext(context = state, options = {}) {
@@ -20624,6 +20694,22 @@ function syncEngineCompareLogForSlot(slot) {
     const band = state.globalBandFilter && shouldBandFilterReport('charts_frequencies') ? state.globalBandFilter : '';
     const lists = slots.map((entry) => getBandFilteredQsosFrom(entry.snapshot.qsoData?.qsos || [], band));
     const ranges = lists.map((list) => getFrequencyScatterRange(list));
+    const controls = slots.filter(entry => entry.ready).length > 1 && multiplierOverviewRuntime ? renderChartLayoutControls() : '';
+    if (controls && state.comparisonChartLayout === 'joined') {
+      const origins = comparisonChartOrigins(slots);
+      const points = [];
+      const aligned = ranges.map((range, i) => {
+        if (!range) return null;
+        const origin = origins.get(slots[i].id) || 0;
+        for (const point of sampleFrequencyScatterPoints(lists[i], 6000).points) {
+          points.push({...point, ts: point.ts - origin, color: slots[i].color});
+        }
+        return {...range, minTs: range.minTs - origin, maxTs: range.maxTs - origin};
+      });
+      const range = mergeFrequencyScatterRangesList(aligned);
+      const legend = slots.filter(entry => entry.ready).map(entry => `<span style="color:${escapeAttr(entry.color)}">● ${escapeHtml(chartStationLabel(entry))}</span>`).join(' · ');
+      return controls + legend + renderFrequencyScatterChart([], range, 'Frequencies', {points, total: range?.count || 0, relative: origins.size > 0});
+    }
     const keys = ranges.map((range) => getWeekendKeyFromRange(range));
     const shareAxis = keys.length > 0 && keys.every((key) => key && key === keys[0]);
     const sharedRange = shareAxis ? mergeFrequencyScatterRangesList(ranges) : null;
@@ -20632,7 +20718,7 @@ function syncEngineCompareLogForSlot(slot) {
         ? renderChartFrequenciesForSlot(entry.snapshot, shareAxis ? sharedRange : ranges[idx], lists[idx])
         : `<p>No ${entry.label} loaded.</p>`
     ));
-    return renderComparePanels(slots, htmlBlocks, 'charts_frequencies', { chart: true });
+    return controls + renderComparePanels(slots, htmlBlocks, 'charts_frequencies', { chart: true });
   }
 
   function renderChartBeamHeadingForSlot(slot, maxOverride) {
@@ -20746,10 +20832,10 @@ function syncEngineCompareLogForSlot(slot) {
       return renderCompareInsights();
     }
     if (report.parentId === 'graphs_qs_by_hour') {
-      return renderGraphsQsByHourCompare(report.band || null);
+      return renderHourComparison(report.band || null, false);
     }
     if (report.parentId === 'graphs_points_by_hour') {
-      return renderGraphsPointsByHourCompare(report.band || null);
+      return renderHourComparison(report.band || null, true);
     }
     if (report.parentId === 'countries_by_time') {
       return renderCountriesByTimeCompareAligned(report.band || null);
@@ -20839,10 +20925,10 @@ function syncEngineCompareLogForSlot(slot) {
       return renderPassedQsos();
     }
     if (report.id === 'graphs_qs_by_hour') {
-      return renderGraphsQsByHourCompare(null);
+      return renderHourComparison(null, false);
     }
     if (report.id === 'graphs_points_by_hour') {
-      return renderGraphsPointsByHourCompare(null);
+      return renderHourComparison(null, true);
     }
     if (report.id === 'countries_by_time') {
       return renderCountriesByTimeCompareAligned(null);
@@ -21038,12 +21124,12 @@ function syncEngineCompareLogForSlot(slot) {
     if(!integrityModules) {
       if(integrityLoadError) return `<p class="state-warning">Log integrity review unavailable: ${escapeHtml(integrityLoadError)}. Reload to retry.</p>`;
       if(!integrityLoading) integrityLoading=Promise.all([
-        import('./modules/integrity/model.js?v=6.3.65'),
-        import('./modules/integrity/view.js?v=6.3.65'),
-        import('./modules/integrity/evidence.js?v=6.3.65'),
-        import('./modules/integrity/impact.js?v=6.3.65'),
-        import('./modules/integrity/spots.js?v=6.3.65'),
-        import('./modules/integrity/spot-view.js?v=6.3.65')
+        import('./modules/integrity/model.js?v=6.3.66'),
+        import('./modules/integrity/view.js?v=6.3.66'),
+        import('./modules/integrity/evidence.js?v=6.3.66'),
+        import('./modules/integrity/impact.js?v=6.3.66'),
+        import('./modules/integrity/spots.js?v=6.3.66'),
+        import('./modules/integrity/spot-view.js?v=6.3.66')
       ]).then(([model,view,evidence,impact,spots,spotView])=>{integrityModules={...model,...view,...evidence,...impact,...spots,...spotView};renderActiveReport();})
         .catch(error=>{integrityLoading=null;integrityLoadError=error.message;renderActiveReport();});
       return '<p>Loading log integrity review…</p>';
@@ -21374,6 +21460,16 @@ function syncEngineCompareLogForSlot(slot) {
     chartModeButtons.forEach((btn) => {
       btn.addEventListener('click', (evt) => {
         evt.preventDefault();
+        if (btn.dataset.chartLayout) {
+          if (state.comparisonChartLayout !== btn.dataset.chartLayout) {
+            state.comparisonChartLayout = btn.dataset.chartLayout;
+            try {
+              localStorage.setItem('sh6-comparison-chart-layout', state.comparisonChartLayout);
+            } catch { /* The active session still retains its layout. */ }
+            renderReportWithLoading(reports[state.activeIndex]);
+          }
+          return;
+        }
         const chartMode = (btn.dataset.chartMode || '').trim();
         const wpxMode = (btn.dataset.wpxMode || '').trim();
         if (chartMode) {

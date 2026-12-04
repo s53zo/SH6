@@ -1,3 +1,22 @@
+export function mergeRbnSkimmerRankings(rankings) {
+  const available = rankings.filter(Boolean);
+  if (available.length < 2) return available[0] || null;
+  const counts = new Map();
+  for (const ranking of available) {
+    for (const [continent, receivers] of ranking.byContinent) {
+      if (!counts.has(continent)) counts.set(continent, new Map());
+      const stations = counts.get(continent);
+      for (const { spotter, count } of receivers) stations.set(spotter, (stations.get(spotter) || 0) + count);
+    }
+  }
+  const byContinent = new Map();
+  for (const [continent, receivers] of counts) {
+    const rows = Array.from(receivers, ([spotter, count]) => ({ spotter, count }));
+    byContinent.set(continent, rows.sort((a, b) => b.count - a.count || a.spotter.localeCompare(b.spotter)));
+  }
+  return { byContinent };
+}
+
 export function createRbnCompareModelRuntime(deps = {}) {
   const {
     getDom,
@@ -317,18 +336,18 @@ export function createRbnCompareModelRuntime(deps = {}) {
     const root = dom.viewContainer instanceof HTMLElement ? dom.viewContainer : null;
     if (!(root instanceof HTMLElement)) return;
     const slots = getActiveCompareSlotsSafe();
-    const base = slots.find((entry) => entry.id === 'A') || slots[0] || null;
-    if (!base) return;
-    const baseReady = base?.slot?.rbnState?.status === 'ready';
     const state = getStateSafe();
     const bandKey = normalizeBandTokenSafe(state.globalBandFilter || '');
-    const cached = getRbnCompareRankingCached(base.id, base.slot, bandKey);
-    const index = cached ? null : getRbnCompareIndexCached(base.id, base.slot);
-    const ranking = cached || (index ? buildRbnCompareRankingFromIndex(base.id, base.slot, bandKey, index) : null);
-    if (!ranking) {
-      if (base.slot?.rbnState?.status === 'ready') scheduleRbnCompareIndexBuild(base.id, base.slot);
-      return;
-    }
+    const rankings = slots.map(({ id, slot }) => {
+      const cached = getRbnCompareRankingCached(id, slot, bandKey);
+      if (cached) return cached;
+      const index = getRbnCompareIndexCached(id, slot);
+      if (index) return buildRbnCompareRankingFromIndex(id, slot, bandKey, index);
+      if (slot?.rbnState?.status === 'ready') scheduleRbnCompareIndexBuild(id, slot);
+      return null;
+    });
+    const ranking = mergeRbnSkimmerRankings(rankings);
+    if (!ranking) return;
 
     const selections = ensureRbnCompareSignalState();
     const selects = Array.from(root.querySelectorAll('.rbn-signal-select'));
@@ -359,18 +378,17 @@ export function createRbnCompareModelRuntime(deps = {}) {
       const list = ranking.byContinent.get(continent) || [];
       const card = select.closest('.rbn-signal-card');
       const statusEl = card ? card.querySelector('.rbn-signal-status') : null;
-      const copyBtn = card ? card.querySelector('.rbn-signal-copy-btn') : null;
+      card?.querySelectorAll('.rbn-signal-copy-btn, .rbn-signal-reset-btn').forEach(button => {
+        if (hasHtmlButton && button instanceof HTMLButtonElement) button.disabled = !list.length;
+      });
       const label = continentLabelSafe(continent) || continent;
       if (!list.length) {
         select.innerHTML = '<option value="">No skimmers</option>';
         select.disabled = true;
-        if (hasHtmlButton && copyBtn instanceof HTMLButtonElement) copyBtn.disabled = true;
         const canvas = card?.querySelector('.rbn-signal-canvas');
         if (canvas instanceof HTMLCanvasElement) canvas.dataset.spotter = '';
         if (statusEl instanceof HTMLElement) {
-          statusEl.textContent = baseReady
-            ? `No RBN spots found for ${label}.`
-            : 'Load RBN spots to populate charts.';
+          statusEl.textContent = `No RBN spots found for ${label}.`;
           statusEl.hidden = false;
         }
         return;
@@ -379,8 +397,7 @@ export function createRbnCompareModelRuntime(deps = {}) {
       const defaultSpotter = saved && list.some((entry) => entry.spotter === saved) ? saved : list[0].spotter;
       selections.selectedByContinent[continent] = defaultSpotter;
       select.disabled = false;
-      if (hasHtmlButton && copyBtn instanceof HTMLButtonElement) copyBtn.disabled = false;
-      select.innerHTML = list.slice(0, 80).map((entry) => {
+      select.innerHTML = list.map((entry) => {
         const optionLabel = `${entry.spotter} (${formatNumberSafe(entry.count)})`;
         return `<option value="${escapeAttrSafe(entry.spotter)}" ${entry.spotter === defaultSpotter ? 'selected' : ''}>${escapeHtmlSafe(optionLabel)}</option>`;
       }).join('');

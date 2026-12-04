@@ -17,14 +17,16 @@
     const browserErrors = [];
     win.addEventListener('error', (event) => browserErrors.push(event.message));
     win.addEventListener('unhandledrejection', (event) => browserErrors.push(String(event.reason)));
-    await waitFor(() => win.SH6 && doc.querySelectorAll('#navList [data-index]').length > 5);
+    await waitFor(() => win.SH6 && doc.querySelectorAll('#navList [data-index]').length > 5 && doc.getElementById('viewTitle').textContent.trim() === 'Start' && doc.getElementById('viewContainer').getAttribute('aria-busy') !== 'true');
     const text = await fetch('./fixtures/radio-m2.log').then((r) => r.text());
     const load = async (id) => {
       const input = doc.getElementById(`fileInput${id === 'A' ? '' : id}`);
       const transfer = new win.DataTransfer();
       transfer.items.add(new win.File([id === 'B' ? text.replaceAll('2026-07-11', '2023-07-08') : text], `radio-m2-${id}.log`, { type: 'text/plain' }));
       input.files = transfer.files; input.dispatchEvent(new win.Event('change', { bubbles: true }));
-      await waitFor(() => win.SH6.getSlotById(id)?.qsoData?.qsos?.length === 3);
+      await waitFor(() => win.SH6.getSlotById(id)?.qsoData?.qsos?.length === 3).catch(error => {
+        throw new Error(`Loading ${id}: ${error.message}. ${browserErrors.join(' / ')}. ${doc.querySelector('#fileStatus')?.textContent}`);
+      });
     };
     const report = async (title) => {
       const item = [...doc.querySelectorAll('#navList [data-index]')].find((el) => el.textContent.trim() === title);
@@ -102,7 +104,8 @@
     check('Timeline has exact source links', Boolean(firstLink));
     firstLink.click();
     await waitFor(() => doc.getElementById('viewTitle').textContent.trim() === 'Log' && doc.querySelector('#multiplier-clear-log-focus'));
-    check('Source focus renders a visible QSO', doc.querySelectorAll('[data-virtual-body="log"] tr').length > 0, doc.getElementById('viewContainer').textContent.slice(0, 800));
+    await waitFor(() => doc.querySelector('[data-virtual-body="log"] tr'));
+    check('Source focus renders the credited QSO', doc.querySelector('[data-virtual-body="log"]').textContent.includes('HB2T'));
     check('Radio remains last Log column', [...doc.querySelectorAll('.log-table tr.thc th')].at(-1)?.textContent.trim() === 'Radio');
     doc.querySelector('#multiplier-clear-log-focus').click();
     for (const count of [2, 4]) {
@@ -118,6 +121,43 @@
         const matrix = doc.querySelector('.worked-multiplier-comparison');
         check('Shared multiplier table identifies both editions and shows credited multipliers',
           matrix?.textContent.includes('2023') && matrix.textContent.includes('2026') && matrix.textContent.includes('✓ Worked'));
+        const layout = async name => {
+          doc.querySelector(`[data-chart-layout="${name}"]`).click();
+          await waitFor(() => doc.querySelector(`[data-chart-layout="${name}"]`)?.getAttribute('aria-pressed') === 'true');
+        };
+        await layout('separate');
+        check('Separate hourly layout draws both station charts', doc.querySelectorAll('.multiplier-overview-panel .multiplier-chart').length === 2);
+        await view('rate');
+        check('Rate remembers separate layout', doc.querySelectorAll('.multiplier-chart').length === 6);
+        await layout('joined');
+        check('Joined rate has one chart per metric', doc.querySelectorAll('.multiplier-hour-comparison .multiplier-chart').length === 3);
+        await view('cumulative');
+        check('Joined cumulative compares both stations', doc.querySelectorAll('.multiplier-hour-comparison .multiplier-chart').length === 1);
+        for (const title of ['Qs by hour', 'Points by hour']) {
+          await report(title);
+          check(title + ' groups both stations by contest day', doc.querySelector('.multiplier-chart')?.textContent.includes('Day 1') && doc.querySelectorAll('.multiplier-bar').length === 2);
+          await layout('separate');
+          check(title + ' keeps the separate station graphs', !doc.querySelector('.multiplier-chart') && doc.querySelectorAll('table').length >= 2);
+          await layout('joined');
+        }
+        for (const [title, selector] of [['Top 10 countries', '.compare-bar-cell'], ['Qs by band', '.compare-bar-cell'], ['Frequencies', '.freq-scatter']]) {
+          await report(title);
+          check(title + ' offers joined graphs', doc.querySelector('[data-chart-layout="joined"]')?.getAttribute('aria-pressed') === 'true' && Boolean(doc.querySelector(selector)));
+          await layout('separate');
+          check(title + ' restores separate graphs', title === 'Frequencies' ? doc.querySelectorAll(selector).length === 2 : !doc.querySelector(selector));
+          await layout('joined');
+        }
+        state.globalBandFilter = '15M';
+        await report('Qs by hour');
+        const barTitles = [...doc.querySelectorAll('.multiplier-bar title')].map(title => title.textContent);
+        check('The band ribbon filters hourly counts in both stations', barTitles.length === 2 && barTitles.every(title => title.includes(': 1;')));
+        await report('Qs by band');
+        const positiveCategories = [...doc.querySelectorAll('.chart-card tbody')].filter(group =>
+          [...group.querySelectorAll('.compare-bar-cell .sum')].some(bar => parseFloat(bar.style.width) > 0));
+        check('Joined band chart uses the same band filter for both stations',
+          positiveCategories.length === 1 && positiveCategories[0].querySelector('th')?.textContent.toLowerCase() === '15m');
+        state.globalBandFilter = '';
+        await report('Multipliers'); await view('hourly');
         const bandLink = doc.querySelector('.multiplier-overview-panel[data-slot="B"] .log-hour-band');
         bandLink.click();
         await waitFor(() => doc.getElementById('viewTitle').textContent.trim() === 'Log');

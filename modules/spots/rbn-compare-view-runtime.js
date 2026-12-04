@@ -1,3 +1,4 @@
+import { mergeRbnSkimmerRankings } from './rbn-compare-model-runtime.js?v=6.3.66';
 import { contestDayOrigins } from '../compare/contest-days.js';
 
 export function createRbnCompareViewRuntime(deps = {}) {
@@ -214,20 +215,19 @@ export function createRbnCompareViewRuntime(deps = {}) {
 
     const slots = getActiveCompareSlotsSafe();
     const loaded = slots.filter((entry) => entry.slot?.qsoData && entry.slot?.derived);
-    const base = loaded.find((entry) => entry.id === 'A') || loaded[0] || null;
     const bandKey = normalizeBandTokenSafe(state.globalBandFilter || '');
     const origins = contestDayOrigins(loaded.map(({ id, slot }) => {
       const range = slot.fullDerived?.timeRange || slot.derived.timeRange || {};
       return { id, start: range.minTs, end: range.maxTs, contestId: slot.derived.contestMeta?.contestId };
     }));
-    const slotLegendHtml = loaded.map((entry) => {
+    const slotLegend = (entry) => {
       const call = normalizeCallSafe(entry.slot?.derived?.contestMeta?.stationCallsign || '');
       const station = call || entry.label || `Log ${entry.id}`;
       const label = origins.has(entry.id) ? `${station} · ${new Date(origins.get(entry.id)).toISOString().slice(0, 10)}` : station;
       const markerSvg = slotLegendMarkerSvg(entry.id);
       const lineSvg = slotLegendLineSvg(entry.id);
       return `<span class="rbn-slot-chip" title="${escapeAttrSafe(slotLineStyleLabel(entry.id))}"><span class="rbn-slot-chip-call">${escapeHtmlSafe(label)}</span>${markerSvg}${lineSvg}</span>`;
-    }).join('');
+    };
 
     const compareOffer = (() => {
       const emptySlots = compareSlotIds.filter((slotId) => !getSlotByIdSafe(slotId)?.qsoData);
@@ -287,9 +287,8 @@ export function createRbnCompareViewRuntime(deps = {}) {
 
     const continentOrder = ['NA', 'SA', 'EU', 'AF', 'AS', 'OC'];
     const selections = ensureRbnCompareSignalState();
-    const rankingCached = base ? getRbnCompareRankingCachedSafe(base.id, base.slot, bandKey) : null;
+    const rankingCached = mergeRbnSkimmerRankings(loaded.map(({ id, slot }) => getRbnCompareRankingCachedSafe(id, slot, bandKey)));
     const byContinent = rankingCached?.byContinent || new Map();
-    const baseReady = base?.slot?.rbnState?.status === 'ready';
 
     const cards = continentOrder.map((continent, orderIndex) => {
       const list = byContinent.get(continent) || [];
@@ -302,28 +301,29 @@ export function createRbnCompareViewRuntime(deps = {}) {
       const defaultSpotter = (list.length && saved && list.some((entry) => entry.spotter === saved)) ? saved : (list[0]?.spotter || '');
       if (defaultSpotter) selections.selectedByContinent[continent] = defaultSpotter;
       const options = list.length
-        ? list.slice(0, 80).map((entry) => {
+        ? list.map((entry) => {
           const label = `${entry.spotter} (${formatNumberSafe(entry.count)})`;
           return `<option value="${escapeAttrSafe(entry.spotter)}" ${entry.spotter === defaultSpotter ? 'selected' : ''}>${escapeHtmlSafe(label)}</option>`;
         }).join('')
         : `<option value="">${rankingCached ? 'No skimmers' : 'Building list...'}</option>`;
       const statusMsg = !list.length
-        ? (baseReady ? `No RBN spots found for ${continentText}.` : 'Load RBN spots to populate charts.')
+        ? (rankingCached ? `No RBN spots found for ${continentText}.` : 'Load RBN spots to populate charts.')
         : '';
       const statusHidden = list.length ? 'hidden' : '';
       const spotterAttr = list.length ? escapeAttrSafe(defaultSpotter) : '';
       const disabledAttr = list.length ? '' : 'disabled';
-      return `
+      const stations = loaded.length > 1 && state.comparisonChartLayout === 'separate' ? loaded : [null];
+      return stations.map(station => `
         <article class="rbn-signal-card">
           <div class="rbn-signal-head">
-            <h4>${continentHtml} top skimmer</h4>
+            <h4>${continentHtml} top skimmer${station ? ' · ' + escapeHtmlSafe(station.slot.derived.contestMeta?.stationCallsign || station.label) : ''}</h4>
             <label class="rbn-signal-picker">
               <span>Skimmer</span>
               <select class="rbn-signal-select" data-continent="${escapeAttrSafe(continent)}" ${disabledAttr}>
                 ${options}
               </select>
             </label>
-            <button type="button" class="button rbn-signal-copy-btn" data-continent="${escapeAttrSafe(continent)}" ${disabledAttr} aria-label="Copy ${continentHtml} graph as image">
+            <button type="button" class="button rbn-signal-copy-btn" data-continent="${escapeAttrSafe(continent)}" ${disabledAttr} aria-label="Copy ${continentHtml}${station ? ' ' + escapeAttrSafe(station.slot.derived.contestMeta?.stationCallsign || station.label) : ''} graph as image">
               <span class="rbn-signal-copy-icon" aria-hidden="true"><svg viewBox="0 0 16 16" role="presentation" focusable="false"><rect x="2.25" y="2.25" width="8.5" height="8.5" rx="1.2" ry="1.2" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="5.25" y="5.25" width="8.5" height="8.5" rx="1.2" ry="1.2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span>
               <span class="rbn-signal-copy-label">Copy as image</span>
             </button>
@@ -333,22 +333,22 @@ export function createRbnCompareViewRuntime(deps = {}) {
           </div>
           <div class="rbn-signal-body">
             <div class="rbn-signal-plot">
-              <canvas class="rbn-signal-canvas" data-continent="${escapeAttrSafe(continent)}" data-spotter="${spotterAttr}" data-height="260" role="img" aria-label="RBN signal scatter plot"></canvas>
+              <canvas class="rbn-signal-canvas" data-slot="${escapeAttrSafe(station?.id || '')}" data-continent="${escapeAttrSafe(continent)}" data-spotter="${spotterAttr}" data-height="260" role="img" aria-label="RBN signal scatter plot"></canvas>
               <div class="rbn-signal-zoom-box" hidden></div>
               <div class="rbn-signal-meta cqapi-muted">0 points plotted · SNR range: N/A</div>
             </div>
             <div class="rbn-signal-legend">
               <span class="rbn-signal-legend-bands"></span>
-              <span class="rbn-legend-item rbn-legend-shape">${slotLegendHtml}</span>
+              <span class="rbn-legend-item rbn-legend-shape">${(station ? [station] : loaded).map(slotLegend).join('')}</span>
             </div>
           </div>
         </article>
-      `;
+      `).join('');
     }).join('');
 
     const intro = renderReportIntroCardSafe(
       'RBN compare signal',
-      'Scatter charts of RBN SNR (dB) versus time, colored by band and overlaid across loaded logs.',
+      'Scatter charts of RBN SNR (dB) versus time, colored by band.',
       []
     );
 

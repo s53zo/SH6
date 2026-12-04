@@ -151,8 +151,12 @@ export function createRbnCompareRuntime(deps = {}) {
         const cont = String(select.dataset.continent || '').trim().toUpperCase() || 'N/A';
         const value = normalizeSpotterBaseSafe(String(select.value || '').trim());
         store.selectedByContinent[cont] = value;
-        const canvas = select.closest('.rbn-signal-card')?.querySelector('.rbn-signal-canvas');
-        if (canvas) canvas.dataset.spotter = value;
+        root.querySelectorAll('.rbn-signal-select').forEach(picker => {
+          if (picker.dataset.continent !== select.dataset.continent) return;
+          picker.value = value;
+          const canvas = picker.closest('.rbn-signal-card')?.querySelector('.rbn-signal-canvas');
+          if (canvas) canvas.dataset.spotter = value;
+        });
         scheduleRbnCompareSignalDrawSafe();
       });
     });

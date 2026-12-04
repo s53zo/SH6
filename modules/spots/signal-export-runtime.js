@@ -339,7 +339,10 @@ export function createRbnSignalExportRuntime(deps = {}) {
     const continent = String(button.dataset.continent || '').trim().toUpperCase() || 'N/A';
     const select = card ? card.querySelector('.rbn-signal-select') : null;
     const spotter = normalizeSpotterBaseSafe(String(select?.value || '').trim()) || 'spotter';
-    const filename = `rbn_compare_signal_${sanitizeFilenameTokenSafe(continent)}_${sanitizeFilenameTokenSafe(spotter)}.png`;
+    const slot = body.querySelector('.rbn-signal-canvas')?.dataset.slot;
+    const station = body.querySelector('.rbn-slot-chip-call')?.textContent || '';
+    const stationSuffix = slot ? '_' + sanitizeFilenameTokenSafe([slot, station].filter(Boolean).join('_')) : '';
+    const filename = `rbn_compare_signal_${sanitizeFilenameTokenSafe(continent)}_${sanitizeFilenameTokenSafe(spotter)}${stationSuffix}.png`;
 
     button.disabled = true;
     button.classList.add('is-working');

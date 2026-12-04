@@ -103,7 +103,7 @@
           import('../modules/spots/signal-export-runtime.js')
         ]);
 
-        add('Main.js imports the RBN signal export runtime module', mainSource.includes("const RBN_SIGNAL_EXPORT_RUNTIME_MODULE_URL = './modules/spots/signal-export-runtime.js?v=6.3.65';"));
+        add('Main.js imports the RBN signal export runtime module', mainSource.includes("const RBN_SIGNAL_EXPORT_RUNTIME_MODULE_URL = './modules/spots/signal-export-runtime.js?v=6.3.66';"));
         add('Main.js preloads the RBN signal export runtime during init', mainSource.includes('const rbnSignalExportRuntimeReady = loadRbnSignalExportRuntimeModule();') && mainSource.includes("await awaitInitRuntime('rbn signal export runtime', rbnSignalExportRuntimeReady);"));
         add('Main.js delegates graph copy to the export runtime', mainSource.includes('return getRbnSignalExportRuntime().copyRbnSignalCardImage(button);'));
         add('RBN signal export runtime exports the factory', moduleSource.includes('export function createRbnSignalExportRuntime'));
@@ -215,6 +215,11 @@
             notice: notices.at(-1)
           })
         );
+        fallbackRoot.querySelector('.rbn-signal-body').insertAdjacentHTML('beforeend',
+          '<canvas class="rbn-signal-canvas" data-slot="B"></canvas><span class="rbn-slot-chip-call">S53M</span>');
+        await fallbackRuntime.copyRbnSignalCardImage(fallbackButton);
+        add('Separate signal graph downloads identify the station and slot',
+          downloads.at(-1)?.filename === 'rbn_compare_signal_na_w3lpl_b_s53m.png');
         fallbackRoot.remove();
 
         const missingRoot = document.createElement('div');

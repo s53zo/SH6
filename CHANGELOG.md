@@ -2,6 +2,13 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.3.66 (2026-12-04)
+
+- Choose Joined or Separate when comparing multiplier, hourly QSO and points, band, country, continent, frequency, and RBN signal charts. SH6 remembers the chart layout.
+- Compare multiplier rates by metric and cumulative credits by band or multiplier type, with contest-day axes for comparisons across years.
+- Show DXCC prefixes in the worked-multiplier table. Hover over a prefix for the country name.
+- The RBN signal comparison includes skimmers heard by any loaded station. Separate plot image filenames identify the station and log slot.
+
 ## v6.3.65 (2026-12-03)
 
 - Retry failed external data loads from the status panel. SH6 refreshes affected reports when the data arrives and reuses successful spot lookups.

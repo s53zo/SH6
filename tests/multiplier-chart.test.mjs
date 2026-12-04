@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { contestDayOrigins } from '../modules/compare/contest-days.js';
-import { overviewChart, renderMultiplierOverview, renderWorkedMultiplierComparison } from '../modules/multipliers/overview-view.js';
+import { overviewChart, renderMultiplierOverview, renderWorkedMultiplierComparison, multiplierViewRows } from '../modules/multipliers/overview-view.js';
 import { buildMultiplierOverviewSource, selectMultiplierOverview } from '../modules/multipliers/overview-model.js';
 import { normalizeMultiplierSettings } from '../modules/multipliers/settings.js';
 
@@ -29,16 +29,25 @@ for (const view of ['hourly', 'rate', 'cumulative']) {
   assert.ok(!html.includes('<details class="report-more" open'), `${view}: More starts collapsed`);
   assert.ok(html.lastIndexOf('class="report-more"') > html.lastIndexOf('class="multiplier-chart"'), `${view}: More follows the charts`);
   const axes = [...html.matchAll(/<text x="55" y="202">([^<]+).*?<text x="775" y="218" text-anchor="end">([^<]+)/g)].map((match) => match.slice(1));
-  assert.equal(axes.length, view === 'rate' ? 6 : view === 'hourly' ? 1 : 2);
+  assert.equal(axes.length, view === 'rate' ? 3 : 1);
   assert.ok(axes.every((axis) => JSON.stringify(axis) === JSON.stringify(axes[0])), `${view}: compatible logs share the full UTC bar extent`);
   if (view === 'rate') {
     for (const match of html.matchAll(/class="multiplier-bar" data-start="(\d+)" data-end="(\d+)"/g)) assert.equal(Number(match[2]) - Number(match[1]), 1800000, 'shared bounds preserve full rolling-window bars');
   }
 }
 
+const offGrid = [slot('A', [2, 29, 31]), slot('B', [10, 55])];
+const rateBars = html => [...html.matchAll(/class="multiplier-bar" data-start="(\d+)" data-end="(\d+)"[^>]*><title>[^<]*?: ([\d,.]+);/g)].map(match => match.slice(1).join(',')).sort();
+const joinedRates = rateBars(renderMultiplierOverview(offGrid, {view: 'rate', chartLayout: 'joined'}));
+const separateRates = rateBars(renderMultiplierOverview(offGrid, {view: 'rate', chartLayout: 'separate'}));
+assert.ok(joinedRates.length > 0);
+assert.deepEqual(joinedRates, separateRates, 'changing layout preserves UTC intervals and rates for every station');
+const finalRow = multiplierViewRows(offGrid[0].selection, 'rate', {windowMinutes: 30}).rows.at(-1);
+assert.deepEqual([finalRow[0], finalRow[3], finalRow[4]], ['2026-07-11 13:00:00Z', 'Yes', 1], 'exact rows include the final partial chart window');
+
 const historical = [slot('A', [0, 60, 1440], Date.UTC(2023, 10, 25)), slot('B', [0, 60, 1440], Date.UTC(2026, 10, 28))];
 for (const view of ['hourly', 'rate', 'cumulative']) {
-  const html = renderMultiplierOverview(historical, { view });
+  const html = renderMultiplierOverview(historical, { view, chartLayout: view === 'hourly' ? 'joined' : 'separate' });
   if (view === 'hourly') {
     assert.equal((html.match(/class="multiplier-chart"/g) || []).length, 1);
     for (const { selection } of historical) assert.ok(html.includes(`data-start="${selection.start}"`));
@@ -65,6 +74,31 @@ const matrixA = slot('A', [0, 5]);
 const matrixB = slot('B', [0]);
 const matrixC = slot('C', [0]);
 matrixC.selection.source.scoring.ruleId = 'other';
+const prefixSlot = slot('D', [0, 5, 10]);
+const [known, missing, zone] = prefixSlot.selection.timeline.map(event => event.credits[0]);
+known.entityLabel = 'Slovenia';
+missing.entityLabel = 'Fixture country';
+zone.group = 'cq_zone';
+zone.entityLabel = 'CQ zone 15';
+const prefixTable = renderWorkedMultiplierComparison([prefixSlot, matrixB], {
+  countryPrefixes: new Map([['SLOVENIA', 'S5'], ['CQ ZONE 15', 'invalid']])
+});
+assert.match(prefixTable, /title="Slovenia">S5<\/span>/);
+assert.ok(prefixTable.includes('Fixture country') && prefixTable.includes('CQ zone 15') && !prefixTable.includes('invalid'));
+const mixed = slot('D', [0, 5, 10, 15, 20, 25]);
+const examples = [
+  ['cqmm_dx_mixed', 'DXCC:SLOVENIA'], ['rdrc_rus_ww_dxcc_and_area', 'CW:DXCC:SLOVENIA'],
+  ['dig_qso_party_mixed', 'DXCC:20M:SLOVENIA'], ['arrl_dx_station_dependent_entity', 'TRINIDAD TOBAGO'],
+  ['dig_qso_party_mixed', 'DIG:123'], ['cqmm_dx_mixed', 'SA-WPX:20M:LU1']
+];
+mixed.selection.timeline.forEach((event, index) => {
+  const [group, key] = examples[index];
+  Object.assign(event.credits[0], {group, entityKey: key, entityLabel: key});
+});
+const mixedTable = renderWorkedMultiplierComparison([mixed, matrixB], {
+  countryPrefixes: new Map([['SLOVENIA','S5'], ['TRINIDAD & TOBAGO','9Y']])
+});
+for (const label of ['S5','CW / S5','20M / S5','9Y','DIG:123','SA-WPX:20M:LU1']) assert.ok(mixedTable.includes('>' + label + '<'), label);
 const matrixHtml = renderWorkedMultiplierComparison([matrixA, matrixB, matrixC]);
 assert.match(matrixHtml, /data-slot="B" data-qso-index="0">✓ Worked/);
 const matrix = matrixHtml.replace(/<\/?button[^>]*>/g, '');

@@ -196,15 +196,16 @@ export function selectMultiplierOverview(source, filters = {}) {
 
 // Windows are trailing [end - window, end), sampled on UTC minute boundaries.
 // Counts are never annualized from a shorter observation span.
-export function multiplierRollingRates(selection, windowMinutes = 30) {
+export function multiplierRollingRates(selection, windowMinutes = 30, alignedBars = false) {
   const minutes = [15, 30, 60].includes(Number(windowMinutes)) ? Number(windowMinutes) : 30;
   if (selection.start == null || selection.end == null || selection.start > selection.end) return [];
   const list = selection.eligible;
   const windowMs = minutes * MINUTE;
-  const first = Math.floor(selection.start / MINUTE) * MINUTE + MINUTE;
-  const last = Math.floor(selection.end / MINUTE) * MINUTE + MINUTE;
+  const interval = alignedBars ? windowMs : MINUTE;
+  const first = Math.floor(selection.start / interval) * interval + interval;
+  const last = Math.floor(selection.end / interval) * interval + interval;
   // Bound samples for long logs without changing window duration or UTC positions.
-  const step = Math.max(1, Math.ceil((last - first) / MINUTE / 3000)) * MINUTE;
+  const step = Math.max(1, Math.ceil((last - first) / interval / 3000)) * interval;
   let left = 0; let right = 0;
   const totals = emptyTotals();
   const alter = (event, sign) => {

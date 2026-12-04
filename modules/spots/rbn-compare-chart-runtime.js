@@ -458,6 +458,7 @@ export function createRbnCompareChartRuntime(deps = {}) {
       let pointTotal = 0;
 
       slots.forEach((entry) => {
+        if (canvas.dataset.slot && entry.id !== canvas.dataset.slot) return;
         const slotId = entry.id;
         const shape = slotMarkerShapeSafe(slotId);
         const slot = entry.slot;

@@ -1,5 +1,6 @@
+export { contestDayOrigins };
 import { contestDayOrigins } from '../compare/contest-days.js';
-import { multiplierRollingRates, multiplierEfficiency, multiplierCumulativeSeries, multiplierCompatibility, multiplierPeriodHighlights } from './overview-model.js';
+import { multiplierRollingRates, multiplierEfficiency, multiplierCumulativeSeries, multiplierCompatibility, multiplierPeriodHighlights } from './overview-model.js?v=6.3.66';
 import { buildTradeoff, multiplierHourlyScoreGrowth, multiplierValueProgress, multiplierEfficiencyGrowth } from './tradeoff-model.js';
 
 export const OVERVIEW_VIEWS = [
@@ -149,10 +150,16 @@ export function multiplierViewRows(selection, view, settings = {}) {
     };
   }
   if (view === 'tradeoff') return tradeoffRows(buildTradeoff(selection, settings));
-  if (view === 'rate') return {
+  if (view === 'rate') {
+    // Include every plotted endpoint, including a partial final UTC window and
+    // endpoints between the sampled minutes of exceptionally long logs.
+    const samples = new Map(multiplierRollingRates(selection, settings.windowMinutes).map(row => [row.end, row]));
+    for (const row of settings.chartRates || multiplierRollingRates(selection, settings.windowMinutes, true)) samples.set(row.end, row);
+    return {
     headers: ['Window end UTC', 'Window minutes', 'Observed minutes', 'Partial window', 'New credits', 'Mults/hour', 'QSOs', 'QSOs/hour', 'QSO points', 'Points/hour'],
-    rows: multiplierRollingRates(selection, settings.windowMinutes).map((r) => [utc(r.end), r.windowMinutes, r.observedMinutes, r.partial ? 'Yes' : 'No', r.raw, r.rawPerHour, r.qsos, r.qsosPerHour, r.points, r.pointsPerHour])
-  };
+    rows: [...samples.values()].sort((a, b) => a.end - b.end).map((r) => [utc(r.end), r.windowMinutes, r.observedMinutes, r.partial ? 'Yes' : 'No', r.raw, r.rawPerHour, r.qsos, r.qsosPerHour, r.points, r.pointsPerHour])
+    };
+  }
   if (view === 'cumulative') return { headers: ['UTC', 'Series', 'Cumulative raw credits', 'Cumulative weighted credits', 'Opening balance'], rows: multiplierCumulativeSeries(selection, settings.cumulativeBy).flatMap((series) => series.rows.map((r) => [utc(r.ts), groupLabel(series.label), r.raw, r.weighted, r.opening ? 'Yes' : 'No'])) };
   if (view === 'breakdown') return { headers: ['Band', 'Multiplier type', 'Counting scope', 'Scope', 'Weight', 'Raw credits', 'Weighted credits'], rows: selection.breakdown.map((r) => [r.band, groupLabel(r.group), r.countingScope, r.scopeKey, r.weight, r.raw, r.weighted]) };
   if (view === 'timeline') return { headers: ['UTC', 'QSO number', 'Callsign', 'Band', 'Mode', 'Credits (type / entity / scope)', 'Raw credits', 'Weighted credits', 'Minutes since previous credit', 'Radio'], rows: selection.timeline.map((r) => [utc(r.ts), r.qsoNumber, r.call, r.band, r.mode, r.credits.map((c) => `${groupLabel(c.group)} / ${c.entityLabel || c.entityKey} / ${c.scopeKey}`).join('; '), r.credits.reduce((sum, c) => sum + c.raw, 0), r.credits.reduce((sum, c) => sum + c.weighted, 0), r.gapMinutes, radioLabel(r.radio)]) };
@@ -239,29 +246,23 @@ export function renderMultiplierOverviewPanel(selection, settings = {}, slotId =
   }
   if (view === 'undated') note = `<p class="state-card">This is a log-quality check, not another performance report. These contacts have a missing or invalid date/time, so SH6 cannot place them in hourly or rate charts. ${selection.undated.length ? 'Open a QSO to inspect the original record. Correct its time in your logging software, then reload the log.' : 'No matching QSOs have missing time; there is nothing to fix in this selection.'}</p><p>These QSOs match the band, mode, radio and multiplier-type selection, but their time-range membership cannot be established. They are separate from dated totals, opening balances, rates and score history. Original full-log credit attribution is retained; no timestamp is invented.</p>`;
   if (view === 'rate') {
-    const rows = multiplierRollingRates(selection, settings.windowMinutes);
-    const windowMs = ([15, 30, 60].includes(Number(settings.windowMinutes)) ? Number(settings.windowMinutes) : 30) * 60000;
-    // Work backwards so the latest window is always shown, without overlapping bars.
-    let nextEnd = Infinity;
-    const barRows = [...rows].reverse().filter((r) => {
-      if (r.end > nextEnd - windowMs) return false;
-      nextEnd = r.end; return true;
-    }).reverse();
-    chart = [['rawPerHour', 'Multiplier credits/hour'], ['qsosPerHour', 'QSOs/hour'], ['pointsPerHour', 'QSO points/hour']].map(([key, label]) => overviewChart([{ label, points: barRows.map((r) => ({ ts: r.end, start: r.end - windowMs, end: r.end, value: r[key] })) }], label, settings.rateBounds?.[key], settings)).join('');
-    note = '<p>Bar width is the rolling window; height is the hourly rate. Displayed bars are non-overlapping samples ending at the latest available window; tables and CSV retain every sample. Counts divide by the full window, including breaks. Partial windows are not rescaled to a shorter denominator.</p>';
-    qualification = '<p>Rates use the full rolling window, including breaks. Partial windows have incomplete evidence.</p>';
+    if (!settings.sharedChart) {
+      const rows = settings.chartRates || multiplierRollingRates(selection, settings.windowMinutes, true);
+      chart = [['rawPerHour', 'Multiplier credits/hour'], ['qsosPerHour', 'QSOs/hour'], ['pointsPerHour', 'QSO points/hour']].map(([key, label]) =>
+        overviewChart([{ label, points: rows.map(row => ({ ts: row.end, start: row.end - row.windowMinutes * 60000, end: row.end, value: row[key] })) }], label, settings.rateBounds?.[key], settings)).join('');
+    }
+    note = '<p>Each bar covers one UTC-aligned window. Rates divide by the full window, including breaks and partial windows. Exact values include the intermediate rolling samples.</p>';
   } else if (view === 'cumulative') {
-    const series = multiplierCumulativeSeries(selection, settings.cumulativeBy);
-    chart = overviewChart(series.map((s) => ({ label: groupLabel(s.label), step: true, points: s.rows.map((r) => ({ ts: r.ts, value: r.raw })) })), 'Cumulative multiplier credits', settings.chartBounds, settings);
+    chart = settings.sharedChart ? '' : overviewChart(multiplierCumulativeSeries(selection, settings.cumulativeBy).map((s) => ({ label: groupLabel(s.label), step: true, points: s.rows.map((r) => ({ ts: r.ts, value: r.raw })) })), 'Cumulative multiplier credits', settings.chartBounds, settings);
     note = '<p>Cumulative series include matching full-log credits before the selected range. Band/type bars sum awarded credits, not unique entities across separately counted scopes.</p>';
-    qualification = `<p>Opening balance: ${number(selection.opening.raw)} raw credits. Cumulative bars show totals at interval start.</p>`;
+    qualification = `<p>Opening balance: ${number(selection.opening.raw)} raw credits. ${settings.sharedChart ? 'Joined bars show the last observed total in each interval.' : 'Cumulative bars show totals at interval start.'}</p>`;
   } else if (view === 'efficiency') {
     note = '<p>Styles use full-log inference without spot anchors. Recorded radio-minutes are divided proportionally between styles; unrecorded gaps remain unclassified. Historical scenarios use only the selected historical prefix.</p>';
     const growth = multiplierEfficiencyGrowth(selection, multiplierEfficiency(selection));
     qualification = `<p>Inferred styles · recorded radio-minutes, not all search time. ${growth.supported ? 'Score growth is order-dependent, not a causal strategy effect.' : `Score attribution unavailable: ${escape(growth.reason)}`}</p>`;
     note += growth.supported ? `<p>Each event's score difference belongs to its inferred style/radio in original scorer order, including timestamp ties. Interactions are allocated once, not attributed to a filtered multiplier type. Displayed groups plus ${number(growth.unassignedGrowth)} points from QTCs/other filtered-out events reconcile to ${number(growth.stationGrowth)} station-wide growth.</p>` : '';
   } else if (view === 'hourly') {
-    chart = settings.sharedHourlyChart ? '' : overviewChart([{ label: 'New credits per UTC hour', points: selection.hourly.map((r) => ({ ts: r.start, start: r.start, end: r.start + 3600000, value: r.raw })) }], 'Hourly multiplier credits', settings.chartBounds, settings);
+    chart = settings.sharedChart ? '' : overviewChart([{ label: 'New credits per UTC hour', points: selection.hourly.map((r) => ({ ts: r.start, start: r.start, end: r.start + 3600000, value: r.raw })) }], 'Hourly multiplier credits', settings.chartBounds, settings);
     note = `<p>Hour rates use observed duration. Endpoints include their recorded minute; explicit time limits are respected. Sub-minute rates are unavailable. ${selection.gaps.length ? `${selection.gaps.length} empty intervals appear in tables/CSV. No matching QSO activity may still include QTC traffic; time outside log evidence is unknown.` : ''}</p>`;
     const score = multiplierHourlyScoreGrowth(selection);
     qualification = `<p>${score.supported ? 'Score growth is station-wide; filters do not recompute the score.' : `Score growth unavailable: ${escape(score.reason)}`}</p>`;
@@ -277,7 +278,7 @@ export function renderMultiplierOverviewPanel(selection, settings = {}, slotId =
   const detail = pager + table(data.headers, rows, OVERVIEW_VIEWS.find(([id]) => id === view)?.[1] || 'Multiplier overview');
   const unavailable = selection.source.undated.length && view !== 'undated' ? `<p>${number(selection.undatedTotals?.qsos)} matching QSOs with missing time and ${number(selection.undatedTotals?.raw)} raw credits are excluded from these dated totals. Check the original records in the Log view. Their membership in the selected time range is unknown.</p>` : '';
   // Missing-time notices and unsupported results stay visible; secondary methods are bottom disclosures.
-  return `${context}${unavailable}${qualification}${actions}${view === 'undated' ? note : ''}${chart}${settings.hourSheet || ''}${chart || settings.sharedHourlyChart ? `<details${page > 0 || settings.exportAll ? ' open' : ''}><summary>Exact values</summary>${detail}</details>` : detail}${note && view !== 'undated' ? `<details class="report-more"><summary>More</summary>${note}</details>` : ''}`;
+  return `${context}${unavailable}${qualification}${actions}${view === 'undated' ? note : ''}${chart}${settings.hourSheet || ''}${chart || settings.sharedChart ? `<details${page > 0 || settings.exportAll ? ' open' : ''}><summary>Exact values</summary>${detail}</details>` : detail}${note && view !== 'undated' ? `<details class="report-more"><summary>More</summary>${note}</details>` : ''}`;
 }
 
 export function renderWorkedMultiplierComparison(slots, settings = {}) {
@@ -310,15 +311,36 @@ export function renderWorkedMultiplierComparison(slots, settings = {}) {
     }
   }
   const collator = new Intl.Collator(undefined, { numeric: true });
+  const countryKey = name => String(name || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+  const countries = new Map(Array.from(settings.countryPrefixes || [], ([name, prefix]) => [countryKey(name), { name, prefix }]));
+  function multiplierLabel(credit) {
+    const label = String(credit.entityLabel || credit.entityKey);
+    // Some scorers award multiple kinds of credit in one group. Preserve
+    // embedded band, mode and bonus qualifiers that distinguish its rows.
+    const encoded = String(credit.entityKey).match(/^(.*?)DXCC:(?:([^:|]+):)?([^:|]+)(\|.*)?$/i);
+    if (encoded) {
+      const [, qualifier, band, entity, bonus] = encoded;
+      const country = countries.get(countryKey(entity));
+      if (country) {
+        const parts = [qualifier.replace(/:$/, ''), band, country.prefix, bonus?.slice(1)].filter(Boolean);
+        return { label: parts.join(' / '), country: country.name };
+      }
+    }
+    const group = credit.group || '';
+    const canAwardCountry = /country|dxcc|entity/i.test(group)
+      || ['cq_m_r150_territory', 'sac_multiplier', 'sp_dx_multiplier', 'uba_dx_multiplier', 'naqp_location'].includes(group);
+    const country = canAwardCountry && countries.get(countryKey(label));
+    return country ? { label: country.prefix, country: label } : { label };
+  }
   const records = groups.flatMap(group => [...group.credits.values()]
     .filter(row => row.worked.size)
-    .map(row => ({ ...row, comparableSlots: group.slots })));
+    .map(row => ({ ...row, ...multiplierLabel(row.credit), comparableSlots: group.slots })));
   records.sort((a, b) => collator.compare(a.credit.group, b.credit.group)
-    || collator.compare(a.credit.entityLabel || a.credit.entityKey, b.credit.entityLabel || b.credit.entityKey)
+    || collator.compare(a.label, b.label)
     || collator.compare(a.credit.scopeKey, b.credit.scopeKey));
   const { offset, pageSize, pager } = tablePage(records.length, settings, 'comparison');
-  const rows = records.slice(offset, offset + pageSize).map(({ credit, worked, unknown, comparableSlots }) => [
-    escape(credit.entityLabel || credit.entityKey), escape(groupLabel(credit.group)), escape(credit.scopeKey || 'All'),
+  const rows = records.slice(offset, offset + pageSize).map(({ credit, worked, unknown, comparableSlots, label, country }) => [
+    country ? `<span title="${escape(country)}">${escape(label)}</span>` : escape(label), escape(groupLabel(credit.group)), escape(credit.scopeKey || 'All'),
     ...loaded.map(({ id }) => {
       if (!comparableSlots.has(id)) return 'N/A';
       if (worked.has(id)) return `<button type="button" class="multiplier-qso-link" data-slot="${escape(id)}" data-qso-index="${worked.get(id)}">✓ Worked</button>`;
@@ -332,6 +354,17 @@ export function renderMultiplierOverview(slots, settings = {}) {
   const ready = slots.filter((slot) => slot.selection?.source.supported);
   const reference = ready[0];
   const comparable = ready.filter((slot) => multiplierCompatibility(reference.selection.source, slot.selection.source).compatible);
+  const remaining = slots.filter(slot => !comparable.includes(slot));
+  const otherPair = remaining.some((slot, i) => slot.selection?.source.supported
+    && remaining.slice(i + 1).some(other => other.selection?.source.supported
+      && multiplierCompatibility(slot.selection.source, other.selection.source).compatible));
+  if (otherPair && ['hourly', 'rate', 'cumulative'].includes(settings.view || 'hourly')) {
+    const groupSettings = { ...settings, layoutControls: '' };
+    // A reference without a compatibility key cannot form a group, even with itself.
+    const firstGroup = comparable.length ? comparable : [reference];
+    return (settings.layoutControls || '') + renderMultiplierOverview(firstGroup, groupSettings)
+      + renderMultiplierOverview(slots.filter(slot => !firstGroup.includes(slot)), groupSettings);
+  }
   const dated = ready.filter(({ selection }) => Number.isFinite(selection.source.start) && Number.isFinite(selection.start) && Number.isFinite(selection.end));
   const absoluteRange = dated.some(({ selection }) => selection.filters.startTs != null || selection.filters.endTs != null);
   const origins = absoluteRange ? new Map() : contestDayOrigins(dated.map(({ id, selection }) => ({
@@ -339,6 +372,7 @@ export function renderMultiplierOverview(slots, settings = {}) {
   })));
   const bounds = { start: Infinity, end: -Infinity, max: 1 };
   const rateBounds = {};
+  const chartRates = new Map();
   for (const slot of comparable) {
     if (!dated.includes(slot)) continue;
     const { selection } = slot;
@@ -349,7 +383,9 @@ export function renderMultiplierOverview(slots, settings = {}) {
       end += 60000;
       bounds.max = Math.max(bounds.max, selection.opening.raw + selection.totals.raw);
     } else if (settings.view === 'rate') {
-      for (const row of multiplierRollingRates(selection, settings.windowMinutes)) {
+      const rates = multiplierRollingRates(selection, settings.windowMinutes, true);
+      chartRates.set(selection, rates);
+      for (const row of rates) {
         for (const key of ['rawPerHour', 'qsosPerHour', 'pointsPerHour']) {
           const range = rateBounds[key] ??= { start: Infinity, end: -Infinity, max: 1 };
           range.start = Math.min(range.start, row.end - row.windowMinutes * 60000 - origin);
@@ -377,21 +413,52 @@ export function renderMultiplierOverview(slots, settings = {}) {
     }
   }
   const order = [...sheetHours].sort((a, b) => a - b);
-  const chartSlots = hourly ? comparable.filter(slot => slot.selection.hourly.length) : [];
-  const combined = chartSlots.length > 1;
-  let comparisonChart = '';
+  const view = settings.view || 'hourly';
+  const chartSlots = comparable.filter(slot => dated.includes(slot) && slot.selection.start <= slot.selection.source.end && slot.selection.end >= slot.selection.source.start);
+  const canJoin = chartSlots.length > 1 && ['hourly', 'rate', 'cumulative'].includes(view);
+  const combined = canJoin && settings.chartLayout !== 'separate';
+  let comparisonChart = canJoin ? settings.layoutControls || '' : '';
   if (combined) {
-    const series = chartSlots.map(({ id, label, selection }) => {
-      const origin = origins.get(id) ?? 0;
-      const { meta, start } = selection.source;
-      return {
-        label: [label, meta.stationCallsign, Number.isFinite(start) ? new Date(start).getUTCFullYear() : ''].filter(Boolean).join(' · '),
-        origin,
-        points: selection.hourly.map(row => ({ ts: row.start - origin, start: row.start - origin, end: row.start - origin + 3600000, value: row.raw }))
-      };
-    });
-    comparisonChart = `<div class="multiplier-hour-comparison">${overviewChart(series, 'Hourly multiplier credits', bounds,
-      { ...settings, contestDayOrigin: origins.size ? 0 : undefined, groupBars: true })}</div>`;
+    const plot = (title, pointsFor, range) => {
+      const series = chartSlots.map(({ id, label, selection }) => {
+        const origin = origins.get(id) ?? 0;
+        const { meta, start } = selection.source;
+        const points = pointsFor(selection, origin).map(p => ({
+          ts: p.start - origin, start: p.start - origin, end: p.end - origin, value: p.value
+        }));
+        return { label: [label, meta.stationCallsign, new Date(start).getUTCFullYear()].filter(Boolean).join(' · '), origin, points };
+      });
+      return overviewChart(series, title, range, { ...settings, contestDayOrigin: origins.size ? 0 : undefined, groupBars: true });
+    };
+    let charts;
+    if (hourly) {
+      charts = plot('Hourly multiplier credits', selection => selection.hourly.map(r => ({
+        start: r.start, end: r.start + 3600000, value: r.raw
+      })), bounds);
+    } else if (view === 'rate') {
+      charts = [['rawPerHour', 'Multiplier credits/hour'], ['qsosPerHour', 'QSOs/hour'], ['pointsPerHour', 'QSO points/hour']].map(([key, title]) =>
+        plot(title, selection => chartRates.get(selection).map(r => ({
+          start: r.end - r.windowMinutes * 60000, end: r.end, value: r[key]
+        })), {})).join('');
+    } else {
+      const series = new Map(chartSlots.map(({selection}) => [selection, multiplierCumulativeSeries(selection, settings.cumulativeBy)]));
+      const keys = new Set([...series.values()].flat().map(s => s.key));
+      // Common UTC buckets give every station its own place in each cluster.
+      const interval = Math.max(1, Math.ceil((bounds.end - bounds.start) / 60000 / 360)) * 60000;
+      charts = [...keys].sort().map(key => plot(key === 'total' ? 'Cumulative multiplier credits' : 'Cumulative credits · ' + groupLabel(key), (selection, origin) => {
+        const rows = series.get(selection).find(s => s.key === key)?.rows || [];
+        const first = origin + Math.floor((selection.start - origin) / interval) * interval;
+        const points = [];
+        let index = 0, value = 0;
+        for (let start = first; start <= selection.end; start += interval) {
+          const end = start + interval;
+          while (index < rows.length && rows[index].ts < end) value = rows[index++].raw;
+          points.push({start, end, value});
+        }
+        return points;
+      }, {})).join('');
+    }
+    comparisonChart += `<div class="multiplier-hour-comparison">${charts}</div>`;
   }
   return comparisonChart + slots.map((slot) => {
     if (!slot.selection) return `<section class="multiplier-overview-panel"><h3>${escape(slot.label)}</h3><p>No log loaded.</p></section>`;
@@ -401,6 +468,6 @@ export function renderMultiplierOverview(slots, settings = {}) {
     const totals = settings.view === 'undated' ? slot.selection.undatedTotals : slot.selection.totals;
     const origin = origins.get(slot.id);
     const localBounds = (range) => ({ ...range, start: range.start + (origin ?? 0), end: range.end + (origin ?? 0) });
-    return `<section class="multiplier-overview-panel" data-slot="${escape(slot.id)}"><h3>${escape(slot.label)} · ${escape(slot.selection.source.meta.stationCallsign || '')}</h3>${message}<p>${number(totals.raw)} raw credits · ${number(totals.weighted)} weighted credits · ${number(totals.bearingQsos)} multiplier-bearing QSOs</p><button type="button" class="multiplier-overview-csv no-print" data-slot="${escape(slot.id)}">Export this view CSV</button>${renderMultiplierOverviewPanel(slot.selection, { ...settings, ...(settings.tradeoffBySlot?.[slot.id] || {}), sharedHourlyChart: combined && chartSlots.includes(slot), hourSheet: hourly ? hourSheet(slot.selection, slot.selection.hourly.length ? order : [], [...bands], origin, settings, slot.id) : '', contestDayOrigin: origin, chartBounds: compatibility.compatible ? localBounds(bounds) : undefined, rateBounds: compatibility.compatible ? Object.fromEntries(Object.entries(rateBounds).map(([key, range]) => [key, localBounds(range)])) : undefined }, slot.id)}</section>`;
+    return `<section class="multiplier-overview-panel" data-slot="${escape(slot.id)}"><h3>${escape(slot.label)} · ${escape(slot.selection.source.meta.stationCallsign || '')}</h3>${message}<p>${number(totals.raw)} raw credits · ${number(totals.weighted)} weighted credits · ${number(totals.bearingQsos)} multiplier-bearing QSOs</p><button type="button" class="multiplier-overview-csv no-print" data-slot="${escape(slot.id)}">Export this view CSV</button>${renderMultiplierOverviewPanel(slot.selection, { ...settings, ...(settings.tradeoffBySlot?.[slot.id] || {}), sharedChart: combined && chartSlots.includes(slot), chartRates: chartRates.get(slot.selection), hourSheet: hourly ? hourSheet(slot.selection, slot.selection.hourly.length ? order : [], [...bands], origin, settings, slot.id) : '', contestDayOrigin: origin, chartBounds: compatibility.compatible ? localBounds(bounds) : undefined, rateBounds: compatibility.compatible ? Object.fromEntries(Object.entries(rateBounds).map(([key, range]) => [key, localBounds(range)])) : undefined }, slot.id)}</section>`;
   }).join('');
 }

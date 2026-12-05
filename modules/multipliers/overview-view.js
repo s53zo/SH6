@@ -1,6 +1,6 @@
 export { contestDayOrigins };
 import { contestDayOrigins } from '../compare/contest-days.js';
-import { multiplierRollingRates, multiplierEfficiency, multiplierCumulativeSeries, multiplierCompatibility, multiplierPeriodHighlights } from './overview-model.js?v=6.3.70';
+import { multiplierRollingRates, multiplierEfficiency, multiplierCumulativeSeries, multiplierCompatibility, multiplierPeriodHighlights } from './overview-model.js?v=6.3.71';
 import { buildTradeoff, multiplierHourlyScoreGrowth, multiplierValueProgress, multiplierEfficiencyGrowth } from './tradeoff-model.js';
 
 export const OVERVIEW_VIEWS = [

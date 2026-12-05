@@ -1,5 +1,5 @@
-import { buildPropagationPair, createPropagationClient, supportsPropagationBand } from '../propagation.js?v=6.3.70';
-import { isDxccOpportunity } from './opportunities-model.js?v=6.3.70';
+import { buildPropagationPair, createPropagationClient, supportsPropagationBand } from '../propagation.js?v=6.3.71';
+import { isDxccOpportunity } from './opportunities-model.js?v=6.3.71';
 
 export function coordinatesToGrid(lat, lon) {
   if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lon) || Math.abs(lon) > 180) return '';

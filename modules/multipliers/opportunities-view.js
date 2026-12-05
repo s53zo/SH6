@@ -32,24 +32,80 @@ export function createMultiplierOpportunitiesView(deps = {}) {
     </section>`;
   }
 
-  function renderBreakdown(candidates, bandModeGaps) {
-    const map = new Map();
-    (bandModeGaps || []).forEach((gap) => {
-      const key = `${gap.band || 'UNKNOWN'}|${gap.mode || 'ALL'}`;
-      map.set(key, { band: gap.band || 'UNKNOWN', mode: gap.mode || 'ALL', raw: gap.rawGap, weighted: gap.weightedGap, High: 0, Medium: 0, Low: 0, referenceQsos: gap.referenceQsos, loadedQsos: gap.loadedQsos, operatingHours: gap.operatingHours, sameBandEvidence: gap.sameBandEvidence, strongestOpportunity: gap.strongestOpportunity });
+  function renderBreakdown(model, candidates, bandFilter) {
+    const reference = escapeHtml(model.referenceCallsign);
+    const rival = escapeHtml(model.comparisonLeaderCallsign);
+    const bands = (model.bandModeGaps || []).filter(gap => !bandFilter || gap.band === bandFilter);
+    const showWeights = rival && bands.some(gap => gap.rawGap !== gap.weightedGap);
+    const ranks = { High: 3, Medium: 2, Low: 1 };
+    function lead(gap) {
+      if (!gap) return 'Tied';
+      return (gap > 0 ? rival : reference) + ' by ' + formatNumber(Math.abs(gap));
+    }
+    const headers = ['Band / mode', ...(rival ? ['Multiplier lead'] : []), ...(showWeights ? ['Weighted lead'] : []),
+      reference + ' QSOs', ...(rival ? [rival + ' QSOs'] : []), 'First to last QSO',
+      'High / Medium / Low', 'Same-band spot matches', 'Top opportunity'];
+    const grouped = new Map();
+    for (const gap of bands) {
+      if (!grouped.has(gap.band)) grouped.set(gap.band, new Map());
+      grouped.get(gap.band).set(gap.mode, { candidates: [], matches: 0 });
+    }
+    function bucket(band, mode) {
+      const modes = grouped.get(band);
+      if (!modes) return;
+      if (!mode || mode === 'UNKNOWN' || mode === 'ALL') {
+        return modes.get('ALL') || (modes.size === 1 ? modes.values().next().value : undefined);
+      }
+      return modes.get(mode) || modes.get('ALL');
+    }
+    for (const candidate of candidates) {
+      bucket(candidate.band, candidate.mode)?.candidates.push(candidate);
+      for (const event of candidate.evidence || []) {
+        if (!event.referenceActivity?.sameBand) continue;
+        const band = event.band || candidate.band;
+        const rawMode = String(event.txMode || event.mode || '').toUpperCase();
+        const mode = ['USB', 'LSB', 'PH', 'PHONE'].includes(rawMode) ? 'SSB'
+          : ['RY', 'RTTY', 'DIGI'].includes(rawMode) ? 'DIG' : rawMode;
+        const entry = bucket(band, mode || candidate.mode);
+        if (entry) entry.matches++;
+      }
+    }
+    const rows = bands.map(gap => {
+      const counts = { High: 0, Medium: 0, Low: 0 };
+      const group = grouped.get(gap.band).get(gap.mode);
+      let top;
+      let ties = 0;
+      for (const candidate of group.candidates) {
+        if (Object.hasOwn(counts, candidate.confidence)) counts[candidate.confidence]++;
+        const rank = ranks[candidate.confidence] || 0;
+        const topRank = ranks[top?.confidence] || 0;
+        if (!top || rank > topRank || (rank === topRank && candidate.weightedValue > top.weightedValue)) {
+          top = candidate;
+          ties = 1;
+        } else if (rank === topRank && candidate.weightedValue === top.weightedValue) {
+          ties++;
+        }
+      }
+      const cells = [escapeHtml(gap.band) + ' ' + escapeHtml(gap.mode || 'ALL'),
+        ...(rival ? [lead(gap.rawGap)] : []), ...(showWeights ? [lead(gap.weightedGap)] : []),
+        formatNumber(gap.referenceQsos || 0), ...(rival ? [formatNumber(gap.qsosBySlot?.[model.comparisonLeaderSlotId] || 0)] : []),
+        gap.referenceQsos ? Number(gap.operatingHours).toFixed(1) + ' h' : '—',
+        [counts.High, counts.Medium, counts.Low].map(formatNumber).join(' / '), formatNumber(group.matches),
+        top ? escapeHtml(displayMultiplier(top)) + (ties > 1 ? ' (tied with ' + formatNumber(ties - 1) + ')' : '') : '—'];
+      return '<tr>' + cells.map(cell => '<td>' + cell + '</td>').join('') + '</tr>';
     });
-    candidates.forEach((row) => {
-      const key = `${row.band || 'UNKNOWN'}|${row.mode || 'ALL'}`;
-      const item = map.get(key) || Array.from(map.values()).find((candidate) => candidate.band === row.band);
-      if (!item) return;
-      if (Object.prototype.hasOwnProperty.call(item, row.confidence)) item[row.confidence] += 1;
-    });
-    const rows = Array.from(map.values()).sort((a, b) => a.band.localeCompare(b.band) || a.mode.localeCompare(b.mode));
     return `<section class="mult-op-section" aria-labelledby="mult-op-band-title">
-      <div class="mult-op-section-head"><h2 id="mult-op-band-title">Band and mode breakdown</h2></div>
-      <div class="table-wrap"><table class="sticky-head"><thead><tr><th>Band</th><th>Mode</th><th>Raw gap</th><th>Weighted gap</th><th>High</th><th>Medium</th><th>Low</th><th>QSOs ref / all</th><th>Operating span</th><th>Same-band evidence</th><th>Strongest opportunity</th></tr></thead><tbody>
-        ${rows.map((row) => `<tr><td>${escapeHtml(row.band)}</td><td>${escapeHtml(row.mode)}</td><td>${formatNumber(row.raw)}</td><td>${formatNumber(row.weighted)}</td><td>${formatNumber(row.High)}</td><td>${formatNumber(row.Medium)}</td><td>${formatNumber(row.Low)}</td><td>${formatNumber(row.referenceQsos || 0)} / ${formatNumber(row.loadedQsos || 0)}</td><td>${Number(row.operatingHours || 0).toFixed(1)} h</td><td>${formatNumber(row.sameBandEvidence || 0)}</td><td>${escapeHtml(row.strongestOpportunity || 'N/A')}</td></tr>`).join('') || '<tr><td colspan="11">No QSOs were made on the active bands.</td></tr>'}
-      </tbody></table></div>
+      <div class="mult-op-section-head"><h2 id="mult-op-band-title">Band and mode breakdown</h2>
+      <p>${rival ? 'Multiplier lead compares the number of credits earned by ' + reference + ' and ' + rival + '. ' : ''}Opportunity counts and operating span are for ${reference}.</p></div>
+      <div class="table-wrap"><table class="sticky-head"><thead><tr>${headers.map(h => '<th scope="col">' + h + '</th>').join('')}</tr></thead>
+      <tbody>${rows.join('') || '<tr><td colspan="' + headers.length + '">No QSOs on the selected bands.</td></tr>'}</tbody></table></div>
+      <details class="report-more"><summary>How to read this table</summary>
+      <p><strong>First to last QSO</strong> measures elapsed time on that band and mode, including breaks and time spent on other bands.</p>
+      <p><strong>High / Medium / Low</strong> counts multiplier opportunities by evidence from receivers on ${reference}’s continent. High requires at least two RBN skimmers and activity on the same band. Medium requires at least one RBN skimmer or two cluster spotters and activity on any band. Low means qualifying evidence exists. Mode-specific counts omit opportunities whose mode is unclear on a mixed-mode band. Candidates without qualifying evidence are omitted from these counts.</p>
+      <p><strong>Same-band spot matches</strong> counts observations linked to candidates when ${reference} logged a QSO on that band within the selected activity window. One spot can support both a country and a zone.</p>
+      <p><strong>Top opportunity</strong> ranks the filtered candidates by confidence, then by multiplier value. The detailed table shows modeled reception separately.</p>
+      ${showWeights ? '<p><strong>Weighted lead</strong> applies the contest’s multiplier weights to the credits earned.</p>' : ''}
+      </details>
     </section>`;
   }
 
@@ -148,14 +204,15 @@ export function createMultiplierOpportunitiesView(deps = {}) {
         <div class="mult-op-controls">
           <label>Reference log<select id="mult-op-reference">${slots.map((slot) => option(slot.id, `${slot.id}: ${slot.callsign || slot.label}`, model.referenceSlotId)).join('')}</select></label>
           <label>Activity window<select id="mult-op-window">${[5, 10, 15, 30, 60].map((value) => option(String(value), `${value} minutes`, String(model.windowMinutes))).join('')}</select></label>
-          <button type="button" data-mult-op-rbn${options.rbnStatus === 'loading' ? ' disabled' : ''}>${options.rbnStatus === 'loading' ? 'Loading RBN...' : 'Load candidate RBN'}</button>
+          <button type="button" data-mult-op-rbn${options.rbnStatus === 'loading' ? ' disabled' : ''}>Add RBN checks</button>
+          ${options.rbnStatus === 'loading' ? `<span role="status" data-mult-op-rbn-progress>${escapeHtml(options.rbnProgress || 'Checking RBN…')}</span>` : ''}
           ${options.staticExport || !model.candidates.length ? '' : renderPropagationControls(options.propagation)}
         </div>
       </header>
       ${incompatibilities.length ? `<div class="notice warning">${escapeHtml(incompatibilities.map((row) => `${row.slotId}: ${row.reason}`).join(' '))} Incompatible logs are shown separately and excluded from gap totals.</div>` : ''}
       ${options.dataNotice ? `<div class="notice">${escapeHtml(options.dataNotice)}</div>` : ''}
       ${renderSummary(model)}
-      ${renderBreakdown(candidates, (model.bandModeGaps || []).filter((row) => !filters.band || row.band === filters.band))}
+      ${renderBreakdown(model, candidates, filters.band)}
       <section class="mult-op-section mult-op-filters" aria-label="Opportunity filters">
         <label>Search<input id="mult-op-search" type="search" value="${escapeAttr(filters.search || '')}" placeholder="DXCC prefix or callsign"></label>
         <label>Comparison log<select id="mult-op-comparison">${option('', 'All comparison logs', filters.comparison || '')}${slots.filter((slot) => slot.id !== model.referenceSlotId).map((slot) => option(slot.id, `${slot.id}: ${slot.callsign || slot.label}`, filters.comparison || '')).join('')}</select></label>

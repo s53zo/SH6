@@ -182,7 +182,7 @@
 
   let reports = [];
 
-  const APP_VERSION = 'v6.3.70';
+  const APP_VERSION = 'v6.3.71';
   const EMPTY_ANALYSIS_RESOURCE_LIST = Object.freeze([]);
   const performanceTimeline = {
     events: [],
@@ -286,40 +286,40 @@
   ]);
   const COMPARE_PERSPECTIVE_STORAGE_KEY = 'sh6_compare_perspectives_v1';
   const COMPARE_PERSPECTIVE_LIMIT = 12;
-  const COMPARE_WORKSPACE_MODULE_URL = './modules/compare/workspace-ui.js?v=6.3.70';
-  const COMPARE_CONTROLLER_RUNTIME_MODULE_URL = './modules/compare/controller-runtime.js?v=6.3.70';
-  const COMPARE_INSIGHTS_MODEL_MODULE_URL = './modules/compare/insights-model.js?v=6.3.70';
-  const COMPARE_INSIGHTS_UI_MODULE_URL = './modules/compare/insights-ui.js?v=6.3.70';
-  const RETAINED_RUNTIME_MODULE_URL = './modules/reports/retained-runtime.js?v=6.3.70';
-  const NAVIGATION_RUNTIME_MODULE_URL = './modules/ui/navigation-runtime.js?v=6.3.70';
-  const STORAGE_RUNTIME_MODULE_URL = './modules/storage/runtime.js?v=6.3.70';
-  const ARCHIVE_CLIENT_MODULE_URL = './modules/archive/client.js?v=6.3.70';
-  const ARCHIVE_SEARCH_RUNTIME_MODULE_URL = './modules/archive/search-runtime.js?v=6.3.70';
-  const LOAD_PANEL_RUNTIME_MODULE_URL = './modules/ui/load-panel-runtime.js?v=6.3.70';
-  const ANALYSIS_CONTROLS_RUNTIME_MODULE_URL = './modules/ui/analysis-controls-runtime.js?v=6.3.70';
-  const COACH_RUNTIME_MODULE_URL = './modules/coach/runtime.js?v=6.3.70';
-  const CANVAS_ZOOM_RUNTIME_MODULE_URL = './modules/ui/canvas-zoom-runtime.js?v=6.3.70';
-  const RBN_SIGNAL_EXPORT_RUNTIME_MODULE_URL = './modules/spots/signal-export-runtime.js?v=6.3.70';
-  const SPOTS_COMPARE_RUNTIME_MODULE_URL = './modules/spots/compare-runtime.js?v=6.3.70';
-  const SPOTS_DRILLDOWN_RUNTIME_MODULE_URL = './modules/spots/drilldown-runtime.js?v=6.3.70';
-  const SPOTS_COACH_SUMMARY_RUNTIME_MODULE_URL = './modules/spots/coach-summary-runtime.js?v=6.3.70';
-  const SPOTS_DIAGNOSTICS_RUNTIME_MODULE_URL = './modules/spots/diagnostics-runtime.js?v=6.3.70';
-  const SPOTS_CHARTS_RUNTIME_MODULE_URL = './modules/spots/charts-runtime.js?v=6.3.70';
-  const SPOTS_DATA_RUNTIME_MODULE_URL = './modules/spots/data-runtime.js?v=6.3.70';
-  const SPOTS_ACTIONS_RUNTIME_MODULE_URL = './modules/spots/actions-runtime.js?v=6.3.70';
-  const RBN_COMPARE_CHART_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-chart-runtime.js?v=6.3.70';
-  const RBN_COMPARE_VIEW_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-view-runtime.js?v=6.3.70';
-  const RBN_COMPARE_MODEL_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-model-runtime.js?v=6.3.70';
-  const RBN_COMPARE_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-runtime.js?v=6.3.70';
-  const INVESTIGATION_ACTIONS_RUNTIME_MODULE_URL = './modules/ui/investigation-actions-runtime.js?v=6.3.70';
-  const INVESTIGATION_WORKSPACE_MODULE_URL = './modules/reports/investigation-workspace.js?v=6.3.70';
-  const SESSION_CODEC_MODULE_URL = './modules/session/codec.js?v=6.3.70';
-  const SESSION_PERSPECTIVES_MODULE_URL = './modules/session/perspectives.js?v=6.3.70';
-  const EXPORT_RUNTIME_MODULE_URL = './modules/export/runtime.js?v=6.3.70';
-  const QTC_RUNTIME_MODULE_URL = './modules/qtc/runtime.js?v=6.3.70';
-  const MULTIPLIER_OPPORTUNITIES_MODEL_MODULE_URL = './modules/multipliers/opportunities-model.js?v=6.3.70';
-  const MULTIPLIER_OPPORTUNITIES_VIEW_MODULE_URL = './modules/multipliers/opportunities-view.js?v=6.3.70';
-  const RADIO_RUNTIME_MODULE_URL = './modules/radio/runtime.js?v=6.3.70';
+  const COMPARE_WORKSPACE_MODULE_URL = './modules/compare/workspace-ui.js?v=6.3.71';
+  const COMPARE_CONTROLLER_RUNTIME_MODULE_URL = './modules/compare/controller-runtime.js?v=6.3.71';
+  const COMPARE_INSIGHTS_MODEL_MODULE_URL = './modules/compare/insights-model.js?v=6.3.71';
+  const COMPARE_INSIGHTS_UI_MODULE_URL = './modules/compare/insights-ui.js?v=6.3.71';
+  const RETAINED_RUNTIME_MODULE_URL = './modules/reports/retained-runtime.js?v=6.3.71';
+  const NAVIGATION_RUNTIME_MODULE_URL = './modules/ui/navigation-runtime.js?v=6.3.71';
+  const STORAGE_RUNTIME_MODULE_URL = './modules/storage/runtime.js?v=6.3.71';
+  const ARCHIVE_CLIENT_MODULE_URL = './modules/archive/client.js?v=6.3.71';
+  const ARCHIVE_SEARCH_RUNTIME_MODULE_URL = './modules/archive/search-runtime.js?v=6.3.71';
+  const LOAD_PANEL_RUNTIME_MODULE_URL = './modules/ui/load-panel-runtime.js?v=6.3.71';
+  const ANALYSIS_CONTROLS_RUNTIME_MODULE_URL = './modules/ui/analysis-controls-runtime.js?v=6.3.71';
+  const COACH_RUNTIME_MODULE_URL = './modules/coach/runtime.js?v=6.3.71';
+  const CANVAS_ZOOM_RUNTIME_MODULE_URL = './modules/ui/canvas-zoom-runtime.js?v=6.3.71';
+  const RBN_SIGNAL_EXPORT_RUNTIME_MODULE_URL = './modules/spots/signal-export-runtime.js?v=6.3.71';
+  const SPOTS_COMPARE_RUNTIME_MODULE_URL = './modules/spots/compare-runtime.js?v=6.3.71';
+  const SPOTS_DRILLDOWN_RUNTIME_MODULE_URL = './modules/spots/drilldown-runtime.js?v=6.3.71';
+  const SPOTS_COACH_SUMMARY_RUNTIME_MODULE_URL = './modules/spots/coach-summary-runtime.js?v=6.3.71';
+  const SPOTS_DIAGNOSTICS_RUNTIME_MODULE_URL = './modules/spots/diagnostics-runtime.js?v=6.3.71';
+  const SPOTS_CHARTS_RUNTIME_MODULE_URL = './modules/spots/charts-runtime.js?v=6.3.71';
+  const SPOTS_DATA_RUNTIME_MODULE_URL = './modules/spots/data-runtime.js?v=6.3.71';
+  const SPOTS_ACTIONS_RUNTIME_MODULE_URL = './modules/spots/actions-runtime.js?v=6.3.71';
+  const RBN_COMPARE_CHART_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-chart-runtime.js?v=6.3.71';
+  const RBN_COMPARE_VIEW_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-view-runtime.js?v=6.3.71';
+  const RBN_COMPARE_MODEL_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-model-runtime.js?v=6.3.71';
+  const RBN_COMPARE_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-runtime.js?v=6.3.71';
+  const INVESTIGATION_ACTIONS_RUNTIME_MODULE_URL = './modules/ui/investigation-actions-runtime.js?v=6.3.71';
+  const INVESTIGATION_WORKSPACE_MODULE_URL = './modules/reports/investigation-workspace.js?v=6.3.71';
+  const SESSION_CODEC_MODULE_URL = './modules/session/codec.js?v=6.3.71';
+  const SESSION_PERSPECTIVES_MODULE_URL = './modules/session/perspectives.js?v=6.3.71';
+  const EXPORT_RUNTIME_MODULE_URL = './modules/export/runtime.js?v=6.3.71';
+  const QTC_RUNTIME_MODULE_URL = './modules/qtc/runtime.js?v=6.3.71';
+  const MULTIPLIER_OPPORTUNITIES_MODEL_MODULE_URL = './modules/multipliers/opportunities-model.js?v=6.3.71';
+  const MULTIPLIER_OPPORTUNITIES_VIEW_MODULE_URL = './modules/multipliers/opportunities-view.js?v=6.3.71';
+  const RADIO_RUNTIME_MODULE_URL = './modules/radio/runtime.js?v=6.3.71';
   const SQLJS_BASE_URLS = [
     'https://cdn.jsdelivr.net/npm/sql.js@1.8.0/dist/',
     'https://unpkg.com/sql.js@1.8.0/dist/'
@@ -2059,8 +2059,8 @@
 
   async function loadMultiplierOverviewModule() {
     const [model, view] = await Promise.all([
-      import('./modules/multipliers/overview-model.js?v=6.3.70'),
-      import('./modules/multipliers/overview-view.js?v=6.3.70')
+      import('./modules/multipliers/overview-model.js?v=6.3.71'),
+      import('./modules/multipliers/overview-view.js?v=6.3.71')
     ]);
     multiplierOverviewRuntime = { ...model, ...view };
   }
@@ -13497,7 +13497,7 @@ function syncEngineCompareLogForSlot(slot) {
     button.disabled = true;
     try {
       if (!propagationUI) {
-        const module = await import('./modules/propagation-ui.js?v=6.3.70');
+        const module = await import('./modules/propagation-ui.js?v=6.3.71');
         propagationUI ??= module.createPropagationUI(updatePropagationStatus);
       }
       if (!button.isConnected) return;
@@ -20300,6 +20300,12 @@ function syncEngineCompareLogForSlot(slot) {
     let referenceSlotId = String(state.multiplierOpportunitiesReferenceSlotId || 'A').toUpperCase();
     if (!loadedIds.has(referenceSlotId)) referenceSlotId = slots[0]?.id || 'A';
     state.multiplierOpportunitiesReferenceSlotId = referenceSlotId;
+    if (state.multiplierOpportunitiesRbnReference !== referenceSlotId) {
+      state.multiplierOpportunitiesRbnReference = referenceSlotId;
+      state.multiplierOpportunitiesRbnCalls = new Set();
+      state.multiplierOpportunitiesRbnSpots = [];
+      state.multiplierOpportunitiesRbnStatus = 'idle';
+    }
     const referenceSlot = getSlotById(referenceSlotId);
     const spotState = referenceSlot?.spotsState;
     const clusterSpots = spotState?.raw?.candidateSpots || [];
@@ -20367,8 +20373,8 @@ function syncEngineCompareLogForSlot(slot) {
     refreshOpportunityReport();
     try {
       const [service, transport] = await Promise.all([
-        import('./modules/multipliers/opportunity-propagation.js?v=6.3.70'),
-        import('./modules/propagation.js?v=6.3.70')
+        import('./modules/multipliers/opportunity-propagation.js?v=6.3.71'),
+        import('./modules/propagation.js?v=6.3.71')
       ]);
       if (opportunityPropagation !== job) return;
       opportunityPropagationClient ??= transport.createPropagationClient();
@@ -20410,9 +20416,12 @@ function syncEngineCompareLogForSlot(slot) {
     if (referenceSlot?.spotsState?.status === 'loading') dataNotice = 'DX cluster candidate evidence is loading.';
     else if (referenceSlot?.spotsState?.status !== 'ready') dataNotice = 'DX cluster evidence is not loaded.';
     else dataNotice = 'Cluster evidence is loaded.';
-    if (state.multiplierOpportunitiesRbnStatus === 'ready') dataNotice += ` Candidate-specific RBN evidence was retrieved for ${state.multiplierOpportunitiesRbnCalls.size} calls.`;
-    else if (state.multiplierOpportunitiesRbnStatus === 'error') dataNotice += ` RBN retrieval is partial: ${state.multiplierOpportunitiesRbnError}`;
-    else dataNotice += ' RBN data is partial because the service is callsign-scoped; use Load candidate RBN to query the highest-value calls.';
+    if (state.multiplierOpportunitiesRbnStatus === 'ready') {
+      dataNotice += ` RBN checked ${formatNumberSh6(state.multiplierOpportunitiesRbnCalls.size)} candidate callsigns.`;
+      if (state.multiplierOpportunitiesRbnSkipped) dataNotice += ' Unsupported RBN callsigns: ' + state.multiplierOpportunitiesRbnSkipped + '.';
+    }
+    else if (state.multiplierOpportunitiesRbnStatus === 'error') dataNotice += ` RBN checks are incomplete. ${state.multiplierOpportunitiesRbnError} Select Add RBN checks to retry.`;
+    else if (state.multiplierOpportunitiesRbnStatus !== 'loading') dataNotice += ' Select Add RBN checks to check every candidate callsign against the Reverse Beacon Network archive.';
     dataNotice += ' Opportunities examines full-log, station-wide evidence; overview time and radio selections do not constrain this report.';
     return multiplierOpportunitiesView.render(model, {
       slots,
@@ -20424,7 +20433,8 @@ function syncEngineCompareLogForSlot(slot) {
       dataNotice,
       propagation: opportunityPropagation?.model === model ? opportunityPropagation : { status: 'idle' },
       staticExport: integrityStaticDepth > 0,
-      rbnStatus: state.multiplierOpportunitiesRbnStatus
+      rbnStatus: state.multiplierOpportunitiesRbnStatus,
+      rbnProgress: state.multiplierOpportunitiesRbnProgress
     });
   }
 
@@ -20432,49 +20442,67 @@ function syncEngineCompareLogForSlot(slot) {
     if (state.multiplierOpportunitiesRbnStatus === 'loading') return;
     const model = getMultiplierOpportunitiesModel();
     const referenceSlot = getSlotById(model.referenceSlotId);
-    const range = referenceSlot?.fullDerived?.timeRange || referenceSlot?.derived?.timeRange || {};
-    const days = getSpotsDataRuntime().buildRbnDayList(range.minTs, range.maxTs).slice(0, 2);
-    const loadedCalls = state.multiplierOpportunitiesRbnCalls instanceof Set ? state.multiplierOpportunitiesRbnCalls : new Set();
-    state.multiplierOpportunitiesRbnCalls = loadedCalls;
+    const loadedCalls = state.multiplierOpportunitiesRbnCalls;
     const isCurrent = () => state.multiplierOpportunitiesRbnCalls === loadedCalls;
-    const calls = [];
-    model.candidates.forEach((candidate) => candidate.representativeCallsigns.forEach((call) => {
-      const normalized = normalizeCall(call);
-      if (normalized && !loadedCalls.has(normalized) && !calls.includes(normalized) && calls.length < 20) calls.push(normalized);
-    }));
-    if (!calls.length) {
-      state.multiplierOpportunitiesRbnStatus = 'ready';
-      renderReportWithLoading(reports[state.activeIndex]);
-      return;
-    }
+    const runtime = getSpotsDataRuntime();
+    const range = referenceSlot?.fullDerived?.timeRange || referenceSlot?.derived?.timeRange || {};
+    const days = runtime.buildRbnDayList(range.minTs, range.maxTs).slice(0, 2);
     state.multiplierOpportunitiesRbnStatus = 'loading';
     state.multiplierOpportunitiesRbnError = '';
-    renderReportWithLoading(reports[state.activeIndex]);
-    const collected = [];
+    state.multiplierOpportunitiesRbnProgress = 'Preparing callsigns…';
+    refreshOpportunityReport();
     const errors = [];
-    for (let index = 0; index < calls.length; index += 2) {
-      const batch = calls.slice(index, index + 2);
-      const results = await Promise.allSettled(batch.map((call) => getSpotsDataRuntime().fetchRbnSpots(call, days)));
+    try {
+      // Spots can add candidate callsigns while the report is first opening.
+      await referenceSlot?.spotsState?.inflightPromise;
       if (!isCurrent()) return;
-      results.forEach((result, offset) => {
-        const call = batch[offset];
-        if (result.status !== 'fulfilled') {
-          errors.push(`${call}: ${result.reason?.message || result.reason || 'unavailable'}`);
-          return;
+      const candidates = getMultiplierOpportunitiesModel().candidates;
+      const distinct = new Set(candidates.flatMap(row => row.representativeCallsigns).map(normalizeCall).filter(Boolean));
+      // A malformed call makes the proxy reject its entire batch. Match its
+      // permitted characters/length and require a nonempty callsign base.
+      const supported = [], skipped = [];
+      for (const call of distinct) {
+        const base = call.split('-', 1)[0].split('/');
+        if (/^[A-Z0-9/-]{3,20}$/.test(call) && (base[0] || base.some(part => /\d/.test(part)))) supported.push(call);
+        else skipped.push(call);
+      }
+      state.multiplierOpportunitiesRbnSkipped = skipped.join(', ');
+      const calls = supported.filter(call => !loadedCalls.has(call));
+      function showProgress(attempted) {
+        const text = `Checking RBN · ${formatNumberSh6(supported.length - calls.length + attempted)} / ${formatNumberSh6(supported.length)} callsigns`;
+        state.multiplierOpportunitiesRbnProgress = text;
+        const progress = dom.viewContainer.querySelector('[data-mult-op-rbn-progress]');
+        if (progress) progress.textContent = text;
+      }
+      showProgress(0);
+      for (let i = 0; i < calls.length; i += 32) {
+        const group = calls.slice(i, i + 32);
+        const results = await runtime.fetchRbnSpotsBatch(group, days, { ofUsOnly: true });
+        if (!isCurrent()) return;
+        const spots = [];
+        for (const call of group) {
+          const result = results.get(call);
+          if (!result || result.notFound || result.errors?.length || result.truncatedOfUs || !days.every(day => result.days?.includes(day))) {
+            errors.push(call + ': incomplete archive coverage');
+            continue;
+          }
+          for (const raw of result.ofUsSpots) {
+            const spot = runtime.normalizeRbnSpot(raw);
+            if (spot?.dxCall === call) spots.push(spot);
+          }
+          loadedCalls.add(call);
         }
-        loadedCalls.add(call);
-        (result.value?.ofUsSpots || []).forEach((raw) => {
-          const spot = getSpotsDataRuntime().normalizeRbnSpot(raw);
-          if (spot?.dxCall === call) collected.push(spot);
-        });
-      });
-      if (errors.some((message) => /429|rate limit/i.test(message))) break;
+        state.multiplierOpportunitiesRbnSpots = state.multiplierOpportunitiesRbnSpots.concat(spots);
+        showProgress(i + group.length);
+      }
+    } catch (error) {
+      if (!isCurrent()) return;
+      errors.push(error.message || String(error));
     }
-    state.multiplierOpportunitiesRbnSpots = [...(state.multiplierOpportunitiesRbnSpots || []), ...collected];
     state.multiplierOpportunitiesRbnStatus = errors.length ? 'error' : 'ready';
-    state.multiplierOpportunitiesRbnError = errors.slice(0, 3).join(' ');
+    state.multiplierOpportunitiesRbnError = errors.slice(0, 3).join('; ');
     multiplierOpportunitiesModelCache = null;
-    renderReportWithLoading(reports[state.activeIndex]);
+    refreshOpportunityReport();
   }
 
   function exportMultiplierOpportunities(kind) {
@@ -21390,12 +21418,12 @@ function syncEngineCompareLogForSlot(slot) {
     if(!integrityModules) {
       if(integrityLoadError) return `<p class="state-warning">Log integrity review unavailable: ${escapeHtml(integrityLoadError)}. Reload to retry.</p>`;
       if(!integrityLoading) integrityLoading=Promise.all([
-        import('./modules/integrity/model.js?v=6.3.70'),
-        import('./modules/integrity/view.js?v=6.3.70'),
-        import('./modules/integrity/evidence.js?v=6.3.70'),
-        import('./modules/integrity/impact.js?v=6.3.70'),
-        import('./modules/integrity/spots.js?v=6.3.70'),
-        import('./modules/integrity/spot-view.js?v=6.3.70')
+        import('./modules/integrity/model.js?v=6.3.71'),
+        import('./modules/integrity/view.js?v=6.3.71'),
+        import('./modules/integrity/evidence.js?v=6.3.71'),
+        import('./modules/integrity/impact.js?v=6.3.71'),
+        import('./modules/integrity/spots.js?v=6.3.71'),
+        import('./modules/integrity/spot-view.js?v=6.3.71')
       ]).then(([model,view,evidence,impact,spots,spotView])=>{integrityModules={...model,...view,...evidence,...impact,...spots,...spotView};renderActiveReport();})
         .catch(error=>{integrityLoading=null;integrityLoadError=error.message;renderActiveReport();});
       return '<p>Loading log integrity review…</p>';

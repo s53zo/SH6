@@ -713,6 +713,7 @@ export function createSpotsDataRuntime(deps = {}) {
       for(const [dx,promise] of pendingCalls) {
         const data=await promise,target=merged.get(dx);
         for(const key of ['days','ofUsSpots','byUsSpots','errors']){if(ofUsOnly && key==='byUsSpots')continue;for(const value of data[key] || [])target[key].push(value);}
+        if (data.notFound) target.notFound = true;
         if(groupDays.some(day=>!data.days?.includes(day)))target.errors.push({error:'Response did not confirm requested dates'});
         for(const key of ['total','totalOfUs','totalByUs'])target[key]+=Number(data[key]) || 0;
         target.truncatedOfUs ||= Boolean(data.truncatedOfUs);target.truncatedByUs ||= Boolean(data.truncatedByUs);

@@ -2,6 +2,11 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.3.71 (2026-12-05)
+
+- Name the station ahead on each band, show QSO counts per entrant, and explain opportunity confidence, ties, and operating span.
+- Check every candidate callsign with **Add RBN checks**. Show progress and reuse completed checks when retrying incomplete coverage.
+
 ## v6.3.70 (2026-12-05)
 
 - Show peak modeled reception for eligible DXCC opportunities at the selected reference station, with observation details and labeled CTY location estimates.

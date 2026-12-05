@@ -45,3 +45,18 @@ test('filtering out the selected opportunity clears its drilldown', () => {
   assert.match(html, /Select an entity from the opportunity table/);
   assert.doesNotMatch(html, /class="mult-op-detail-facts"/);
 });
+
+test('band rows identify the credited leader and assign opportunities and spot matches once', () => {
+  const gap = (band, mode, rawGap) => ({
+    band, mode, rawGap, weightedGap: rawGap, referenceQsos: 12, operatingHours: 3,
+    qsosBySlot: { A: 12, B: 21 }
+  });
+  const country = { ...row, confidence: 'Medium', mode: 'CW', weightedValue: 1,
+    evidence: [{band:'40M', mode:'CW', referenceActivity:{sameBand:true}}] };
+  const unknown = { ...row, key:'unknown', confidence:'High', mode:'UNKNOWN', weightedValue:1 };
+  const html = view.render({ ...model, candidates: [country, unknown], comparisonLeaderCallsign:'4O3A',
+    comparisonLeaderSlotId:'B', bandModeGaps:[gap('20M','CW',2),gap('20M','SSB',-1),gap('40M','CW',0)] });
+  assert.match(html, /20M CW<\/td><td>4O3A by 2<\/td><td>12<\/td><td>21<\/td><td>3.0 h<\/td><td>0 \/ 1 \/ 0<\/td><td>0<\/td>/);
+  assert.match(html, /20M SSB<\/td><td>TK0C by 1<\/td><td>12<\/td><td>21<\/td><td>3.0 h<\/td><td>0 \/ 0 \/ 0<\/td><td>0<\/td>/);
+  assert.match(html, /40M CW<\/td><td>Tied<\/td><td>12<\/td><td>21<\/td><td>3.0 h<\/td><td>0 \/ 0 \/ 0<\/td><td>1<\/td>/);
+});

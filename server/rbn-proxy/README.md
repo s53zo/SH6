@@ -13,6 +13,29 @@ The optional `ofUsOnly=1` query returns only spots of the requested stations, wi
 
 Each date is decompressed/filtered once for all requested calls, under the existing archive-scan lock. The 100,000-record budget covers the complete batch, including both directions and dates. Counts continue after the budget is exhausted, and affected calls carry truncation flags. Missing days yield explicit per-call errors, never confirmed empty coverage. Live-day batches read the live shard once.
 
+### Opportunity selection (filter version 1)
+
+Use the same batch URL with `ofUsOnly=1&filterVersion=1`. The top-level integer `filterVersion: 1` acknowledges that the server applied this selection. A client connecting to an older server can receive a full batch without that field and apply the selection locally.
+
+| Optional parameter | Meaning |
+| --- | --- |
+| `bands` | Per-callsign band lists, e.g. `S21FIA:15M;KL5DX:10M,15M`. URL-encode the value. Omitting a call from this list requests all its bands. Max 4,096 decoded bytes and 32 distinct bands per call. |
+| `from`, `to` | Inclusive UTC epoch milliseconds, individually optional. |
+| `txMode` | Contest transmit-mode family: `CW`, `SSB`, or `RTTY`. |
+
+For example, the following queries the November 28–29, 2026 archives for two different band selections in a CW contest:
+
+```sh
+curl -G https://azure.s53m.com/cors/rbn \
+  --data-urlencode 'calls=S21FIA,KL5DX' --data-urlencode 'days=20261128,20261129' \
+  --data-urlencode 'ofUsOnly=1' --data-urlencode 'filterVersion=1' \
+  --data-urlencode 'bands=S21FIA:15M;KL5DX:10M,15M' --data-urlencode 'txMode=CW'
+```
+
+Filtered results retain the ordinary spot fields. `total` and `totalOfUs` count spots of that station passing the selection before truncation, and `totalByUs` is zero. Portable aliases keep independent requested bands. The shared response quota applies to passing records across all requested aliases and days. Each result’s dates, errors and truncation flags describe only the requested selection. A client should cache empty coverage only for a complete response with the matching selection.
+
+The service compares canonical wavelength band labels case-insensitively. It retains ambiguous or missing band metadata for the browser’s frequency inference. Mode comparison uses only `txMode`: phone aliases PH, PHONE, USB, LSB, AM and FM map to SSB, and RY maps to RTTY. Other unrecognized transmit modes, missing transmit modes and missing timestamps pass through for the client’s normal eligibility checks. Day reads and missing-day errors apply to both historical archives and the current UTC live shard.
+
 ## Complete daily ZIP
 
 `GET /rbn?archive=20251129` streams the original RBN daily ZIP from the shared archive cache. The public URL is `https://azure.s53m.com/cors/rbn?archive=20251129`, where nginx adds CORS support. The ZIP includes the entire published day and retains the upstream CSV format.

@@ -1,3 +1,5 @@
+mod opportunity_filter;
+use opportunity_filter::OpportunityFilter;
 mod scan_queue;
 use scan_queue::{ScanPermit, ScanQueue};
 use lazy_static::lazy_static;
@@ -1616,14 +1618,32 @@ struct BatchCall {
     total_of: usize, total_by: usize, trunc_of: bool, trunc_by: bool,
 }
 
-fn record_batch_spot(results: &mut HashMap<String, BatchCall>, spot: Spot, stored: &mut usize) {
+fn record_spotted_call(result: &mut BatchCall, spot: &Spot, stored: &mut usize) {
+    result.total += 1;
+    result.total_of += 1;
+    if *stored < MAX_BATCH_SPOTS {
+        result.of_us.push(spot.clone());
+        *stored += 1;
+    } else {
+        result.trunc_of = true;
+    }
+}
+
+fn record_batch_spot(filter: Option<&OpportunityFilter>, results: &mut HashMap<String, BatchCall>, spot: Spot, stored: &mut usize) {
+    if let Some(selection) = filter {
+        if let Some(calls) = selection.aliases.get(&spot.dxCall) {
+            for call in calls {
+                if selection.accepts(call, &spot) {
+                    record_spotted_call(results.get_mut(call).expect("requested callsign"), &spot, stored);
+                }
+            }
+        }
+        return;
+    }
     let dx = spot.dxCall.clone();
     let rx = spot.spotter.clone();
     if let Some(result) = results.get_mut(&dx) {
-        result.total += 1;
-        result.total_of += 1;
-        if *stored < MAX_BATCH_SPOTS { result.of_us.push(spot.clone()); *stored += 1; }
-        else { result.trunc_of = true; }
+        record_spotted_call(result, &spot, stored);
     }
     if let Some(result) = results.get_mut(&rx) {
         if rx != dx { result.total += 1; }
@@ -1634,16 +1654,20 @@ fn record_batch_spot(results: &mut HashMap<String, BatchCall>, spot: Spot, store
     }
 }
 
-fn collect_batch_csv<R: BufRead>(reader: R, results: &mut HashMap<String, BatchCall>, stored: &mut usize) -> Result<(), String> {
+fn collect_batch_csv<R: BufRead>(reader: R, filter: Option<&OpportunityFilter>, results: &mut HashMap<String, BatchCall>, stored: &mut usize) -> Result<(), String> {
     for line in reader.lines() {
         let line = line.map_err(|e| e.to_string())?;
         let cols: Vec<&str> = line.split(',').collect();
         if cols.len() < 12 || line.starts_with("callsign,") { continue; }
         let rx = base_call(cols[0]);
         let dx = cols[5].trim().to_uppercase();
-        if !results.contains_key(&rx) && !results.contains_key(&dx) { continue; }
-        if !results.contains_key(&dx) && results.get(&rx).map(|r|r.skip_by).unwrap_or(false) {
-            let result=results.get_mut(&rx).unwrap();result.total+=1;result.total_by+=1;continue;
+        if let Some(selection) = filter {
+            if !selection.aliases.contains_key(&dx) { continue; }
+        } else {
+            if !results.contains_key(&rx) && !results.contains_key(&dx) { continue; }
+            if !results.contains_key(&dx) && results.get(&rx).map(|r|r.skip_by).unwrap_or(false) {
+                let result=results.get_mut(&rx).unwrap();result.total+=1;result.total_by+=1;continue;
+            }
         }
         let spot = Spot {
             spotter: rx, spotterRaw: cols[0].trim().to_string(), dxCall: dx,
@@ -1652,27 +1676,31 @@ fn collect_batch_csv<R: BufRead>(reader: R, results: &mut HashMap<String, BatchC
             speed: parse_float(cols[11]), txMode: cols.get(12).unwrap_or(&"").trim().to_string(),
             ts: parse_ts(cols[10].trim()),
         };
-        record_batch_spot(results, spot, stored);
+        record_batch_spot(filter, results, spot, stored);
     }
     Ok(())
 }
 
-fn scan_batch_day(day: &str, results: &mut HashMap<String, BatchCall>, stored: &mut usize) -> Result<(), String> {
+fn scan_batch_day(day: &str, filter: Option<&OpportunityFilter>, results: &mut HashMap<String, BatchCall>, stored: &mut usize) -> Result<(), String> {
     if day == current_utc_day() {
         let path = live_day_path(day);
-        if !path.exists() { return Ok(()); }
+        if !path.exists() && filter.is_none() { return Ok(()); }
         let reader = BufReader::new(fs::File::open(path).map_err(|e| e.to_string())?);
         for line in reader.lines() {
             if let Some(spot) = parse_live_record(&line.map_err(|e| e.to_string())?) {
-                record_batch_spot(results, spot, stored);
+                record_batch_spot(filter, results, spot, stored);
             }
         }
         return Ok(());
     }
     let _cache_guard = CACHE_LOCK.lock().map_err(|_| "Archive cache lock poisoned")?;
     let zip_path = fetch_zip(day)?;
+    let names = match filter {
+        Some(selection) => selection.aliases.keys().map(|name| regex_escape(name)).collect::<Vec<_>>(),
+        None => results.keys().map(|name| regex_escape(name)).collect(),
+    };
     let pattern = format!(r"(^|,)(?:[A-Z0-9-]+/)?(?:{})(?:/[A-Z0-9-]+)?(,|$)",
-        results.keys().map(|c| regex_escape(c)).collect::<Vec<_>>().join("|"));
+        names.join("|"));
     let mut unzip = Command::new("unzip").args(&["-p", zip_path.to_str().unwrap_or(""), &format!("{}.csv",day)])
         .stdout(Stdio::piped()).stderr(Stdio::null()).spawn().map_err(|e|e.to_string())?;
     let stdout = unzip.stdout.take().ok_or("Missing unzip stdout")?;
@@ -1681,7 +1709,7 @@ fn scan_batch_day(day: &str, results: &mut HashMap<String, BatchCall>, stored: &
         Ok(child) => child,
         Err(error) => { let _=unzip.kill(); let _=unzip.wait(); return Err(error.to_string()); }
     };
-    let result = collect_batch_csv(BufReader::new(rg.stdout.take().ok_or("Missing rg stdout")?),results,stored);
+    let result = collect_batch_csv(BufReader::new(rg.stdout.take().ok_or("Missing rg stdout")?),filter,results,stored);
     if result.is_err() { let _=rg.kill(); let _=unzip.kill(); }
     let rg_status=rg.wait().map_err(|e|e.to_string())?;
     let unzip_status=unzip.wait().map_err(|e|e.to_string())?;
@@ -1760,20 +1788,29 @@ fn handle_batch_request(params: &HashMap<String,String>, stream: &mut TcpStream)
         None|Some("0")|Some("false")=>false,Some("1")|Some("true")=>true,
         _=>{respond_json(stream,400,"Bad Request",r#"{"error":"Invalid ofUsOnly"}"#);return;}
     };
-    let mut results:HashMap<String,BatchCall>=calls.iter().map(|call|(base_call(call),BatchCall{skip_by:of_us_only,..BatchCall::default()})).collect();
+    let filter = match OpportunityFilter::parse(params, &calls, of_us_only) {
+        Ok(filter) => filter,
+        Err(error) => {
+            respond_json(stream, 400, "Bad Request", &format!(r#"{{"error":{}}}"#, json_string(&error)));
+            return;
+        }
+    };
+    let key_for = |call: &str| if filter.is_some() { call.to_string() } else { base_call(call) };
+    let mut results:HashMap<String,BatchCall>=calls.iter().map(|call|(key_for(call),BatchCall{skip_by:of_us_only,..BatchCall::default()})).collect();
     let mut errors=Vec::new(); let mut stored=0;
     let _guard = match acquire_scan(stream) {
         Some(guard) => guard,
         None => return,
     };
     for day in &days {
-        if let Err(error) = scan_batch_day(day, &mut results, &mut stored) {
+        if let Err(error) = scan_batch_day(day, filter.as_ref(), &mut results, &mut stored) {
             errors.push(DayError { day: day.clone(), error });
         }
     }
     let mut output_remaining = MAX_BATCH_SPOTS;
     let mut body = format!(
-        r#"{{"batchVersion":1,"maxCalls":{},"maxDays":{},"maxSpots":{},"results":["#,
+        r#"{{"batchVersion":1,{}"maxCalls":{},"maxDays":{},"maxSpots":{},"results":["#,
+        if filter.is_some() { r#""filterVersion":1,"# } else { "" },
         MAX_BATCH_CALLS, MAX_DAYS, MAX_BATCH_SPOTS,
     );
     let days_json = days.iter().map(|d| json_string(d)).collect::<Vec<_>>().join(",");
@@ -1783,7 +1820,7 @@ fn handle_batch_request(params: &HashMap<String,String>, stream: &mut TcpStream)
             body.push(',');
         }
         append_batch_call_json(
-            &mut body, call, &days_json, &results[&base_call(call)], &errors_json,
+            &mut body, call, &days_json, &results[&key_for(call)], &errors_json,
             &mut output_remaining,
         );
     }
@@ -2014,7 +2051,7 @@ mod batch_tests {
  #[test] fn one_csv_pass_partitions_calls_and_both_directions() {
   let mut results:HashMap<String,BatchCall>=["DL1AA","S53M"].iter().map(|c|(c.to_string(),BatchCall::default())).collect();
   let csv="RX1-#,x,x,14020,20m,DL1AA,x,x,CW,10,2025-11-29 00:00:00,30,CW\nS53M-#,x,x,7020,40m,DL1AA,x,x,CW,20,2025-11-29 00:01:00,32,CW\nRX2-#,x,x,14020,20m,NO1AA,x,x,CW,10,2025-11-29 00:02:00,30,CW\n";
-  let mut count=0;collect_batch_csv(BufReader::new(csv.as_bytes()),&mut results,&mut count).unwrap();
+  let mut count=0;collect_batch_csv(BufReader::new(csv.as_bytes()),None,&mut results,&mut count).unwrap();
   let mut remaining=1;
   let mut limited = String::new();
   append_batch_call_json(&mut limited, "DL1AA", "\"20251129\"", &results["DL1AA"], "[]", &mut remaining);
@@ -2023,7 +2060,7 @@ mod batch_tests {
   append_batch_call_json(&mut alias, "EA8/DL1AA", "\"20251129\"", &results["DL1AA"], "[]", &mut remaining);
   assert!(alias.contains("\"ofUsSpots\":[]"));
   assert_eq!(results["DL1AA"].of_us.len(),2);assert_eq!(results["S53M"].by_us.len(),1);assert_eq!(count,3);
-  let mut count=MAX_BATCH_SPOTS;collect_batch_csv(BufReader::new(csv.as_bytes()),&mut results,&mut count).unwrap();
+  let mut count=MAX_BATCH_SPOTS;collect_batch_csv(BufReader::new(csv.as_bytes()),None,&mut results,&mut count).unwrap();
   assert!(results["DL1AA"].trunc_of);assert!(results["S53M"].trunc_by);assert_eq!(count,MAX_BATCH_SPOTS);
  }
 }
@@ -2034,7 +2071,7 @@ mod direction_tests {
  #[test] fn omitted_spotter_records_do_not_exhaust_dx_budget() {
   let mut results=HashMap::new();results.insert("RX1".to_string(),BatchCall{skip_by:true,..BatchCall::default()});results.insert("DX1AA".to_string(),BatchCall{skip_by:true,..BatchCall::default()});
   let mut count=0;let csv="RX1-#,x,x,14020,20m,DX1AA,x,x,CW,10,2025-11-29 00:00:00,30,CW\n";
-  collect_batch_csv(BufReader::new(csv.as_bytes()),&mut results,&mut count).unwrap();
+  collect_batch_csv(BufReader::new(csv.as_bytes()),None,&mut results,&mut count).unwrap();
   assert_eq!(count,1);assert_eq!(results["RX1"].total_by,1);assert!(results["RX1"].by_us.is_empty());assert!(!results["RX1"].trunc_by);assert_eq!(results["DX1AA"].of_us.len(),1);
  }
 }

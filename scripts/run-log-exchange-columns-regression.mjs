@@ -10,7 +10,7 @@ let filtered;
 const identity = (value) => String(value ?? '');
 const context = {
   state: { qsoData: { qsos: [] }, logPage: 0, logPageSize: 1 },
-  radioRuntime: null,
+  radioRuntime: null, propagationUI: null, propagationControls: () => '',
   getRadioRuntime: () => ({ RADIO_MISSING_FILTER: 'missing', formatRadioLabel: identity }),
   getLogFilters: () => ({}), applyLogFilters: (qsos) => filtered ?? qsos,
   setRetainedReportModel: (_id, model) => { retained = model; },
@@ -30,8 +30,9 @@ function render(qsos, sent, received) {
   const html = context.renderLogContent();
   assert.equal(html.includes('<th>Exch Sent</th>'), sent);
   assert.equal(html.includes('<th>Exch Rcvd</th>'), received);
-  const count = (html.match(/<th>/g) || []).length;
-  assert.equal(count, 15 + Number(sent) + Number(received));
+  const count = (html.match(/<th(?:\s[^>]*)?>/g) || []).length;
+  const geographyCount = ['CQ', 'ITU', 'Grid'].filter(label => html.includes(`<th>${label}</th>`)).length;
+  assert.equal(count, 12 + geographyCount + Number(sent) + Number(received));
   assert.equal(retained.colspan, count);
   for (const row of retained.rows) assert.equal((row.match(/<td(?:\s|>)/g) || []).length, count);
   assert.ok(retained.emptyHtml.includes(`colspan="${count}"`));
@@ -55,6 +56,36 @@ render(wholeLog, true, true);
 filtered = [];
 render(wholeLog, true, true);
 filtered = undefined;
+// Generated CTY/lookup fields alone must never expose an exchange column.
+const enriched = { ...qso('15', '19'), grid: 'JN76AA', cqZone: 17, ituZone: 28 };
+function geoHeaders(ruleId, row) {
+  context.state.derived = { scoring: { ruleId } };
+  const html = render([row], true, true);
+  return ['CQ', 'ITU', 'Grid'].filter(label => html.includes(`<th>${label}</th>`));
+}
+assert.deepEqual(geoHeaders('cqwpx', enriched), []);
+assert.deepEqual(geoHeaders('cqww', enriched), ['CQ']);
+assert.match(retained.rows[0], /<td>19<\/td>/); // Logged zone overrides CTY.
+assert.deepEqual(geoHeaders('iaru_hf', { ...enriched, srx: 'ARRL' }), ['ITU']);
+assert.doesNotMatch(retained.rows[0], /<td>28<\/td>/); // HQ abbreviation.
+assert.deepEqual(geoHeaders('ww_digi', { ...enriched, srx: 'FN21' }), ['Grid']);
+assert.ok(retained.rows[0].includes('>FN21</td>'));
+assert.deepEqual(geoHeaders('eudx', { ...enriched, srx: 'FR01' }), ['ITU']);
+assert.deepEqual(geoHeaders('ham_spirit', { ...enriched, srx: '28JN' }), ['ITU', 'Grid']);
+assert.ok(retained.rows[0].includes('>JN</td>'));
+delete context.state.derived;
+const cellRenderer = source.slice(source.indexOf('  function renderLogCellById('), source.indexOf('  function renderSessionControls('));
+const compareRenderer = source.slice(source.indexOf('  function renderCompareLogRows('), source.indexOf('  function renderLogCompareContent('));
+vm.runInContext(cellRenderer + compareRenderer, context);
+const compareSlots = [
+  { id: 'A', slot: { derived: { scoring: { ruleId: 'cqww' } }, qsoData: { qsos: [enriched] } } },
+  { id: 'B', slot: { derived: { scoring: { ruleId: 'cqwpx' } }, qsoData: { qsos: [enriched] } } }
+];
+const cols = compareSlots.map(({ slot }) => ['call', ...context.logGeographyColumns(slot)]);
+const compared = context.renderCompareLogRows([{ key: 'unknown', lists: [[0], [0]] }], 0, 1, compareSlots, cols, {});
+assert.ok(compared.includes('colspan="3"'));
+assert.equal((compared.match(/<td(?:\s|>)/g) || []).length, 4); // One bucket cell and three data cells.
+assert.match(compared, /<td>19<\/td>/);
 context.state.compareEnabled = true;
 assert.equal(context.renderLogContent(), 'comparison unchanged');
 context.state.compareEnabled = false;

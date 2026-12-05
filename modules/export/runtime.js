@@ -12,6 +12,8 @@ export function createExportRuntime(deps = {}) {
     withStaticVirtualTableRender,
     renderReport,
     renderMultiplierExport,
+    logGeographyColumns,
+    renderLogGeographyCell,
     renderPlaceholder,
     showOverlayNotice,
     trackEvent,
@@ -83,19 +85,17 @@ export function createExportRuntime(deps = {}) {
     const source = focus ? getSlotById?.(focus.slotId) : state;
     const qsos = focus ? multiplierFocusedQsos(source, focus, focus.slotId) : state.qsoData.qsos;
     const showRadio = (source?.fullQsoData?.qsos || source?.qsoData?.qsos || []).some((q) => multiplierRadio(q) !== '__MISSING__');
+    const geography = logGeographyColumns?.(source) || [];
     const rows = qsos.map((q, idx) => {
       const call = escapeCall(q.call || '');
       const op = escapeHtml(q.op || '');
       const country = escapeCountry(q.country || '');
-      const grid = escapeHtml(q.grid || '');
       const mode = escapeHtml(q.mode || '');
       const band = escapeHtml(formatBandLabel(q.band || ''));
       const cont = escapeHtml(q.continent || '');
       const flags = escapeHtml(q.isQtc ? 'QTC' : `${q.inMaster === false ? 'NOT-IN-MASTER' : ''}${q.sourceDuplicate ? ' SOURCE-DUP' : ''}${q.isDupe ? ' DUPE' : ''}`.trim());
       const time = escapeHtml(q.time || '');
       const freq = escapeHtml(formatFrequency(q.freq));
-      const cq = escapeHtml(q.cqZone || '');
-      const itu = escapeHtml(q.ituZone || '');
       return `
       <tr class="${idx % 2 === 0 ? 'td1' : 'td0'}">
         <td class="log-qso c1">${formatNumberHtml(q.qsoNumber || '')}</td>
@@ -111,9 +111,7 @@ export function createExportRuntime(deps = {}) {
         <td>${op}</td>
         <td class="tl">${country}</td>
         <td class="tac ${continentClass(q.continent)}">${cont}</td>
-        <td>${cq}</td>
-        <td>${itu}</td>
-        <td class="tl">${grid}</td>
+        ${geography.map(id => renderLogGeographyCell(q, id, source?.derived?.scoring?.ruleId)).join('')}
         <td class="tl">${flags}</td>
         ${showRadio ? `<td>${escapeHtml(multiplierRadio(q) === '__MISSING__' ? 'Missing' : /^R/.test(multiplierRadio(q)) ? multiplierRadio(q) : `R${multiplierRadio(q)}`)}</td>` : ''}
       </tr>
@@ -122,7 +120,7 @@ export function createExportRuntime(deps = {}) {
     return `
       <table class="mtc log-table" style="margin-top:5px;margin-bottom:10px;text-align:right;">
         ${focus ? `<caption>Multiplier source: Log ${escapeHtml(focus.slotId)}, original QSO ${escapeHtml(String(qsos[0]?.qsoNumber ?? focus.index + 1))}${qsos.length ? '' : ' — source no longer available'}</caption>` : ''}
-        <tr class="thc"><th>#</th><th>Time</th><th>Band</th><th>Mode</th><th>Freq</th><th>Call</th><th>RST S</th><th>RST R</th><th>Exch Sent</th><th>Exch Rcvd</th><th>Op</th><th>Country</th><th>Cont.</th><th>CQ</th><th>ITU</th><th>Grid</th><th>Flags</th>${showRadio ? '<th>Radio</th>' : ''}</tr>
+        <tr class="thc"><th>#</th><th>Time</th><th>Band</th><th>Mode</th><th>Freq</th><th>Call</th><th>RST S</th><th>RST R</th><th>Exch Sent</th><th>Exch Rcvd</th><th>Op</th><th>Country</th><th>Cont.</th>${geography.map(id => `<th>${id === 'grid' ? 'Grid' : id.toUpperCase()}</th>`).join('')}<th>Flags</th>${showRadio ? '<th>Radio</th>' : ''}</tr>
         ${rows}
       </table>
     `;

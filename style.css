@@ -7190,3 +7190,38 @@ body.ui-theme-nt .bar-value {
 #permalinkFilterChoice::backdrop { background: rgb(0 0 0 / 40%); }
 .comparison-layout { grid-column: 1 / -1; }
 .compare-bar-cell { width: 50%; text-align: left; }
+
+.log-propagation-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+  margin-block: .5rem;
+  white-space: normal;
+}
+
+sh6-propagation button {
+  color: LinkText;
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+.log-propagation-dialog {
+  box-sizing: border-box;
+  width: min(42rem, 94vw);
+  max-height: 85vh;
+  overflow: auto;
+  padding: 1.25rem;
+}
+
+.log-propagation-dialog pre {
+  max-height: 38vh;
+  overflow: auto;
+}
+
+.log-propagation-dialog details {
+  margin-bottom: 1rem;
+}

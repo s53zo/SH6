@@ -1,0 +1,77 @@
+<!doctype html>
+<meta charset="utf-8"><title>Propagation in Log</title>
+<div id="status">RUNNING</div><pre id="result"></pre>
+<iframe id="app" src="../index.html" style="width:1200px;height:850px"></iframe>
+<script>
+(async () => {
+  const wait = async predicate => {
+    for (let i = 0; i < 300; i++) {
+      if (predicate()) return;
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    throw Error('Timed out: ' + predicate);
+  };
+  const check = (condition, message) => { if (!condition) throw Error(message); };
+  try {
+    const frame = document.getElementById('app');
+    await new Promise(resolve => frame.addEventListener('load', resolve, {once: true}));
+    const w = frame.contentWindow, d = frame.contentDocument;
+    await wait(() => w.SH6 && d.querySelector('#navList [data-index]'));
+    const requests = [];
+    const fetch = w.fetch.bind(w);
+    w.fetch = async (url, opts) => {
+      if (!String(url).endsWith('/sondaml/v1/predict')) return fetch(url, opts);
+      const {pairs} = JSON.parse(opts.body);
+      requests.push(pairs);
+      return w.Response.json({model: 'test-model', upstream_revision: 'test-revision', weather: {w1: {test: true}},
+        results: pairs.map(p => ({id: p.id, tx: {callsign:p.tx}, rx: {callsign:p.rx}, predictions: [{
+          weather_id: 'w1', snr_sp_db: -12, sigma_sp_db: 4, mode_assessment: {probability:p.rx === 'TK0C' ? 0 : .69}
+        }]}))});
+    };
+    async function upload(slot, call) {
+      const transfer = new w.DataTransfer();
+      const log = ['START-OF-LOG: 3.0', 'CONTEST: CQ-WW-CW', 'CATEGORY-OPERATOR: SINGLE-OP', 'CALLSIGN: '+call, 'GRID-LOCATOR: JN42JO',
+        'QSO: 7030 CW 2025-11-29 0300 '+call+' 599 15 S53ZO 599 15',
+        'QSO: 1830 CW 2025-11-29 0301 '+call+' 599 15 N2WQ 599 05', 'END-OF-LOG:'].join('\n');
+      transfer.items.add(new w.File([log], slot + '.log'));
+      const input = d.getElementById(slot === 'A' ? 'fileInput' : 'fileInput' + slot);
+      input.files = transfer.files;
+      input.dispatchEvent(new w.Event('change', {bubbles:true}));
+      await wait(() => w.SH6.getSlotById(slot)?.qsoData?.qsos?.length === 2);
+    }
+    async function openLog() {
+      [...d.querySelectorAll('#navList [data-index]')].find(el => el.textContent.trim() === 'Log').click();
+      await wait(() => d.querySelector('[data-toggle-propagation]'));
+    }
+    const cell = (slot, qso) => d.querySelector('sh6-propagation[data-slot="'+slot+'"][data-qso="'+qso+'"] button');
+    await upload('A', 'TK0C');
+    await openLog();
+    check(!requests.length, 'QSO information sent before activation');
+    d.querySelector('[data-toggle-propagation]').click();
+    await wait(() => cell('A',1)?.textContent === '0%');
+    check(requests[0][0].rx_grid === 'JN42JO' && requests[0][0].frequency_khz === 7030, 'Lost grid or exact frequency');
+    check(cell('A',2)?.textContent === '—', 'Unavailable must differ from 0%');
+    cell('A',1).click();
+    await wait(() => d.querySelector('dialog.log-propagation-dialog[open] pre')?.textContent.includes('"outgoing": {'));
+    check(d.querySelector('dialog.log-propagation-dialog[open]').textContent.includes('69%'), 'Missing reverse probability');
+    check(d.querySelector('dialog.log-propagation-dialog[open]').textContent.includes('-12.0 ± 4.0 dB'), 'Missing path uncertainty');
+    const json = JSON.parse(d.querySelector('dialog.log-propagation-dialog[open] pre').textContent);
+    check(json.incoming.weather.w1.test && json.outgoing.result.rx.callsign === 'S53ZO', 'Missing weather or wrong direction');
+    d.querySelector('dialog.log-propagation-dialog[open]').close();
+    const compare = d.querySelector('input[name="compareCount"][value="2"]');
+    compare.checked = true;
+    compare.dispatchEvent(new w.Event('change', {bubbles:true}));
+    await upload('B','N2WQ');
+    await openLog();
+    d.querySelector('[data-toggle-propagation="show"]').click();
+    await wait(() => cell('A',1)?.textContent === '0%' && cell('B',1)?.textContent === '69%');
+    check(requests.flat().filter(p => p.rx === 'N2WQ').length === 1, 'Wrong comparison receiver');
+    d.querySelector('[data-toggle-propagation="hide"]').click();
+    await wait(() => !cell('A',1) && !cell('B',1));
+    document.getElementById('status').textContent = 'PASS';
+  } catch (error) {
+    document.getElementById('status').textContent = 'FAIL';
+    document.getElementById('result').textContent = String(error.stack || error);
+  }
+})();
+</script>

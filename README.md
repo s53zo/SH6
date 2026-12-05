@@ -88,3 +88,4 @@ In the browser, `window.SH6.getPerformance()` returns startup, worker, report-re
   - archive search/load
   - CQ API enrichment
   - optional lookup/spot services
+  - SondaML predictions when enabled in the Log report. SH6 sends station pairs, available grids, UTC times, frequencies or bands, and supported modes to the [prediction service](https://github.com/s53zo/SondaML_client/blob/main/API.md). The percentage estimates reception at the log owner's station under quiet conditions.

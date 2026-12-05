@@ -2,6 +2,11 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.3.68 (2026-12-05)
+
+- Add optional SondaML reception percentages as the last Log column, with directional predictions and weather details. Process up to 1,000 paths per request and retry rate-limited batches.
+- Show CQ zone, ITU zone and grid columns according to the contest exchange.
+
 ## v6.3.67 (2026-12-04)
 
 - Use the logged CQ zone for zone reports and multiplier scoring. CQ WW logs supply the zone in the received exchange. When the log has no valid zone, SH6 uses the CTY lookup.

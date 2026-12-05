@@ -5,11 +5,33 @@ function normalizeCall(value) {
   return String(value || '').trim().toUpperCase().replace(/\s+/g, '');
 }
 
+function scoringMode(mode) {
+  if (mode === 'CW') return 'CW';
+  if (['SSB', 'PH', 'PHONE', 'USB', 'LSB', 'AM', 'FM'].includes(mode)) return 'SSB';
+  return mode ? 'DIG' : '';
+}
+
+function opportunityScope(row, band, mode) {
+  switch (row.countingScope) {
+    case 'per_band': return band;
+    case 'per_mode': return scoringMode(mode);
+    case 'per_band_per_mode': return band && mode ? band + '|' + scoringMode(mode) : '';
+    case 'per_hf_band_group':
+      if (['160M', '80M', '40M'].includes(band)) return 'LOW';
+      if (['20M', '15M', '10M'].includes(band)) return 'HIGH';
+      return band;
+    case 'bartg_hf_mixed': return row.group === 'bartg_continent' ? 'ALL' : band;
+    default: return 'ALL';
+  }
+}
+
 function creditKey(row) {
-  return [row?.group || '', row?.countingScope || '', row?.scopeKey || 'ALL', row?.entityKey || ''].join('|');
+  const scope = opportunityScope(row, row.band, knownMode(row.mode)) || row.scopeKey || 'ALL';
+  return [row.group || '', row.countingScope || '', scope, row.entityKey || ''].join('|');
 }
 
 function finiteTimestamp(value) {
+  if (value == null || value === '') return null;
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
 }
@@ -21,23 +43,73 @@ function normalizeMode(value) {
   return mode;
 }
 
-function isCountryMultiplierGroup(group) {
-  const value = String(group || '').toLowerCase();
-  return value.includes('country') || value.includes('dxcc') || value.includes('wae_');
+export function isDxccOpportunity(row) {
+  const group = String(row.group || '').toLowerCase();
+  const entity = String(row.entityKey || '').toUpperCase();
+  // Mixed ledgers can award both a DXCC and a local district for the same QSO.
+  if (/(?:^|:)DXCC:/.test(entity)) return true;
+  if (/(?:^|:)(?:AREA|STATE|DISTRICT|PROVINCE):/.test(entity)) return false;
+  if (group === 'ha_dx_county_or_country' && /^[A-Z]{2}$/.test(entity)) return false;
+  return group.includes('country') || group.includes('dxcc') || group.includes('wae_');
 }
 
-function eventFitsCandidate(event, candidate) {
+const sixHfBands = ['160M', '80M', '40M', '20M', '15M', '10M'];
+const fiveHfBands = sixHfBands.slice(1);
+// Legacy rule definitions which omit the eligible_bands list.
+const contestBands = {
+  cqww: sixHfBands, cqwpx: sixHfBands, cqwwrtty: fiveHfBands, cqwpxrtty: fiveHfBands,
+  cq160: ['160M'], cq_vhf: ['6M', '2M'], wae: fiveHfBands,
+  wed_minitest_40m: ['40M'], wed_minitest_80m: ['80M']
+};
+
+function knownMode(value) {
+  const token = String(value || '').trim().toUpperCase();
+  return ['', 'UNKNOWN', 'ALL', 'MIXED'].includes(token) ? '' : token;
+}
+
+function observedMode(event) {
+  return knownMode(event?.txMode || event?.tx_mode) || knownMode(event?.mode)
+    || String(event?.comment || '').toUpperCase().match(/\b(CW|SSB|USB|LSB|FT8|FT4|RTTY|PSK31|PSK|JT65|MSK144|FM)\b/)?.[1] || '';
+}
+
+function opportunityEligibility(reference) {
+  const scoring = reference.scoring;
+  const desc = scoring.analyticalMetadata?.targetDescriptors || {};
+  const points = scoring.analyticalMetadata?.rule?.qso_points || {};
+  const bandTable = Object.keys(points.band_points || {});
+  const bands = desc.bands || points.eligible_bands || contestBands[scoring.ruleId] || (bandTable.length ? bandTable : []);
+  const allowed = new Set(bands.map(b => b.toUpperCase()));
+  const excluded = new Set((desc.excludedBands || points.excluded_bands || []).map(b => b.toUpperCase()));
+  const rawModes = new Set((desc.rawModes || points.eligible_modes || []).map(knownMode));
+  const groups = new Set((desc.modes || points.eligible_mode_groups || []).map(normalizeMode));
+  const excludedModes = new Set((desc.excludedModes || points.excluded_modes || []).map(knownMode));
+  const editionMode = knownMode(reference.contestMode)
+    || String(reference.contestId || '').toUpperCase().match(/(?:^|[-_ ])(CW|SSB|RTTY)$/)?.[1] || '';
+  const accepts = (band, mode) => {
+    const b = String(band || '').toUpperCase();
+    if (!b || b === 'UNKNOWN' || excluded.has(b) || (allowed.size && !allowed.has(b))) return false;
+    const m = knownMode(mode);
+    if (!m) return true;
+    if (excludedModes.has(m) || (groups.size && !groups.has(scoringMode(m)))) return false;
+    // Scoring ledgers use DIG for a family even when the actual QSO was RTTY.
+    if (rawModes.size && !rawModes.has(m) && !(m === 'DIG' && [...rawModes].some(raw => scoringMode(raw) === 'DIG'))) return false;
+    if (editionMode && scoringMode(m) !== scoringMode(editionMode)) return false;
+    return !editionMode || scoringMode(editionMode) !== 'DIG' || ['DIG', 'DATA', 'DIGITAL'].includes(editionMode)
+      || m === 'DIG' || m === editionMode;
+  };
+  return { accepts, editionMode };
+}
+
+function eventFitsCandidate(event, candidate, editionMode) {
   const ts = finiteTimestamp(event?.ts ?? event?.timestamp);
   if (ts == null) return false;
   if (Number.isFinite(candidate.contestStartTs) && ts < candidate.contestStartTs) return false;
   if (Number.isFinite(candidate.contestEndTs) && ts > candidate.contestEndTs) return false;
   const band = String(event?.band || '').toUpperCase();
-  if (candidate.band && candidate.band !== 'UNKNOWN' && band && band !== candidate.band) return false;
-  if (candidate.countingScope === 'per_mode' || candidate.countingScope === 'per_band_per_mode') {
-    const mode = normalizeMode(event?.mode || event?.txMode);
-    if (mode && candidate.mode && mode !== candidate.mode) return false;
-  }
-  return true;
+  const mode = knownMode(observedMode(event)) || knownMode(editionMode);
+  const eventScope = opportunityScope(candidate, band, mode);
+  const candidateScope = opportunityScope(candidate, candidate.band, knownMode(candidate.mode)) || candidate.scopeKey;
+  return Boolean(eventScope && eventScope === candidateScope);
 }
 
 function nearestActivity(qsos, ts, band, windowMs) {
@@ -79,7 +151,7 @@ function confidenceExplanation(factors) {
   if (factors.confidence === 'High') return 'At least two same-continent RBN skimmers heard the candidate while the reference was active on the candidate band.';
   if (factors.confidence === 'Medium') return 'Same-continent reception or repeated cluster evidence overlaps reference-station activity.';
   if (factors.confidence === 'Low') return 'Same-continent evidence exists, but reference activity or band alignment is weak.';
-  return 'A comparison log credited this multiplier, but no qualifying same-continent reception evidence was found.';
+  return 'No qualifying same-continent reception evidence was found.';
 }
 
 function comparisonCompatibility(reference, comparison) {
@@ -115,7 +187,11 @@ export function buildMultiplierOpportunities(options = {}) {
     ? options.comparisonSlotIds
     : Array.from(compatibleIds));
   const comparisons = slots.filter((slot) => compatibleIds.has(slot.id) && selectedComparisonIds.has(slot.id));
-  const referenceCredits = new Map((reference.scoring.multiplierCredits || []).map((row) => [creditKey(row), row]));
+  const { accepts: eligible, editionMode } = opportunityEligibility(reference);
+  const ownCall = normalizeCall(reference.callsign);
+  const isOwnCall = call => Boolean(ownCall && normalizeCall(call) === ownCall);
+  const validCredit = row => eligible(row.band, row.mode);
+  const referenceCredits = new Map((reference.scoring.multiplierCredits || []).filter(validCredit).map((row) => [creditKey(row), row]));
   const candidates = new Map();
   const contestStartTs = finiteTimestamp(options.contestStartTs);
   const contestEndTs = finiteTimestamp(options.contestEndTs);
@@ -123,6 +199,7 @@ export function buildMultiplierOpportunities(options = {}) {
 
   for (const slot of comparisons) {
     for (const credit of (slot.scoring?.multiplierCredits || [])) {
+      if (!validCredit(credit) || isOwnCall(credit.callsign)) continue;
       const key = creditKey(credit);
       if (referenceCredits.has(key)) continue;
       let candidate = candidates.get(key);
@@ -132,7 +209,7 @@ export function buildMultiplierOpportunities(options = {}) {
           countingScope: credit.countingScope, scopeKey: credit.scopeKey || 'ALL',
           band: String(credit.band || 'UNKNOWN').toUpperCase(), mode: normalizeMode(credit.mode),
           rawValue: Number(credit.rawCredit || 1), weightedValue: Number(credit.weightedCredit || credit.rawCredit || 1),
-          creditedSlots: [], representativeCallsigns: [], comparisonCredits: [], rejectedCredits: [], evidence: [],
+          creditedSlots: [], representativeCallsigns: [], comparisonCredits: [], rejectedCredits: [], evidence: [], observations: [],
           contestStartTs, contestEndTs
         };
         candidates.set(key, candidate);
@@ -145,6 +222,7 @@ export function buildMultiplierOpportunities(options = {}) {
   }
 
   for (const rejection of (reference.scoring.multiplierRejections || [])) {
+    if (!validCredit(rejection) || isOwnCall(rejection.callsign)) continue;
     const key = creditKey(rejection);
     if (referenceCredits.has(key)) continue;
     let candidate = candidates.get(key);
@@ -153,7 +231,7 @@ export function buildMultiplierOpportunities(options = {}) {
         key, group: rejection.group, entityKey: rejection.entityKey, entityLabel: rejection.entityLabel,
         countingScope: rejection.countingScope, scopeKey: rejection.scopeKey || 'ALL',
         band: String(rejection.band || 'UNKNOWN').toUpperCase(), mode: normalizeMode(rejection.mode),
-        rawValue: 1, weightedValue: 1, creditedSlots: [], representativeCallsigns: [], comparisonCredits: [], rejectedCredits: [], evidence: [],
+        rawValue: 1, weightedValue: 1, creditedSlots: [], representativeCallsigns: [], comparisonCredits: [], rejectedCredits: [], evidence: [], observations: [],
         contestStartTs, contestEndTs
       };
       candidates.set(key, candidate);
@@ -165,10 +243,11 @@ export function buildMultiplierOpportunities(options = {}) {
 
   for (const event of (Array.isArray(options.clusterSpots) ? options.clusterSpots : [])) {
     const ts = finiteTimestamp(event?.ts ?? event?.timestamp);
+    if (!eligible(event.band, observedMode(event)) || isOwnCall(event.dxCall || event.call)) continue;
     if (ts == null || (contestStartTs != null && ts < contestStartTs) || (contestEndTs != null && ts > contestEndTs)) continue;
     for (const entity of (event?.multiplierEntities || [])) {
-      const key = String(entity?.key || '');
-      if (!key || referenceCredits.has(key)) continue;
+      const key = entity?.entityKey ? creditKey(entity) : '';
+      if (!key || referenceCredits.has(key) || !eligible(entity.band || event.band, observedMode(event) || entity.mode)) continue;
       let candidate = candidates.get(key);
       if (!candidate) {
         candidate = {
@@ -177,13 +256,37 @@ export function buildMultiplierOpportunities(options = {}) {
           countingScope: entity.countingScope, scopeKey: entity.scopeKey || 'ALL',
           band: String(entity.band || event.band || 'UNKNOWN').toUpperCase(), mode: normalizeMode(entity.mode || event.mode),
           rawValue: Number(entity.rawValue || 1), weightedValue: Number(entity.weightedValue || entity.rawValue || 1),
-          creditedSlots: [], representativeCallsigns: [], comparisonCredits: [], rejectedCredits: [], evidence: [],
+          creditedSlots: [], representativeCallsigns: [], comparisonCredits: [], rejectedCredits: [], evidence: [], observations: [],
           contestStartTs, contestEndTs, spottedOnly: true
         };
         candidates.set(key, candidate);
       }
       const call = normalizeCall(event?.dxCall || event?.call);
       if (call && !candidate.representativeCallsigns.includes(call)) candidate.representativeCallsigns.push(call);
+    }
+  }
+
+  // Credit records contain a scoring-mode group and can index QTC-inclusive
+  // events. Match the original QSO by number before using its exact frequency.
+  for (const slot of comparisons) {
+    const byNumber = new Map((slot.qsos || []).map(q => [q.qsoNumber, q]));
+    for (const credit of [...(slot.scoring.multiplierCredits || []), ...(slot.scoring.multiplierRejections || [])]) {
+      if (credit.reason && credit.reason !== 'already_credited') continue;
+      if (!validCredit(credit) || isOwnCall(credit.callsign)) continue;
+      const candidate = candidates.get(creditKey(credit));
+      if (!candidate) continue;
+      const call = normalizeCall(credit.callsign);
+      const q = (credit.qsoNumber != null ? byNumber.get(credit.qsoNumber) : null) || slot.qsos?.[credit.qsoIndex];
+      const match = q && (!call || normalizeCall(q.call) === call) && q.band === credit.band && q.ts === credit.timestamp ? q : null;
+      const ts = finiteTimestamp(credit.timestamp);
+      if (ts != null && ((contestStartTs != null && ts < contestStartTs) || (contestEndTs != null && ts > contestEndTs))) continue;
+      if (call && !candidate.representativeCallsigns.includes(call)) candidate.representativeCallsigns.push(call);
+      candidate.observations.push({
+        call, ts, band: credit.band, mode: match?.raw?.SUBMODE || match?.mode || credit.mode,
+        frequencyKHz: match?.freq > 0 ? match.freq * 1000 : null,
+        grid: match?.raw?.GRIDSQUARE || match?.raw?.RECEIVED_WWL || match?.grid || '',
+        source: 'Log ' + slot.id
+      });
     }
   }
 
@@ -204,21 +307,34 @@ export function buildMultiplierOpportunities(options = {}) {
   for (const [source, events] of sources) {
     for (const event of events) {
       const call = normalizeCall(event?.dxCall || event?.call);
-      const keys = candidateKeysByCall.get(call);
-      if (!keys) continue;
+      const mode = observedMode(event);
+      if (!eligible(event.band, mode) || isOwnCall(call)) continue;
+      const keys = new Set(candidateKeysByCall.get(call));
+      if (source === 'cluster') {
+        for (const entity of event.multiplierEntities || []) {
+          const key = creditKey(entity);
+          if (candidates.has(key)) keys.add(key);
+        }
+      }
+      if (!keys.size) continue;
       const receiverCall = normalizeCall(event?.spotter || event?.skimmer);
       const receiverContinent = String(event?.spotterContinent || event?.skimmerContinent || resolveContinent(receiverCall) || '').toUpperCase();
-      if (!referenceContinent || receiverContinent !== referenceContinent) continue;
       for (const key of keys) {
         const candidate = candidates.get(key);
-        if (!eventFitsCandidate(event, candidate)) continue;
+        if (!eventFitsCandidate(event, candidate, editionMode)) continue;
         const ts = finiteTimestamp(event?.ts ?? event?.timestamp);
+        candidate.observations.push({
+          call, ts, band: event.band, mode: mode || editionMode,
+          frequencyKHz: event.freqKHz > 0 ? event.freqKHz : null,
+          grid: event.dxGrid || '', source: source === 'rbn' ? 'RBN' : 'Cluster'
+        });
+        if (!referenceContinent || receiverContinent !== referenceContinent) continue;
         candidate.evidence.push({ ...event, source, dxCall: call, receiverCall, receiverContinent, ts });
       }
     }
   }
 
-  const referenceQsos = (reference.qsos || []).filter((qso) => !qso?.isQtc).slice().sort((a, b) => Number(a.ts) - Number(b.ts));
+  const referenceQsos = (reference.qsos || []).filter((qso) => !qso?.isQtc && eligible(qso.band, qso.mode)).slice().sort((a, b) => Number(a.ts) - Number(b.ts));
   const windowMs = windowMinutes * 60000;
   const outputCandidates = Array.from(candidates.values()).map((candidate) => {
     const rbnSkimmers = new Set();
@@ -243,7 +359,7 @@ export function buildMultiplierOpportunities(options = {}) {
     factors.confidence = classifyConfidence(factors);
     return {
       ...candidate,
-      dxccPrefix: isCountryMultiplierGroup(candidate.group)
+      dxccPrefix: isDxccOpportunity(candidate)
         ? String(candidate.dxccPrefix || candidate.representativeCallsigns.map(resolveDxccPrefix).find(Boolean) || '').toUpperCase()
         : '',
       evidence,
@@ -272,7 +388,7 @@ export function buildMultiplierOpportunities(options = {}) {
   const comparisonLeader = comparisons.slice().sort((a, b) => Number(b.scoring?.computedMultiplierTotal || 0) - Number(a.scoring?.computedMultiplierTotal || 0))[0] || null;
   const aggregateCredits = (credits) => {
     const map = new Map();
-    (credits || []).forEach((credit) => {
+    (credits || []).filter(validCredit).forEach((credit) => {
       const band = String(credit.band || 'UNKNOWN').toUpperCase();
       const mode = normalizeMode(credit.mode) || 'ALL';
       const key = `${band}|${mode}`;
@@ -289,7 +405,7 @@ export function buildMultiplierOpportunities(options = {}) {
   const activityByBandMode = new Map();
   activeSlots.forEach((slot) => {
     const creditModesByBand = new Map();
-    (slot.scoring?.multiplierCredits || []).forEach((credit) => {
+    (slot.scoring?.multiplierCredits || []).filter(validCredit).forEach((credit) => {
       const band = String(credit?.band || '').toUpperCase();
       const mode = normalizeMode(credit?.mode);
       if (!band || !mode) return;
@@ -299,7 +415,7 @@ export function buildMultiplierOpportunities(options = {}) {
     });
     (slot.qsos || []).filter((qso) => !qso?.isQtc).forEach((qso) => {
       const band = String(qso?.band || '').toUpperCase();
-      if (!band || band === 'UNKNOWN') return;
+      if (!eligible(band, qso.mode)) return;
       const creditModes = Array.from(creditModesByBand.get(band) || []);
       const mode = normalizeMode(qso?.mode || qso?.txMode || qso?.submode) || (creditModes.length === 1 ? creditModes[0] : 'ALL');
       const key = `${band}|${mode}`;
@@ -346,34 +462,6 @@ export function buildMultiplierOpportunities(options = {}) {
     })[0];
     gap.strongestOpportunity = strongest?.dxccPrefix || strongest?.entityLabel || '';
   });
-  const timelineSlots = [reference, ...comparisons];
-  const timelineHours = new Set();
-  const creditsBySlotHour = new Map();
-  timelineSlots.forEach((slot) => {
-    const byHour = new Map();
-    (slot.scoring?.multiplierCredits || []).forEach((credit) => {
-      const ts = finiteTimestamp(credit.timestamp);
-      if (ts == null) return;
-      const hourTs = Math.floor(ts / 3600000) * 3600000;
-      timelineHours.add(hourTs);
-      const row = byHour.get(hourTs) || { raw: 0, weighted: 0 };
-      row.raw += Number(credit.rawCredit || 0);
-      row.weighted += Number(credit.weightedCredit || credit.rawCredit || 0);
-      byHour.set(hourTs, row);
-    });
-    creditsBySlotHour.set(slot.id, byHour);
-  });
-  const cumulative = new Map(timelineSlots.map((slot) => [slot.id, { raw: 0, weighted: 0 }]));
-  const creditTimeline = Array.from(timelineHours).sort((a, b) => a - b).map((hourTs) => ({
-    hourTs,
-    slots: timelineSlots.map((slot) => {
-      const running = cumulative.get(slot.id);
-      const added = creditsBySlotHour.get(slot.id)?.get(hourTs) || { raw: 0, weighted: 0 };
-      running.raw += added.raw;
-      running.weighted += added.weighted;
-      return { slotId: slot.id, callsign: slot.callsign || slot.id, raw: running.raw, weighted: running.weighted, newRaw: added.raw, newWeighted: added.weighted };
-    })
-  }));
   return {
     supported: true,
     referenceSlotId: reference.id,
@@ -391,7 +479,6 @@ export function buildMultiplierOpportunities(options = {}) {
     comparisonLeaderRawTotal: Number(comparisonLeader?.scoring?.computedRawMultiplierTotal || 0),
     comparisonLeaderWeightedTotal: Number(comparisonLeader?.scoring?.computedMultiplierTotal || 0),
     bandModeGaps,
-    creditTimeline,
     confidenceCounts,
     candidates: outputCandidates.sort((a, b) => b.weightedValue - a.weightedValue || a.entityLabel.localeCompare(b.entityLabel))
   };

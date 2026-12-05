@@ -8,6 +8,10 @@ function firstGrid(...values) {
   return values.map(value => String(value || '').trim().toUpperCase()).find(value => gridPattern.test(value));
 }
 
+export function supportsPropagationBand(band) {
+  return bands.has(String(band || '').trim().toLowerCase());
+}
+
 export function buildPropagationPair(qso, { stationCall, stationGrid } = {}, reverse = false) {
   const local = String(qso?.raw?.STATION_CALLSIGN || stationCall || '').trim().toUpperCase();
   const remote = String(qso?.call || '').trim().toUpperCase();
@@ -18,7 +22,7 @@ export function buildPropagationPair(qso, { stationCall, stationGrid } = {}, rev
     return { error: 'A past QSO date and time are required.' };
   }
   const band = String(qso.band || '').trim().toLowerCase();
-  if (!bands.has(band)) return { error: 'SondaML covers 80, 60, 40, 30, 20, 17, 15, 12 and 10 metres.' };
+  if (!supportsPropagationBand(band)) return { error: 'SondaML covers 80, 60, 40, 30, 20, 17, 15, 12 and 10 metres.' };
   const [date, time] = new Date(qso.ts).toISOString().split('T');
   const at = date.split('-').reverse().join('/') + ' ' + time.slice(0, 5);
   const localGrid = firstGrid(qso.raw?.MY_GRIDSQUARE, qso.myGrid, stationGrid);

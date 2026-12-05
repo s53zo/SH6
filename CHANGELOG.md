@@ -2,6 +2,11 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.3.70 (2026-12-05)
+
+- Show peak modeled reception for eligible DXCC opportunities at the selected reference station, with observation details and labeled CTY location estimates.
+- Filter opportunities by contest band and mode before aggregation. Remove the cumulative-credit table and hourly evidence display from the opportunity report.
+
 ## v6.3.69 (2026-12-05)
 
 - In two-log comparisons, show reception at each log owner and at the other entrant for the same QSO. Each percentage opens the corresponding receiver’s prediction.

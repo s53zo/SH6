@@ -53,18 +53,62 @@ export function createMultiplierOpportunitiesView(deps = {}) {
     </section>`;
   }
 
-  function renderTable(candidates) {
+  function renderPropagationCell(row, propagation, receiver) {
+    const estimate = propagation?.results?.get(row.key);
+    if (!estimate) {
+      const status = propagation?.status;
+      if (status === 'ready') return '<span title="Propagation estimates are available for DXCC multipliers only.">—</span>';
+      const label = status === 'loading' ? 'Calculating' : status === 'error' ? 'Calculation failed' : 'Not calculated';
+      return `<span aria-label="${label}" title="${label}">${status === 'loading' ? '…' : '—'}</span>`;
+    }
+    const { best, probability, evaluated, count, reason } = estimate;
+    if (!best || !Number.isFinite(probability)) {
+      return `<span class="mult-op-propagation-unavailable">— ${escapeHtml(reason || 'Model unavailable')}</span>`;
+    }
+    const pct = Math.round(probability * 100) + '%';
+    const tx = best.call || displayMultiplier(row);
+    const frequency = Number.isFinite(best.frequencyKHz)
+      ? formatNumber(best.frequencyKHz) + ' kHz' : 'Band centre';
+    return `<details class="mult-op-propagation-detail">
+      <summary aria-label="${escapeAttr('Peak reception ' + pct + ' at ' + receiver + ' for ' + displayMultiplier(row))}">${pct}</summary>
+      <div>
+        <p><strong>${escapeHtml(tx)} → ${escapeHtml(receiver)}</strong></p>
+        <p>${escapeHtml(formatDate(best.ts))} · ${escapeHtml(best.band)} · ${frequency} · ${escapeHtml(best.mode)}</p>
+        <p>${escapeHtml(best.source)} · ${escapeHtml(best.locationSource)}${best.grid ? ' (' + escapeHtml(best.grid) + ')' : ''}</p>
+        <p>Observations evaluated: ${formatNumber(evaluated)} of ${formatNumber(count)}.</p>
+      </div>
+    </details>`;
+  }
+
+  function renderPropagationControls(propagation) {
+    const status = propagation?.status || 'idle';
+    if (status === 'ready') return '';
+    const loading = status === 'loading';
+    const action = status === 'error' ? 'Retry propagation' : 'Calculate propagation';
+    const statusText = loading
+      ? `Calculating propagation${propagation.total ? ' · ' + formatNumber(propagation.done || 0) + '/' + formatNumber(propagation.total) : '…'}`
+      : status === 'error' ? propagation.error || 'Propagation calculation failed.' : '';
+    return `<div class="mult-op-propagation-controls">
+      <button type="button" class="button" data-mult-op-propagation${loading ? ' disabled' : ' aria-describedby="mult-op-propagation-help"'}>${action}</button>
+      ${statusText ? `<span role="status" data-mult-op-progress>${escapeHtml(statusText)}</span>` : ''}
+      ${status === 'idle' || status === 'error' ? '<small id="mult-op-propagation-help">Sends station pairs, available grids, times, frequencies and modes to SondaML.</small>' : ''}
+    </div>`;
+  }
+
+  function renderTable(candidates, propagation, receiver) {
     const visible = candidates.slice(0, 500);
     return `<section class="mult-op-section" aria-labelledby="mult-op-table-title">
       <div class="mult-op-section-head"><h2 id="mult-op-table-title">Opportunity table</h2><p>${formatNumber(candidates.length)} entities${candidates.length > visible.length ? `; first ${formatNumber(visible.length)} shown` : ''}</p></div>
+      <p class="mult-op-limitation">For each DXCC multiplier, Propagation % shows the highest modeled chance of reception at ${escapeHtml(receiver)} under quiet conditions across the observed times.</p>
       <div class="table-wrap table-wrap--tall"><table class="sticky-head"><thead><tr>
-        <th>DXCC / multiplier</th><th>Band</th><th>Value</th><th>Found by</th><th>Candidate calls</th><th>Evidence</th><th>Reference activity</th><th>Confidence</th><th>Details</th>
+        <th>DXCC / multiplier</th><th>Band</th><th>Value</th><th>Found by</th><th>Candidate calls</th><th>Evidence</th><th>Reference activity</th><th>Confidence</th><th>Propagation %</th><th>Details</th>
       </tr></thead><tbody>${visible.map((row) => `<tr>
         <td title="${escapeAttr(row.entityLabel)}">${escapeHtml(displayMultiplier(row))}</td><td>${escapeHtml(row.band)}</td><td>${formatNumber(row.weightedValue)}</td><td>${escapeHtml(row.creditedSlots.join(', ') || 'Spots')}</td><td>${escapeHtml(row.representativeCallsigns.slice(0, 3).join(', ') || 'N/A')}</td>
         <td>${escapeHtml(row.strongestEvidenceSource)}${row.strongestEvidenceSource !== 'None' ? ` · ${formatNumber((row.factors?.distinctRbnSkimmers || 0) + (row.factors?.distinctClusterSpotters || 0))} rx` : ''}</td><td>${row.factors?.sameBandActivity ? 'Same band' : (row.factors?.referenceActive ? 'Other band' : 'Off time')}</td>
         <td><span class="mult-op-confidence mult-op-confidence--${escapeAttr(row.confidence.toLowerCase().replace(/\s+/g, '-'))}">${escapeHtml(row.confidence)}</span></td>
+        <td>${renderPropagationCell(row, propagation, receiver)}</td>
         <td><button type="button" class="mult-op-inspect" data-candidate-key="${escapeAttr(row.key)}" aria-label="Inspect ${escapeAttr(displayMultiplier(row))}">View</button></td>
-      </tr>`).join('') || '<tr><td colspan="9">No opportunities match the active filters.</td></tr>'}</tbody></table></div>
+      </tr>`).join('') || '<tr><td colspan="10">No opportunities match the active filters.</td></tr>'}</tbody></table></div>
     </section>`;
   }
 
@@ -84,25 +128,6 @@ export function createMultiplierOpportunitiesView(deps = {}) {
     </section>`;
   }
 
-  function renderTimeline(model) {
-    const byHour = new Map();
-    (model.candidates || []).forEach((candidate) => (candidate.evidence || []).forEach((event) => {
-      const hour = new Date(event.ts).toISOString().slice(0, 13) + ':00Z';
-      const row = byHour.get(hour) || { events: 0, high: new Set(), medium: new Set() };
-      row.events += 1;
-      if (candidate.confidence === 'High') row.high.add(candidate.key);
-      if (candidate.confidence === 'Medium') row.medium.add(candidate.key);
-      byHour.set(hour, row);
-    }));
-    const timelineSlots = model.creditTimeline?.[0]?.slots || [];
-    return `<section class="mult-op-section" aria-labelledby="mult-op-timeline-title"><div class="mult-op-section-head"><h2 id="mult-op-timeline-title">Opportunity timeline</h2></div>
-      <div class="table-wrap"><table><thead><tr><th>UTC hour</th>${timelineSlots.map((slot) => `<th>${escapeHtml(slot.callsign)} cumulative</th><th>${escapeHtml(slot.callsign)} new</th>`).join('')}<th>Reference state</th></tr></thead><tbody>
-        ${(model.creditTimeline || []).map((row) => `<tr><td>${escapeHtml(formatDate(row.hourTs))}</td>${row.slots.map((slot) => `<td>${formatNumber(slot.weighted)}</td><td>${formatNumber(slot.newWeighted)}</td>`).join('')}<td>${Number(row.slots[0]?.newRaw || 0) === 0 ? 'Multiplier drought' : 'New multipliers'}</td></tr>`).join('') || '<tr><td>No credit timeline is available.</td></tr>'}
-      </tbody></table></div>
-      <div class="mult-op-timeline">${Array.from(byHour.entries()).sort(([a], [b]) => a.localeCompare(b)).map(([hour, row]) => `<div><time>${escapeHtml(hour)}</time><span style="--density:${Math.min(100, row.events * 8)}%"></span><strong>${formatNumber(row.events)} evidence</strong><small>${formatNumber(row.high.size)} high, ${formatNumber(row.medium.size)} medium</small></div>`).join('') || '<p>No qualifying evidence timeline is available.</p>'}</div>
-    </section>`;
-  }
-
   function render(model, options = {}) {
     if (!model?.supported) return `<div class="report-empty"><h2>Multiplier Opportunities</h2><p>${escapeHtml(model?.reason || 'Multiplier analysis is unavailable.')}</p></div>`;
     const filters = options.filters || {};
@@ -116,7 +141,7 @@ export function createMultiplierOpportunitiesView(deps = {}) {
       if (filters.evidence && row.strongestEvidenceSource !== filters.evidence) return false;
       return true;
     });
-    const selected = model.candidates.find((row) => row.key === options.selectedCandidateKey) || candidates[0] || null;
+    const selected = candidates.find((row) => row.key === options.selectedCandidateKey) || candidates[0] || null;
     const incompatibilities = model.compatibility.filter((row) => !row.compatible);
     return `<div class="mult-op-report">
       <header class="mult-op-header"><div><h1>Multiplier Opportunities</h1></div>
@@ -124,6 +149,7 @@ export function createMultiplierOpportunitiesView(deps = {}) {
           <label>Reference log<select id="mult-op-reference">${slots.map((slot) => option(slot.id, `${slot.id}: ${slot.callsign || slot.label}`, model.referenceSlotId)).join('')}</select></label>
           <label>Activity window<select id="mult-op-window">${[5, 10, 15, 30, 60].map((value) => option(String(value), `${value} minutes`, String(model.windowMinutes))).join('')}</select></label>
           <button type="button" data-mult-op-rbn${options.rbnStatus === 'loading' ? ' disabled' : ''}>${options.rbnStatus === 'loading' ? 'Loading RBN...' : 'Load candidate RBN'}</button>
+          ${options.staticExport || !model.candidates.length ? '' : renderPropagationControls(options.propagation)}
         </div>
       </header>
       ${incompatibilities.length ? `<div class="notice warning">${escapeHtml(incompatibilities.map((row) => `${row.slotId}: ${row.reason}`).join(' '))} Incompatible logs are shown separately and excluded from gap totals.</div>` : ''}
@@ -137,9 +163,8 @@ export function createMultiplierOpportunitiesView(deps = {}) {
         <label>Confidence<select id="mult-op-confidence">${option('', 'All confidence', filters.confidence || '')}${['High', 'Medium', 'Low', 'No evidence'].map((value) => option(value, value, filters.confidence || '')).join('')}</select></label>
         <label>Evidence source<select id="mult-op-evidence">${option('', 'All evidence', filters.evidence || '')}${['RBN + cluster', 'RBN', 'Cluster', 'None'].map((value) => option(value, value, filters.evidence || '')).join('')}</select></label>
       </section>
-      ${renderTable(candidates)}
+      ${renderTable(candidates, options.propagation, model.referenceCallsign)}
       ${renderDrilldown(selected)}
-      ${renderTimeline(model)}
       <section class="mult-op-section" aria-labelledby="mult-op-export-title"><div class="mult-op-section-head"><h2 id="mult-op-export-title">Export</h2></div><div class="mult-op-export-actions">
         <button type="button" data-mult-op-export="ledger">Multiplier ledger CSV</button><button type="button" data-mult-op-export="candidates">Candidates CSV</button><button type="button" data-mult-op-export="evidence">Evidence CSV</button><button type="button" data-mult-op-export="bands">Band/mode CSV</button>
       </div></section>

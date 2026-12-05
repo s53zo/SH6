@@ -118,26 +118,34 @@
 .mult-op-confidence--low { color: #8b3e12; }
 .mult-op-confidence--no-evidence { color: #59636e; }
 
-.mult-op-timeline {
+.mult-op-propagation-controls {
   display: grid;
-  gap: 0.35rem;
-  margin-top: 0.75rem;
+  align-content: start;
+  gap: .25rem;
+  max-width: 22rem;
+  white-space: normal;
 }
 
-.mult-op-timeline > div {
-  display: grid;
-  grid-template-columns: minmax(10rem, 13rem) minmax(6rem, 1fr) 7rem 9rem;
-  align-items: center;
-  gap: 0.6rem;
-  min-height: 2rem;
+.mult-op-propagation-detail summary {
+  cursor: pointer;
+  color: var(--link-color, #164c91);
+  text-decoration: underline;
 }
 
-.mult-op-timeline span {
-  display: block;
-  width: var(--density);
-  min-width: 2px;
-  height: 0.55rem;
-  background: #16715f;
+.mult-op-propagation-detail > div,
+.mult-op-propagation-unavailable {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.mult-op-propagation-detail > div {
+  min-width: 12rem;
+  max-width: 22rem;
+  text-align: left;
+}
+
+.mult-op-propagation-detail p {
+  margin: .35rem 0;
 }
 
 @media (max-width: 760px) {
@@ -155,14 +163,6 @@
   .mult-op-controls label,
   .mult-op-filters label {
     min-width: 0;
-  }
-
-  .mult-op-timeline > div {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .mult-op-timeline span {
-    grid-column: 1 / -1;
   }
 }
 

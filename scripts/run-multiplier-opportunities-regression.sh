@@ -126,6 +126,43 @@ const cqModel = buildMultiplierOpportunities({
 });
 assert(cqModel.supported && cqModel.candidates[0]?.group === 'country', 'Non-WAE multiplier contests must use the same ledger opportunity model', cqModel);
 
+// A contest's bands/modes, receiver continent, and SondaML coverage are
+// independent. 160 m is eligible for CQ WW even with no same-continent spot.
+const cqRef = {
+  ...slots[0], callsign:'TK0C', contestMode:'CW',
+  scoring:{...slots[0].scoring, ruleId:'cqww', multiplierPerspective:cqPerspective, multiplierCredits:[cqCredit]},
+  qsos:[{call:'JA1ABC',band:'20M',mode:'CW',ts:base}]
+};
+const cqSpot = (band, call='KL5DX', comment='', country='ALASKA') => ({
+  band, dxCall:call, ts:base, comment, freqKHz:1825, spotterContinent:'NA',
+  multiplierEntities:[{group:'country',countingScope:'per_band',scopeKey:band,band,entityKey:country,entityLabel:country,
+    key:['country','per_band',band,country].join('|')}]
+});
+const cqSpots = ['160M','30M','UNKNOWN','6M','70CM','17M'].map(band=>cqSpot(band));
+cqSpots.push(cqSpot('10M','KL5DX','FT8'), cqSpot('15M','TK0C'), cqSpot('20M','JA1ABC','','JAPAN'));
+cqRef.scoring.multiplierRejections=[{...cqCredit,scopeKey:undefined,reason:'duplicate_qso'}];
+const cqFiltered=buildMultiplierOpportunities({slots:[cqRef],clusterSpots:cqSpots});
+assert(cqFiltered.candidates.length===1 && cqFiltered.candidates[0].band==='160M','Filter before candidate creation; omit self and already-credited scoped rejections',cqFiltered.candidates);
+assert(cqFiltered.candidates[0].evidence.length===0 && cqFiltered.candidates[0].observations[0]?.frequencyKHz===1825
+  && cqFiltered.candidates[0].observations[0].mode==='CW','A spot from outside the reference continent is still a timed path observation');
+// A single country credit can span bands. Each observed path retains its actual band.
+for (const [scope, expectedBands] of [['once_total', ['40M','10M']], ['per_mode', ['40M','10M']], ['per_hf_band_group', ['10M']], ['per_band', []]]) {
+  const reference = {...cqRef, scoring:{...cqRef.scoring,multiplierCredits:[],multiplierRejections:[]}};
+  const award = {...cqCredit,countingScope:scope,scopeKey:undefined};
+  const rival = {...reference,id:'B',callsign:'4O3A',scoring:{...reference.scoring,multiplierCredits:[award]}};
+  const spots = ['40M','10M'].map(band=>({band,dxCall:'JA1ABC',ts:base,mode:'CW',freqKHz:band==='40M'?7005:28005}));
+  const row=buildMultiplierOpportunities({slots:[reference,rival],rbnSpots:spots}).candidates[0];
+  assert(JSON.stringify(row.observations.filter(o=>o.source==='RBN').map(o=>o.band))===JSON.stringify(expectedBands),'Associate spots by scorer counting scope: '+scope,row);
+}
+
+const originalQso = {call:'F1A',band:'20M',mode:'CW',ts:base,freq:14.012,grid:'JN75AB',qsoNumber:88};
+const testCredit={...cqCredit,entityKey:'FRANCE',entityLabel:'France',callsign:'F1A',qsoNumber:88,qsoIndex:4};
+const fromLog=buildMultiplierOpportunities({slots:[cqRef,{...cqRef,id:'B',callsign:'4O3A',qsos:[originalQso],scoring:{...cqRef.scoring,multiplierCredits:[testCredit],multiplierRejections:[]}}]});
+const observation=fromLog.candidates[0].observations[0];
+assert(observation.source==='Log B' && observation.ts===base && observation.frequencyKHz===14012 && observation.grid==='JN75AB', 'Use original QSO by number with QTC-inclusive scorer indexes',observation);
+const vhf={...cqRef, scoring:{...cqRef.scoring,ruleId:'example',multiplierCredits:[],multiplierRejections:[],analyticalMetadata:{targetDescriptors:{bands:['6M','2M'],excludedBands:['2M']}}}};
+const restricted=buildMultiplierOpportunities({slots:[vhf],clusterSpots:['6M','160M','2M'].map(b=>cqSpot(b))});
+assert(restricted.candidates.length===1 && restricted.candidates[0].band==='6M','Use each rule’s explicit bands and exclusions instead of hard-coding HF bands for all contests');
 const unsupported = buildMultiplierOpportunities({
   slots: [{ id: 'A', scoring: { ruleId: 'rf', multiplierModelSupported: false } }], referenceSlotId: 'A'
 });

@@ -2428,13 +2428,14 @@
         const [name, cqZone, ituZone, continent, lat, lon, tz, ...restFields] = fields;
         const prefixBlock = restFields.join(':').replace(/;+$/, '');
         const prefixes = prefixBlock.split(/[, \t]+/).filter(Boolean);
+        const latVal = parseFloat(lat);
         const lonVal = parseFloat(lon);
         const base = {
           country: name,
           cqZone: parseInt(cqZone, 10) || null,
           ituZone: parseInt(ituZone, 10) || null,
           continent: (continent || '').trim() || null,
-          lat: parseFloat(lat) || null,
+          lat: Number.isFinite(latVal) ? latVal : null,
           lon: Number.isFinite(lonVal) ? -lonVal : null,
           tz: parseFloat(tz) || null
         };
@@ -2465,13 +2466,14 @@
       if (countryFields.length < 7) continue;
       const [name, cqZone, ituZone, continent, lat, lon, tz, restFields] = countryFields;
       const suffix = restFields ? restFields.split(/[;,]/) : [];
+      const latVal = parseFloat(lat);
       const lonVal = parseFloat(lon);
       const base = {
         country: name,
         cqZone: parseInt(cqZone, 10) || null,
         ituZone: parseInt(ituZone, 10) || null,
         continent: (continent || '').trim() || null,
-        lat: parseFloat(lat) || null,
+        lat: Number.isFinite(latVal) ? latVal : null,
         lon: Number.isFinite(lonVal) ? -lonVal : null,
         tz: parseFloat(tz) || null
       };

@@ -182,7 +182,7 @@
 
   let reports = [];
 
-  const APP_VERSION = 'v6.3.69';
+  const APP_VERSION = 'v6.3.70';
   const EMPTY_ANALYSIS_RESOURCE_LIST = Object.freeze([]);
   const performanceTimeline = {
     events: [],
@@ -286,40 +286,40 @@
   ]);
   const COMPARE_PERSPECTIVE_STORAGE_KEY = 'sh6_compare_perspectives_v1';
   const COMPARE_PERSPECTIVE_LIMIT = 12;
-  const COMPARE_WORKSPACE_MODULE_URL = './modules/compare/workspace-ui.js?v=6.3.69';
-  const COMPARE_CONTROLLER_RUNTIME_MODULE_URL = './modules/compare/controller-runtime.js?v=6.3.69';
-  const COMPARE_INSIGHTS_MODEL_MODULE_URL = './modules/compare/insights-model.js?v=6.3.69';
-  const COMPARE_INSIGHTS_UI_MODULE_URL = './modules/compare/insights-ui.js?v=6.3.69';
-  const RETAINED_RUNTIME_MODULE_URL = './modules/reports/retained-runtime.js?v=6.3.69';
-  const NAVIGATION_RUNTIME_MODULE_URL = './modules/ui/navigation-runtime.js?v=6.3.69';
-  const STORAGE_RUNTIME_MODULE_URL = './modules/storage/runtime.js?v=6.3.69';
-  const ARCHIVE_CLIENT_MODULE_URL = './modules/archive/client.js?v=6.3.69';
-  const ARCHIVE_SEARCH_RUNTIME_MODULE_URL = './modules/archive/search-runtime.js?v=6.3.69';
-  const LOAD_PANEL_RUNTIME_MODULE_URL = './modules/ui/load-panel-runtime.js?v=6.3.69';
-  const ANALYSIS_CONTROLS_RUNTIME_MODULE_URL = './modules/ui/analysis-controls-runtime.js?v=6.3.69';
-  const COACH_RUNTIME_MODULE_URL = './modules/coach/runtime.js?v=6.3.69';
-  const CANVAS_ZOOM_RUNTIME_MODULE_URL = './modules/ui/canvas-zoom-runtime.js?v=6.3.69';
-  const RBN_SIGNAL_EXPORT_RUNTIME_MODULE_URL = './modules/spots/signal-export-runtime.js?v=6.3.69';
-  const SPOTS_COMPARE_RUNTIME_MODULE_URL = './modules/spots/compare-runtime.js?v=6.3.69';
-  const SPOTS_DRILLDOWN_RUNTIME_MODULE_URL = './modules/spots/drilldown-runtime.js?v=6.3.69';
-  const SPOTS_COACH_SUMMARY_RUNTIME_MODULE_URL = './modules/spots/coach-summary-runtime.js?v=6.3.69';
-  const SPOTS_DIAGNOSTICS_RUNTIME_MODULE_URL = './modules/spots/diagnostics-runtime.js?v=6.3.69';
-  const SPOTS_CHARTS_RUNTIME_MODULE_URL = './modules/spots/charts-runtime.js?v=6.3.69';
-  const SPOTS_DATA_RUNTIME_MODULE_URL = './modules/spots/data-runtime.js?v=6.3.69';
-  const SPOTS_ACTIONS_RUNTIME_MODULE_URL = './modules/spots/actions-runtime.js?v=6.3.69';
-  const RBN_COMPARE_CHART_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-chart-runtime.js?v=6.3.69';
-  const RBN_COMPARE_VIEW_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-view-runtime.js?v=6.3.69';
-  const RBN_COMPARE_MODEL_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-model-runtime.js?v=6.3.69';
-  const RBN_COMPARE_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-runtime.js?v=6.3.69';
-  const INVESTIGATION_ACTIONS_RUNTIME_MODULE_URL = './modules/ui/investigation-actions-runtime.js?v=6.3.69';
-  const INVESTIGATION_WORKSPACE_MODULE_URL = './modules/reports/investigation-workspace.js?v=6.3.69';
-  const SESSION_CODEC_MODULE_URL = './modules/session/codec.js?v=6.3.69';
-  const SESSION_PERSPECTIVES_MODULE_URL = './modules/session/perspectives.js?v=6.3.69';
-  const EXPORT_RUNTIME_MODULE_URL = './modules/export/runtime.js?v=6.3.69';
-  const QTC_RUNTIME_MODULE_URL = './modules/qtc/runtime.js?v=6.3.69';
-  const MULTIPLIER_OPPORTUNITIES_MODEL_MODULE_URL = './modules/multipliers/opportunities-model.js?v=6.3.69';
-  const MULTIPLIER_OPPORTUNITIES_VIEW_MODULE_URL = './modules/multipliers/opportunities-view.js?v=6.3.69';
-  const RADIO_RUNTIME_MODULE_URL = './modules/radio/runtime.js?v=6.3.69';
+  const COMPARE_WORKSPACE_MODULE_URL = './modules/compare/workspace-ui.js?v=6.3.70';
+  const COMPARE_CONTROLLER_RUNTIME_MODULE_URL = './modules/compare/controller-runtime.js?v=6.3.70';
+  const COMPARE_INSIGHTS_MODEL_MODULE_URL = './modules/compare/insights-model.js?v=6.3.70';
+  const COMPARE_INSIGHTS_UI_MODULE_URL = './modules/compare/insights-ui.js?v=6.3.70';
+  const RETAINED_RUNTIME_MODULE_URL = './modules/reports/retained-runtime.js?v=6.3.70';
+  const NAVIGATION_RUNTIME_MODULE_URL = './modules/ui/navigation-runtime.js?v=6.3.70';
+  const STORAGE_RUNTIME_MODULE_URL = './modules/storage/runtime.js?v=6.3.70';
+  const ARCHIVE_CLIENT_MODULE_URL = './modules/archive/client.js?v=6.3.70';
+  const ARCHIVE_SEARCH_RUNTIME_MODULE_URL = './modules/archive/search-runtime.js?v=6.3.70';
+  const LOAD_PANEL_RUNTIME_MODULE_URL = './modules/ui/load-panel-runtime.js?v=6.3.70';
+  const ANALYSIS_CONTROLS_RUNTIME_MODULE_URL = './modules/ui/analysis-controls-runtime.js?v=6.3.70';
+  const COACH_RUNTIME_MODULE_URL = './modules/coach/runtime.js?v=6.3.70';
+  const CANVAS_ZOOM_RUNTIME_MODULE_URL = './modules/ui/canvas-zoom-runtime.js?v=6.3.70';
+  const RBN_SIGNAL_EXPORT_RUNTIME_MODULE_URL = './modules/spots/signal-export-runtime.js?v=6.3.70';
+  const SPOTS_COMPARE_RUNTIME_MODULE_URL = './modules/spots/compare-runtime.js?v=6.3.70';
+  const SPOTS_DRILLDOWN_RUNTIME_MODULE_URL = './modules/spots/drilldown-runtime.js?v=6.3.70';
+  const SPOTS_COACH_SUMMARY_RUNTIME_MODULE_URL = './modules/spots/coach-summary-runtime.js?v=6.3.70';
+  const SPOTS_DIAGNOSTICS_RUNTIME_MODULE_URL = './modules/spots/diagnostics-runtime.js?v=6.3.70';
+  const SPOTS_CHARTS_RUNTIME_MODULE_URL = './modules/spots/charts-runtime.js?v=6.3.70';
+  const SPOTS_DATA_RUNTIME_MODULE_URL = './modules/spots/data-runtime.js?v=6.3.70';
+  const SPOTS_ACTIONS_RUNTIME_MODULE_URL = './modules/spots/actions-runtime.js?v=6.3.70';
+  const RBN_COMPARE_CHART_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-chart-runtime.js?v=6.3.70';
+  const RBN_COMPARE_VIEW_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-view-runtime.js?v=6.3.70';
+  const RBN_COMPARE_MODEL_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-model-runtime.js?v=6.3.70';
+  const RBN_COMPARE_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-runtime.js?v=6.3.70';
+  const INVESTIGATION_ACTIONS_RUNTIME_MODULE_URL = './modules/ui/investigation-actions-runtime.js?v=6.3.70';
+  const INVESTIGATION_WORKSPACE_MODULE_URL = './modules/reports/investigation-workspace.js?v=6.3.70';
+  const SESSION_CODEC_MODULE_URL = './modules/session/codec.js?v=6.3.70';
+  const SESSION_PERSPECTIVES_MODULE_URL = './modules/session/perspectives.js?v=6.3.70';
+  const EXPORT_RUNTIME_MODULE_URL = './modules/export/runtime.js?v=6.3.70';
+  const QTC_RUNTIME_MODULE_URL = './modules/qtc/runtime.js?v=6.3.70';
+  const MULTIPLIER_OPPORTUNITIES_MODEL_MODULE_URL = './modules/multipliers/opportunities-model.js?v=6.3.70';
+  const MULTIPLIER_OPPORTUNITIES_VIEW_MODULE_URL = './modules/multipliers/opportunities-view.js?v=6.3.70';
+  const RADIO_RUNTIME_MODULE_URL = './modules/radio/runtime.js?v=6.3.70';
   const SQLJS_BASE_URLS = [
     'https://cdn.jsdelivr.net/npm/sql.js@1.8.0/dist/',
     'https://unpkg.com/sql.js@1.8.0/dist/'
@@ -625,6 +625,7 @@
   }
 
   function resetMainSlot() {
+    clearOpportunityPropagation();
     propagationUI?.stop('A');
     closeCategoryPrompt('A');
     state.logFile = null;
@@ -659,6 +660,7 @@
   function resetCompareSlot(slotId) {
     const idx = COMPARE_SLOT_IDS.indexOf(String(slotId || '').toUpperCase());
     if (idx < 0) return;
+    clearOpportunityPropagation();
     propagationUI?.stop(COMPARE_SLOT_IDS[idx]);
     closeCategoryPrompt(COMPARE_SLOT_IDS[idx]);
     if (state.compareSlots[idx]) {
@@ -1605,6 +1607,8 @@
   let multiplierOpportunitiesCsvBuilder = null;
   let multiplierOpportunitiesView = null;
   let multiplierOpportunitiesModelCache = null;
+  let opportunityPropagation = null;
+  let opportunityPropagationClient = null;
   let multiplierOverviewRuntime = null;
   const multiplierOverviewSources = new WeakMap();
   const multiplierSpotCreditKeyCache = new WeakMap();
@@ -2055,8 +2059,8 @@
 
   async function loadMultiplierOverviewModule() {
     const [model, view] = await Promise.all([
-      import('./modules/multipliers/overview-model.js?v=6.3.69'),
-      import('./modules/multipliers/overview-view.js?v=6.3.69')
+      import('./modules/multipliers/overview-model.js?v=6.3.70'),
+      import('./modules/multipliers/overview-view.js?v=6.3.70')
     ]);
     multiplierOverviewRuntime = { ...model, ...view };
   }
@@ -2273,6 +2277,7 @@
             normalizeAnalysisMode,
             clearAnalysisModeSuggestion,
             onCompareCountChange: () => {
+              clearOpportunityPropagation();
               if (propagationUI) {
                 for (const id of ['A', ...COMPARE_SLOT_IDS]) propagationUI.stop(id);
               }
@@ -3602,7 +3607,8 @@
         entityKey,
         entityLabel: group.includes('country') || group.includes('dxcc') || group.includes('wae_') || group.includes('country_entities')
           ? String(prefix.country || entityKey)
-          : entityKey,
+          : group.startsWith('cq_zone') ? `CQ zone ${entityKey}`
+          : group === 'itu_zone' ? `ITU zone ${entityKey}` : entityKey,
         countingScope: perspective.countingScope,
         scopeKey,
         band,
@@ -7014,6 +7020,11 @@ function syncEngineCompareLogForSlot(slot) {
     const deferUiRefresh = renderOptions && renderOptions.deferUiRefresh === true;
     const target = getSlotById(slotId);
     if (!target) return null;
+    clearOpportunityPropagation();
+    state.multiplierOpportunitiesRbnSpots = [];
+    state.multiplierOpportunitiesRbnCalls = new Set();
+    state.multiplierOpportunitiesRbnStatus = 'idle';
+    state.multiplierOpportunitiesRbnError = '';
     propagationUI?.stop(slotKey);
     if (propagationUI && state.compareCount === 2 && (slotKey === 'A' || slotKey === 'B')) {
       // Loading the second entrant also changes any previously single-receiver rows.
@@ -13486,7 +13497,7 @@ function syncEngineCompareLogForSlot(slot) {
     button.disabled = true;
     try {
       if (!propagationUI) {
-        const module = await import('./modules/propagation-ui.js?v=6.3.69');
+        const module = await import('./modules/propagation-ui.js?v=6.3.70');
         propagationUI ??= module.createPropagationUI(updatePropagationStatus);
       }
       if (!button.isConnected) return;
@@ -20261,7 +20272,7 @@ function syncEngineCompareLogForSlot(slot) {
   }
 
   function buildMultiplierOpportunitiesSlots() {
-    return getActiveCompareSnapshots().filter((entry) => entry.ready).map((entry) => {
+    return getActiveCompareSnapshots({ applyGlobalRadio: false }).filter((entry) => entry.ready && !analyzingPropagationFiles.has(entry.snapshot.logFile)).map((entry) => {
       const fullDerived = entry.snapshot.fullDerived || entry.snapshot.derived;
       const fullQsoData = entry.snapshot.fullQsoData || entry.snapshot.qsoData;
       const stationCallsign = fullDerived?.contestMeta?.stationCallsign || entry.snapshot.logFile?.name || entry.id;
@@ -20270,6 +20281,9 @@ function syncEngineCompareLogForSlot(slot) {
         id: entry.id,
         label: entry.label,
         callsign: stationCallsign,
+        contestId: fullDerived?.contestMeta?.contestId || '',
+        contestMode: entry.snapshot.rawLogText?.match(/^CATEGORY-MODE:[ \t]*(\S+)/im)?.[1]
+          || fullQsoData?.qsos?.[0]?.raw?.CATEGORY_MODE || '',
         stationContinent: normalizeContinent(stationPrefix?.continent || ''),
         scoring: fullDerived?.scoring || null,
         qsos: fullQsoData?.qsos || []
@@ -20278,6 +20292,9 @@ function syncEngineCompareLogForSlot(slot) {
   }
 
   function getMultiplierOpportunitiesModel() {
+    if (getActiveCompareSlots().some(({ slot }) => analyzingPropagationFiles.has(slot?.logFile))) {
+      return { supported: false, reason: 'Waiting for the selected logs to finish loading.', candidates: [] };
+    }
     const slots = buildMultiplierOpportunitiesSlots();
     const loadedIds = new Set(slots.map((slot) => slot.id));
     let referenceSlotId = String(state.multiplierOpportunitiesReferenceSlotId || 'A').toUpperCase();
@@ -20293,13 +20310,11 @@ function syncEngineCompareLogForSlot(slot) {
       window: state.multiplierOpportunitiesWindowMinutes,
       spotKey: [spotState?.lastWindowKey, spotState?.lastCandidateKey, clusterSpots.length],
       rbnCount: rbnSpots.length,
-      band: state.globalBandFilter,
-      years: state.globalYearsFilter,
-      months: state.globalMonthsFilter,
       derivedRecomputeSeq,
       analysisResourcesVersion
     });
-    if (multiplierOpportunitiesModelCache?.key === key) return multiplierOpportunitiesModelCache.model;
+    const cached = multiplierOpportunitiesModelCache;
+    if (cached?.key === key && cached.clusterSource === spotState?.raw?.candidateSpots && cached.rbnSource === rbnSpots) return cached.model;
     const range = referenceSlot?.fullDerived?.timeRange || referenceSlot?.derived?.timeRange || {};
     const dxccPrefixByCountry = buildCountryPrefixMap();
     const model = multiplierOpportunitiesModelBuilder({
@@ -20316,8 +20331,75 @@ function syncEngineCompareLogForSlot(slot) {
         return String(dxccPrefixByCountry.get(entry?.country) || entry?.prefix || '');
       }
     });
-    multiplierOpportunitiesModelCache = { key, model };
+    multiplierOpportunitiesModelCache = { key, model, clusterSource: spotState?.raw?.candidateSpots, rbnSource: rbnSpots };
     return model;
+  }
+
+  function clearOpportunityPropagation() {
+    opportunityPropagation?.controller.abort();
+    opportunityPropagation = null;
+  }
+
+  function buildOpportunityDxccResolver() {
+    const byCountry = new Map(), byPrefix = new Map();
+    for (const entry of state.ctyTable || []) {
+      if (!entry.primary || !Number.isFinite(entry.lat) || !Number.isFinite(entry.lon)) continue;
+      byCountry.set(normalizeCountryName(entry.country), entry);
+      byPrefix.set(entry.prefix, entry);
+    }
+    return row => {
+      const countryKey = String(row.entityKey || '').replace(/^(?:[^:]+:)?DXCC:/i, '');
+      return byCountry.get(normalizeCountryName(countryKey)) || byCountry.get(normalizeCountryName(row.entityLabel))
+        || byPrefix.get(row.dxccPrefix) || null;
+    };
+  }
+
+  function refreshOpportunityReport() {
+    const report = reports[state.activeIndex];
+    if (report?.id === 'multiplier_opportunities') renderReportWithLoading(report);
+  }
+
+  async function loadOpportunityPropagation(model) {
+    clearOpportunityPropagation();
+    if (!model.supported || analyzingPropagationFiles.has(getSlotById(model.referenceSlotId)?.logFile)) return;
+    const job = { model, status: 'loading', done: 0, total: 0, controller: new AbortController() };
+    opportunityPropagation = job;
+    refreshOpportunityReport();
+    try {
+      const [service, transport] = await Promise.all([
+        import('./modules/multipliers/opportunity-propagation.js?v=6.3.70'),
+        import('./modules/propagation.js?v=6.3.70')
+      ]);
+      if (opportunityPropagation !== job) return;
+      opportunityPropagationClient ??= transport.createPropagationClient();
+      const reference = getSlotById(model.referenceSlotId);
+      const qsos = (reference.fullQsoData || reference.qsoData).qsos;
+      const stationCall = (reference.fullDerived || reference.derived)?.contestMeta?.stationCallsign || '';
+      const headerGrid = reference.rawLogText?.match(/^(?:HQ-)?GRID-LOCATOR:[ \t]*(\S+)/im)?.[1];
+      const stationLocation = headerGrid ? null : deriveStation(qsos);
+      const stationGrid = headerGrid || (stationLocation?.source === 'grid' ? stationLocation.value : '');
+      job.results = await service.calculateOpportunityPropagation(model.candidates, {
+        station: { stationCall, stationGrid },
+        resolveDxcc: buildOpportunityDxccResolver(),
+        client: opportunityPropagationClient,
+        signal: job.controller.signal,
+        onProgress: ({ done, total }) => {
+          if (job !== opportunityPropagation) return;
+          job.done = done;
+          job.total = total;
+          const progress = dom.viewContainer.querySelector('[data-mult-op-progress]');
+          if (progress) progress.textContent = `Calculating ${formatNumberSh6(done)} / ${formatNumberSh6(total)} observations…`;
+        }
+      });
+      const failure = Array.from(job.results.values()).find(row => row.retryError);
+      job.status = failure ? 'error' : 'ready';
+      if (failure) job.error = 'Some predictions could not be retrieved. ' + failure.retryError;
+    } catch (error) {
+      if (job.controller.signal.aborted) return;
+      job.status = 'error';
+      job.error = error?.message || String(error);
+    }
+    if (opportunityPropagation === job) refreshOpportunityReport();
   }
 
   function renderMultiplierOpportunities() {
@@ -20340,6 +20422,8 @@ function syncEngineCompareLogForSlot(slot) {
       },
       selectedCandidateKey: state.multiplierOpportunitiesSelectedKey,
       dataNotice,
+      propagation: opportunityPropagation?.model === model ? opportunityPropagation : { status: 'idle' },
+      staticExport: integrityStaticDepth > 0,
       rbnStatus: state.multiplierOpportunitiesRbnStatus
     });
   }
@@ -20352,6 +20436,7 @@ function syncEngineCompareLogForSlot(slot) {
     const days = getSpotsDataRuntime().buildRbnDayList(range.minTs, range.maxTs).slice(0, 2);
     const loadedCalls = state.multiplierOpportunitiesRbnCalls instanceof Set ? state.multiplierOpportunitiesRbnCalls : new Set();
     state.multiplierOpportunitiesRbnCalls = loadedCalls;
+    const isCurrent = () => state.multiplierOpportunitiesRbnCalls === loadedCalls;
     const calls = [];
     model.candidates.forEach((candidate) => candidate.representativeCallsigns.forEach((call) => {
       const normalized = normalizeCall(call);
@@ -20370,6 +20455,7 @@ function syncEngineCompareLogForSlot(slot) {
     for (let index = 0; index < calls.length; index += 2) {
       const batch = calls.slice(index, index + 2);
       const results = await Promise.allSettled(batch.map((call) => getSpotsDataRuntime().fetchRbnSpots(call, days)));
+      if (!isCurrent()) return;
       results.forEach((result, offset) => {
         const call = batch[offset];
         if (result.status !== 'fulfilled') {
@@ -20426,13 +20512,23 @@ function syncEngineCompareLogForSlot(slot) {
       rows = Array.from(grouped.values());
     } else {
       headers = ['key', 'entityLabel', 'group', 'countingScope', 'scopeKey', 'band', 'mode', 'creditedSlots', 'rawValue', 'weightedValue', 'representativeCallsigns', 'strongestEvidenceSource', 'distinctRbnSkimmers', 'distinctClusterSpotters', 'firstEvidenceTs', 'lastEvidenceTs', 'confidence', 'status', 'explanation'];
-      rows = model.candidates.map((candidate) => ({
-        ...candidate,
-        creditedSlots: candidate.creditedSlots.join(' '),
-        representativeCallsigns: candidate.representativeCallsigns.join(' '),
-        distinctRbnSkimmers: candidate.factors.distinctRbnSkimmers,
-        distinctClusterSpotters: candidate.factors.distinctClusterSpotters
-      }));
+      const estimates = opportunityPropagation?.model === model ? opportunityPropagation.results : null;
+      if (estimates) headers.push('peakReceptionPercent', 'predictionTx', 'predictionRx', 'predictionUtc', 'locationSource', 'observationsEvaluated');
+      rows = model.candidates.map((candidate) => {
+        const estimate = estimates?.get(candidate.key);
+        const best = estimate?.best;
+        return {
+          ...candidate,
+          peakReceptionPercent: Number.isFinite(estimate?.probability) ? 100 * estimate.probability : null,
+          predictionTx: best?.call, predictionRx: best?.receiver,
+          predictionUtc: best ? new Date(best.ts).toISOString() : null,
+          locationSource: best?.locationSource, observationsEvaluated: estimate?.evaluated,
+          creditedSlots: candidate.creditedSlots.join(' '),
+          representativeCallsigns: candidate.representativeCallsigns.join(' '),
+          distinctRbnSkimmers: candidate.factors.distinctRbnSkimmers,
+          distinctClusterSpotters: candidate.factors.distinctClusterSpotters
+        };
+      });
     }
     const csv = multiplierOpportunitiesCsvBuilder(headers, rows);
     const station = sanitizeFilenameToken(model.referenceCallsign || model.referenceSlotId || 'reference');
@@ -21294,12 +21390,12 @@ function syncEngineCompareLogForSlot(slot) {
     if(!integrityModules) {
       if(integrityLoadError) return `<p class="state-warning">Log integrity review unavailable: ${escapeHtml(integrityLoadError)}. Reload to retry.</p>`;
       if(!integrityLoading) integrityLoading=Promise.all([
-        import('./modules/integrity/model.js?v=6.3.69'),
-        import('./modules/integrity/view.js?v=6.3.69'),
-        import('./modules/integrity/evidence.js?v=6.3.69'),
-        import('./modules/integrity/impact.js?v=6.3.69'),
-        import('./modules/integrity/spots.js?v=6.3.69'),
-        import('./modules/integrity/spot-view.js?v=6.3.69')
+        import('./modules/integrity/model.js?v=6.3.70'),
+        import('./modules/integrity/view.js?v=6.3.70'),
+        import('./modules/integrity/evidence.js?v=6.3.70'),
+        import('./modules/integrity/impact.js?v=6.3.70'),
+        import('./modules/integrity/spots.js?v=6.3.70'),
+        import('./modules/integrity/spot-view.js?v=6.3.70')
       ]).then(([model,view,evidence,impact,spots,spotView])=>{integrityModules={...model,...view,...evidence,...impact,...spots,...spotView};renderActiveReport();})
         .catch(error=>{integrityLoading=null;integrityLoadError=error.message;renderActiveReport();});
       return '<p>Loading log integrity review…</p>';
@@ -21570,6 +21666,13 @@ function syncEngineCompareLogForSlot(slot) {
       }));
     }
     if (reportId === 'multiplier_opportunities') {
+      const propagationModel = getMultiplierOpportunitiesModel();
+      if (opportunityPropagation && opportunityPropagation.model !== propagationModel) {
+        loadOpportunityPropagation(propagationModel);
+      }
+      dom.viewContainer.querySelector('[data-mult-op-propagation]')?.addEventListener('click', () => {
+        if (opportunityPropagation?.status !== 'loading') loadOpportunityPropagation(getMultiplierOpportunitiesModel());
+      });
       const referenceSelect = dom.viewContainer.querySelector('#mult-op-reference');
       const windowSelect = dom.viewContainer.querySelector('#mult-op-window');
       const filterBindings = [
@@ -21619,7 +21722,7 @@ function syncEngineCompareLogForSlot(slot) {
         });
       });
       const referenceSlot = getSlotById(state.multiplierOpportunitiesReferenceSlotId);
-      if (referenceSlot?.qsoData && referenceSlot.spotsState?.status !== 'loading') {
+      if (propagationModel.supported && referenceSlot?.qsoData && referenceSlot.spotsState?.status !== 'loading') {
         const expectedKey = Array.from(getMultiplierCandidateCalls()).sort().join(',');
         if (referenceSlot.spotsState?.status !== 'ready' || referenceSlot.spotsState.lastCandidateKey !== expectedKey) {
           getSpotsDataRuntime().loadSpotsForCurrentLog(referenceSlot);

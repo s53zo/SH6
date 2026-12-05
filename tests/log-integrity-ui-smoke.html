@@ -54,10 +54,11 @@ try {
   return spotFetch.call(w,url,...args);
  };
  await upload(content);state.logFile.path='CQWW/cw/2025/S53TEST.log';await report('Log integrity review');
- await wait(()=>requestedRbnCalls.includes('S53TEST'));
+ await wait(()=>requestedRbnCalls.includes('S53TEST') && ready());
  check('station spots load first with wait remark and no results',d.querySelector('.integrity-wait')?.textContent.includes('Please wait') && !d.querySelector('.log-integrity-review table') && !d.querySelector('[data-integrity-load]') && requestedRbnCalls.every(call=>call==='S53TEST'));
  releaseStation();
- await wait(()=>requestedRbnCalls.some(call=>call!=='S53TEST'));
+ // The request starts before the next animation frame paints the integrity wait panel.
+ await wait(()=>requestedRbnCalls.some(call=>call!=='S53TEST') && ready());
  check('multiplier loading also withholds all results',!!d.querySelector('.integrity-wait') && !d.querySelector('[data-integrity-load="A"]') && !d.querySelector('.integrity-wait table'));
  d.querySelector('[data-integrity-spots-cancel="A"]').click();releaseMultipliers();
  await wait(()=>d.querySelector('.integrity-wait')?.textContent.includes('Spot loading cancelled.'));

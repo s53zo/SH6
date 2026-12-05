@@ -25,20 +25,22 @@ export function createSpotsDataRuntime(deps = {}) {
   // Keep successful historical payloads only; cap memory and avoid stale live-day data.
   const historyCache = new Map(), historyInflight = new Map();
   let historyCacheBytes = 0;
-  async function cachedHistory(key, load, complete, live = false) {
+  async function cachedHistory(key, load, complete, live = false, inflightKey = key) {
     const cached = historyCache.get(key);
     if (cached && cached.expires > Date.now()) {
       historyCache.delete(key); historyCache.set(key, cached);
       return cached.value;
     }
     if (cached) { historyCache.delete(key); historyCacheBytes -= cached.bytes; }
-    if (historyInflight.has(key)) return historyInflight.get(key);
+    if (historyInflight.has(inflightKey)) return historyInflight.get(inflightKey);
     const pending = (async () => {
       const value = await load();
       if (complete(value)) {
         const bytes = (typeof value === 'string' ? value.length : JSON.stringify(value).length) * 2;
         const limit = 64 * 1024 * 1024;
         if (bytes <= limit) {
+          const previous = historyCache.get(key);
+          if (previous) { historyCache.delete(key); historyCacheBytes -= previous.bytes; }
           while (historyCache.size && (historyCache.size >= 512 || historyCacheBytes + bytes > limit)) {
             const oldest = historyCache.keys().next().value;
             historyCacheBytes -= historyCache.get(oldest).bytes; historyCache.delete(oldest);
@@ -49,8 +51,8 @@ export function createSpotsDataRuntime(deps = {}) {
       }
       return value;
     })();
-    historyInflight.set(key, pending);
-    try { return await pending; } finally { historyInflight.delete(key); }
+    historyInflight.set(inflightKey, pending);
+    try { return await pending; } finally { historyInflight.delete(inflightKey); }
   }
 
   function getStateSafe() {
@@ -628,18 +630,100 @@ export function createSpotsDataRuntime(deps = {}) {
     return structuredClone(data);
   }
 
-  async function fetchRbnSpotsBatch(calls, days, {signal,onProgress=()=>{},ofUsOnly=false} = {}) {
+  // Scope is attached to internal cache values, never to the public API payload.
+  // Missing scope denotes full date coverage (subject to the direction flag).
+  const rbnCoverage = new WeakMap();
+  const rbnSignalIds = new WeakMap();
+  let nextRbnSignalId = 0;
+  // Same conservative canonical wavelength grammar as the proxy. Its readers
+  // retain alternate spellings for SH6's normal frequency/band inference.
+  function canonicalRbnBand(band) {
+    return band.length <= 12 && /^(?:[1-9]\d*|0)(?:\.\d*[1-9])?(?:M|CM|MM)$/.test(band);
+  }
+
+  function rbnFilterMode(mode) {
+    switch (String(mode || '').trim().toUpperCase()) {
+      case 'CW': return 'CW';
+      case 'SSB': case 'USB': case 'LSB': case 'PH': case 'PHONE': case 'AM': case 'FM': return 'SSB';
+      case 'RTTY': case 'RY': return 'RTTY';
+      default: return '';
+    }
+  }
+
+  function rbnScope(filters, call) {
+    if (!filters) return null;
+    const listed = filters.bandsByCall?.[call] || [];
+    const unique = [...new Set(listed.map(band => String(band).trim().toUpperCase()))].sort();
+    // If any requested band cannot be represented, leave this callsign unrestricted.
+    const bands = unique.length <= 32 && unique.every(canonicalRbnBand) ? unique : [];
+    const from = Number.isSafeInteger(filters.startTs) ? filters.startTs : null;
+    const to = Number.isSafeInteger(filters.endTs) ? filters.endTs : null;
+    const mode = rbnFilterMode(filters.mode);
+    return bands.length || from !== null || to !== null || mode ? { bands, from, to, mode } : null;
+  }
+
+  function coversRbnScope(have, want) {
+    if (!have) return true;
+    if (!want) return false;
+    return (have.from === null || (want.from !== null && have.from <= want.from))
+      && (have.to === null || (want.to !== null && have.to >= want.to))
+      && (!have.mode || have.mode === want.mode)
+      && (!have.bands.length || (want.bands.length > 0 && want.bands.every(band => have.bands.includes(band))));
+  }
+
+  function filterRbnResult(data, scope) {
+    if (!scope) return data;
+    const ofUsSpots = data.ofUsSpots.filter(spot => {
+      const ts = Number(spot.ts);
+      if (spot.ts != null && spot.ts !== '' && Number.isFinite(ts) && ((scope.from !== null && ts < scope.from) || (scope.to !== null && ts > scope.to))) return false;
+      const band = String(spot.band || '').trim().toUpperCase();
+      // Keep ambiguous fields for SH6's normal frequency and mode inference.
+      if (scope.bands.length && canonicalRbnBand(band) && !scope.bands.includes(band)) return false;
+      const mode = rbnFilterMode(spot.txMode || spot.tx_mode);
+      return !scope.mode || !mode || mode === scope.mode;
+    });
+    return { ...data, ofUsSpots, byUsSpots: [], byUsIncluded: false,
+      total: ofUsSpots.length, totalOfUs: ofUsSpots.length, totalByUs: 0 };
+  }
+
+  async function fetchRbnSpotsBatch(calls, days, {signal,onProgress=()=>{},ofUsOnly=false,filters=null} = {}) {
     const wantedCalls=[...new Set(calls.map(normalizeCallSafe).filter(Boolean))];
     const wantedDays=[...new Set(days || [])].sort();
     if(!wantedDays.length || wantedDays.length>7)throw new Error('RBN batch requires one to seven UTC dates.');
+    if (filters && !ofUsOnly) throw new Error('Filtered RBN requests require ofUsOnly.');
+    const scopes = new Map(wantedCalls.map(call => [call, rbnScope(filters, call)]));
+    // A replacement log can cancel its filtered scan without aborting another consumer's scan.
+    const requestSignal = filters ? signal : null;
+    if (requestSignal && !rbnSignalIds.has(requestSignal)) rbnSignalIds.set(requestSignal, ++nextRbnSignalId);
+    const inflightKey = key => requestSignal ? key + ':signal:' + rbnSignalIds.get(requestSignal) : key;
+
+    function groupParams(group, groupDays) {
+      const params = new URLSearchParams({ calls: group.join(','), days: groupDays.join(',') });
+      if (ofUsOnly) params.set('ofUsOnly', '1');
+      const scope = group.map(call => scopes.get(call)).find(Boolean);
+      if (!scope) return params;
+      params.set('filterVersion', '1');
+      if (scope.from !== null) params.set('from', String(scope.from));
+      if (scope.to !== null) params.set('to', String(scope.to));
+      if (scope.mode) params.set('txMode', scope.mode);
+      const bands = [];
+      for (const call of group) {
+        const requested = scopes.get(call)?.bands;
+        if (requested?.length) bands.push(call + ':' + requested.join(','));
+      }
+      if (bands.length) params.set('bands', bands.join(';'));
+      return params;
+    }
     const merged=new Map(wantedCalls.map(call=>[call,{call,byUsIncluded:!ofUsOnly,days:[],ofUsSpots:[],byUsSpots:[],errors:[],total:0,totalOfUs:0,totalByUs:0,truncatedOfUs:false,truncatedByUs:false}]));
     // A count-limited response is incomplete even when HTTP succeeded. Preserve
     // complete calls and retry only truncated calls in smaller bounded groups.
     const readGroup=async(group,groupDays)=>{
       if(signal?.aborted)throw new Error('Cancelled');
-      const url=rbnProxyUrl+'?'+new URLSearchParams({calls:group.join(','),days:groupDays.join(','),...(ofUsOnly?{ofUsOnly:'1'}:{})});
+      const params = groupParams(group, groupDays);
+      const url = rbnProxyUrl + '?' + params;
       const data = await retryRbnRequest(async () => {
-        const response = await fetch(url, {cache:'no-store', signal:AbortSignal.timeout(90000)});
+        const timeout = AbortSignal.timeout(90000);
+        const response = await fetch(url, {cache:'no-store', signal:requestSignal ? AbortSignal.any([requestSignal, timeout]) : timeout});
         checkRbnBusy(response);
         if ([400,404,405].includes(response.status)) return null;
         const body = await response.json().catch(error => { if (response.ok) throw error; return null; });
@@ -648,14 +732,23 @@ export function createSpotsDataRuntime(deps = {}) {
         if (!body) throw new Error('Invalid RBN batch response');
         return body;
       }, signal, onProgress);
-      if(data===null){const fallback=new Map();for(const dx of group){if(signal?.aborted)throw new Error('Cancelled');fallback.set(dx,await retryRbnRequest(()=>fetchRbnSpotsUncached(dx,groupDays),signal,onProgress));}return fallback;}
+      if (data === null) {
+        const fallback = new Map();
+        for (const dx of group) {
+          signal?.throwIfAborted();
+          const result = await retryRbnRequest(() => fetchRbnSpotsUncached(dx, groupDays, requestSignal), signal, onProgress);
+          fallback.set(dx, filterRbnResult(result, scopes.get(dx)));
+        }
+        return fallback;
+      }
       if(data.batchVersion!==1 || !Array.isArray(data.results))throw new Error('Invalid RBN batch response');
+      if (data.filterVersion != null && data.filterVersion !== 1) throw new Error('Unsupported RBN filter response.');
       const results=new Map();
       for(const entry of data.results){
         const dx=normalizeCallSafe(entry.call);
         if(!group.includes(dx) || results.has(dx))throw new Error('Unexpected/duplicate RBN batch callsign');
         if(!Array.isArray(entry.days) || !Array.isArray(entry.errors) || !Array.isArray(entry.ofUsSpots) || !Array.isArray(entry.byUsSpots))throw new Error('Invalid RBN per-call result');
-        results.set(dx,entry);
+        results.set(dx, entry);
       }
       if(group.some(dx=>!results.has(dx)))throw new Error('RBN batch omitted requested callsigns');
       data.results=[]; // Do not retain replaced truncated payloads during recursive retries.
@@ -673,8 +766,13 @@ export function createSpotsDataRuntime(deps = {}) {
         const dx=group[0],pieces=[];
         for(const day of groupDays)pieces.push((await readGroup([dx],[day])).get(dx));
         const combined={call:dx,byUsIncluded:!ofUsOnly,days:[],ofUsSpots:[],byUsSpots:[],errors:[],total:0,totalOfUs:0,totalByUs:0,truncatedOfUs:false,truncatedByUs:false};
-        for(const piece of pieces){for(const key of ['days','ofUsSpots','byUsSpots','errors'])for(const value of piece[key])combined[key].push(value);for(const key of ['total','totalOfUs','totalByUs'])combined[key]+=Number(piece[key])||0;combined.truncatedOfUs ||= Boolean(piece.truncatedOfUs);combined.truncatedByUs ||= Boolean(piece.truncatedByUs);}
+        for(const piece of pieces){for(const key of ['days','ofUsSpots','byUsSpots','errors'])for(const value of piece[key])combined[key].push(value);for(const key of ['total','totalOfUs','totalByUs'])combined[key]+=Number(piece[key])||0;if(piece.notFound)combined.notFound=true;combined.truncatedOfUs ||= Boolean(piece.truncatedOfUs);combined.truncatedByUs ||= Boolean(piece.truncatedByUs);}
         results.set(dx,combined);
+      }
+      // A server without the filter-version acknowledgement returned whole-day data.
+      // Keep its truncation flags through all recovery attempts before narrowing it.
+      if (params.has('filterVersion') && data.filterVersion !== 1) {
+        for (const [call, result] of results) results.set(call, filterRbnResult(result, scopes.get(call)));
       }
       return results;
     };
@@ -682,27 +780,38 @@ export function createSpotsDataRuntime(deps = {}) {
     for(let dayIndex=0;dayIndex<wantedDays.length;dayIndex+=2) {
       if(signal?.aborted)throw new Error('Cancelled');
       const groupDays=wantedDays.slice(dayIndex,dayIndex+2),pendingCalls=[];
-      const keyFor=dx=>'rbn:'+rbnProxyUrl+':'+dx+':'+groupDays.join(',')+(ofUsOnly?':ofUs':'');
+      const keyFor = dx => {
+        const base = 'rbn:' + rbnProxyUrl + ':' + dx + ':' + groupDays.join(',') + (ofUsOnly ? ':ofUs' : '');
+        const scope = scopes.get(dx);
+        return scope ? base + ':' + JSON.stringify(scope) : base;
+      };
       for(const dx of wantedCalls) {
         const prefix='rbn:'+rbnProxyUrl+':'+dx+':';
-        const cached=[...historyCache].find(([key,c])=>key.startsWith(prefix) && c.expires>Date.now() && (ofUsOnly || c.value.byUsIncluded!==false) && groupDays.every(d=>c.value.days?.includes(d)));
+        const cached=[...historyCache].find(([key,c])=>key.startsWith(prefix) && c.expires>Date.now() && (ofUsOnly || c.value.byUsIncluded!==false) && coversRbnScope(rbnCoverage.get(c.value), scopes.get(dx)) && groupDays.every(d=>c.value.days?.includes(d)));
         if(cached){
-          const data=copyRbnDays(cached[1].value,groupDays);
+          const cachedValue = cached[1].value;
+          const projection = coversRbnScope(scopes.get(dx), rbnCoverage.get(cachedValue))
+            ? cachedValue : filterRbnResult(cachedValue, scopes.get(dx));
+          const data = copyRbnDays(projection, groupDays);
           pendingCalls.push([dx,Promise.resolve(data)]);
         }
-        else if(historyInflight.has(keyFor(dx)))pendingCalls.push([dx,historyInflight.get(keyFor(dx))]);
+        else if(historyInflight.has(inflightKey(keyFor(dx))))pendingCalls.push([dx,historyInflight.get(inflightKey(keyFor(dx)))]);
       }
       const missing=wantedCalls.filter(dx=>!pendingCalls.some(([call])=>call===dx));
-      for(let i=0;i<missing.length;i+=32) {
-        if(signal?.aborted)throw new Error('Cancelled');
-        const group=missing.slice(i,i+32);
+      for (let i = 0; i < missing.length;) {
+        signal?.throwIfAborted();
+        const group = missing.slice(i, i + 32);
+        while (group.length > 1 && groupParams(group, groupDays).toString().length > 4096) group.pop();
+        i += group.length;
         const request=readGroup(group,groupDays);
         const jobs=group.map(dx=>[dx,cachedHistory(keyFor(dx),async()=>{
           const result=(await request).get(dx);
           if(!result || !Array.isArray(result.days) || !Array.isArray(result.errors) || !Array.isArray(result.ofUsSpots) || !Array.isArray(result.byUsSpots))throw new Error('Invalid RBN per-call result');
-          return ofUsOnly?{...result,byUsIncluded:false,byUsSpots:[],truncatedByUs:false}:result;
+          const value = ofUsOnly ? { ...result, byUsIncluded: false, byUsSpots: [], truncatedByUs: false } : result;
+          if (scopes.get(dx)) rbnCoverage.set(value, scopes.get(dx));
+          return value;
         },result=>!result.notFound && Array.isArray(result.days) && groupDays.every(d=>result.days.includes(d)) && !result.errors?.length && !result.truncatedOfUs && (ofUsOnly || !result.truncatedByUs),
-          groupDays.some(day=>day>=new Date().toISOString().slice(0,10).replace(/-/g,'')))]);
+          groupDays.some(day=>day>=new Date().toISOString().slice(0,10).replace(/-/g,'')), inflightKey(keyFor(dx)))]);
         const settled=await Promise.allSettled(jobs.map(([,job])=>job));
         // Stop on failure/rate limiting rather than flooding the serialized archive scanner.
         const failed=settled.find(result=>result.status==='rejected');
@@ -726,12 +835,13 @@ export function createSpotsDataRuntime(deps = {}) {
     return merged;
   }
 
-  async function fetchRbnSpotsUncached(call, days) {
+  async function fetchRbnSpotsUncached(call, days, signal) {
     const params = new URLSearchParams();
     if (call) params.set('call', call);
     if (days && days.length) params.set('days', days.join(','));
     const url = `${rbnProxyUrl}?${params.toString()}`;
-    const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(30000) });
+    const timeout = AbortSignal.timeout(30000);
+    const res = await fetch(url, { cache: 'no-store', signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
     checkRbnBusy(res);
     if (res.status === 404) {
       return {

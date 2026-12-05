@@ -2,6 +2,11 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.3.72 (2026-12-05)
+
+- Request RBN evidence for the bands, contest interval and transmit mode relevant to each opportunity. Keep broad archive lookups available to other reports.
+- Use indexed QSO times to match spots to nearby activity in the reference log.
+
 ## v6.3.71 (2026-12-05)
 
 - Name the station ahead on each band, show QSO counts per entrant, and explain opportunity confidence, ties, and operating span.

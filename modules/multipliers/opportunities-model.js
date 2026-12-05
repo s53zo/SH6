@@ -97,7 +97,49 @@ function opportunityEligibility(reference) {
     return !editionMode || scoringMode(editionMode) !== 'DIG' || ['DIG', 'DATA', 'DIGITAL'].includes(editionMode)
       || m === 'DIG' || m === editionMode;
   };
-  return { accepts, editionMode };
+  return { accepts, editionMode, eligibleBands: [...allowed].filter(band => accepts(band)) };
+}
+
+// A candidate's display band is only its first credited band for some rules.
+// Use its actual multiplier scope to select all bands on which evidence can count.
+export function planOpportunityRbnRequests(model) {
+  const { eligibleBands = [], mode, startTs, endTs } = model.rbnSelection || {};
+  const planned = new Map();
+  for (const candidate of model.candidates) {
+    const rowBand = String(candidate.band || '').toUpperCase();
+    const rowMode = knownMode(candidate.mode);
+    const scope = opportunityScope(candidate, rowBand, rowMode);
+    let pool = eligibleBands;
+    if (!pool.length && rowBand && rowBand !== 'UNKNOWN') {
+      if (['per_band', 'per_band_per_mode'].includes(candidate.countingScope)
+          || (candidate.countingScope === 'bartg_hf_mixed' && candidate.group !== 'bartg_continent')) pool = [rowBand];
+      else if (candidate.countingScope === 'per_hf_band_group') pool = sixHfBands.includes(rowBand) ? sixHfBands : [rowBand];
+    }
+    const bands = pool.filter(band => scope && opportunityScope(candidate, band, rowMode) === scope);
+    for (const raw of candidate.representativeCallsigns) {
+      const call = normalizeCall(raw);
+      if (!call || planned.get(call) === null) continue;
+      if (!bands.length || !bands.every(band => /^\d+(?:\.\d+)?(?:M|CM|MM)$/.test(band))) {
+        planned.set(call, null);
+      } else {
+        const union = planned.get(call) || new Set();
+        for (const band of bands) union.add(band);
+        planned.set(call, union);
+      }
+    }
+  }
+  const filters = { bandsByCall: Object.create(null) };
+  for (const [call, bands] of planned) {
+    if (bands) filters.bandsByCall[call] = [...bands].sort();
+  }
+  if (Number.isFinite(startTs)) filters.startTs = startTs;
+  if (Number.isFinite(endTs)) filters.endTs = endTs;
+  // A digital family can include several transmit modes. Only an explicit
+  // RTTY edition permits an RTTY-only request.
+  if (scoringMode(mode) === 'SSB') filters.mode = 'SSB';
+  else if (['RTTY', 'RY'].includes(mode)) filters.mode = 'RTTY';
+  else if (mode === 'CW') filters.mode = mode;
+  return { calls: [...planned.keys()], filters };
 }
 
 function eventFitsCandidate(event, candidate, editionMode) {
@@ -124,7 +166,10 @@ function buildActivityIndex(qsos) {
     // The scan reports the first logged contact when multiple QSOs share a time.
     if (all.at(-1)?.ts !== q.ts) all.push(q);
     let list = byBand.get(q.band);
-    if (!list) byBand.set(q.band, list = []);
+    if (!list) {
+      list = [];
+      byBand.set(q.band, list);
+    }
     if (list.at(-1)?.ts !== q.ts) list.push(q);
   }
   return { all, byBand };
@@ -153,7 +198,7 @@ function nearestActivity(index, ts, band, windowMs) {
     const first = rows && rows[firstActivityAtOrAfter(rows, ts - windowMs)];
     sameBand = Boolean(first && first.ts <= ts + windowMs);
   }
-  return { before, after, closestMs, sameBand, anyBand, inBreak: !anyBand };
+  return { before, after, closestMs, anyBand, sameBand, inBreak: !anyBand };
 }
 
 function evidenceSourceLabel(hasRbn, hasCluster) {
@@ -210,7 +255,7 @@ export function buildMultiplierOpportunities(options = {}) {
     ? options.comparisonSlotIds
     : Array.from(compatibleIds));
   const comparisons = slots.filter((slot) => compatibleIds.has(slot.id) && selectedComparisonIds.has(slot.id));
-  const { accepts: eligible, editionMode } = opportunityEligibility(reference);
+  const { accepts: eligible, editionMode, eligibleBands } = opportunityEligibility(reference);
   const ownCall = normalizeCall(reference.callsign);
   const isOwnCall = call => Boolean(ownCall && normalizeCall(call) === ownCall);
   const validCredit = row => eligible(row.band, row.mode);
@@ -489,6 +534,7 @@ export function buildMultiplierOpportunities(options = {}) {
     supported: true,
     referenceSlotId: reference.id,
     referenceCallsign: reference.callsign || reference.label || reference.id,
+    rbnSelection: { eligibleBands, mode: editionMode, startTs: contestStartTs, endTs: contestEndTs },
     referenceRawTotal: Number(reference.scoring?.computedRawMultiplierTotal || 0),
     referenceWeightedTotal: Number(reference.scoring?.computedMultiplierTotal || 0),
     ruleId: reference.scoring.ruleId,

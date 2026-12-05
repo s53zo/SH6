@@ -2,14 +2,15 @@ mod scan_queue;
 use scan_queue::{ScanPermit, ScanQueue};
 use lazy_static::lazy_static;
 use std::collections::HashMap;
+use std::fmt::Write as _;
 use std::fs::{self, OpenOptions};
 use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
 use std::thread;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const CACHE_DIR: &str = "/tmp/rbn_cache_rs";
 const LIVE_DIR: &str = "/tmp/rbn_live_rs";
@@ -19,6 +20,9 @@ const TIMEOUT_SECS: u64 = 90;
 const MAX_CACHE_BYTES: u64 = 3 * 1024 * 1024 * 1024;
 const MAX_CACHE_AGE_SECONDS: u64 = 60 * 60;
 const MAX_SPOTS_PER_SIDE: usize = 100_000;
+const MAX_HTTP_HEADER_BYTES: usize = 16 * 1024;
+const HTTP_READ_DEADLINE: Duration = Duration::from_secs(5);
+const HTTP_WRITE_DEADLINE: Duration = Duration::from_secs(30);
 
 const TELNET_HOST: &str = "telnet.reversebeacon.net";
 const TELNET_PORT: u16 = 7000;
@@ -32,6 +36,7 @@ const MAX_LIVE_LOOKBACK_SECONDS: u64 = 3_600;
 
 lazy_static! {
     static ref SCAN_QUEUE: ScanQueue = ScanQueue::default();
+    static ref CACHE_LOCK: Mutex<()> = Mutex::new(());
     static ref LIVE_LOCK: Mutex<()> = Mutex::new(());
 }
 
@@ -132,8 +137,8 @@ fn json_opt_i64(value: Option<i64>) -> String {
     }
 }
 
-fn spot_to_json(spot: &Spot) -> String {
-    let mut out = String::from("{");
+fn append_spot_json(out: &mut String, spot: &Spot) {
+    out.push('{');
     out.push_str("\"spotter\":");
     out.push_str(&json_string(&spot.spotter));
     out.push_str(",\"spotterRaw\":");
@@ -155,19 +160,17 @@ fn spot_to_json(spot: &Spot) -> String {
     out.push_str(",\"ts\":");
     out.push_str(&json_opt_i64(spot.ts));
     out.push('}');
-    out
 }
 
-fn spots_to_json(spots: &[Spot]) -> String {
-    let mut out = String::from("[");
+fn append_spots_json(out: &mut String, spots: &[Spot]) {
+    out.push('[');
     for (idx, spot) in spots.iter().enumerate() {
         if idx > 0 {
             out.push(',');
         }
-        out.push_str(&spot_to_json(spot));
+        append_spot_json(out, spot);
     }
     out.push(']');
-    out
 }
 
 fn errors_to_json(errors: &[DayError]) -> String {
@@ -519,6 +522,7 @@ fn scan_day(
     cap_of_us: usize,
     cap_by_us: usize,
 ) -> Result<(Vec<Spot>, Vec<Spot>, usize, usize, usize, bool, bool), String> {
+    let _cache_guard = CACHE_LOCK.lock().map_err(|_| "Archive cache lock poisoned")?;
     let zip_path = fetch_zip(day)?;
     let name = format!("{}.csv", day);
     let escaped = regex_escape(&call.to_uppercase());
@@ -840,7 +844,7 @@ fn live_batch_to_json(batch: &LiveBatch, reset: bool) -> String {
     out.push_str(",\"malformed\":");
     out.push_str(&batch.malformed.to_string());
     out.push_str(",\"spots\":");
-    out.push_str(&spots_to_json(&batch.spots));
+    append_spots_json(&mut out, &batch.spots);
     out.push('}');
     out
 }
@@ -1085,6 +1089,10 @@ fn maybe_finalize_yesterday_live() {
         return;
     }
 
+    let _guard = match CACHE_LOCK.try_lock() {
+        Ok(guard) => guard,
+        Err(_) => return,
+    };
     let zip_path = match fetch_zip(&day) {
         Ok(path) => path,
         Err(_) => return,
@@ -1151,6 +1159,34 @@ fn parse_query(url: &str) -> (String, HashMap<String, String>) {
     (path, params)
 }
 
+fn remaining_time(deadline: Instant) -> io::Result<Duration> {
+    deadline.checked_duration_since(Instant::now())
+        .filter(|remaining| !remaining.is_zero())
+        .ok_or_else(|| io::Error::new(io::ErrorKind::TimedOut, "HTTP deadline exceeded"))
+}
+
+struct HttpResponseWriter<'a> {
+    stream: &'a mut TcpStream,
+    deadline: Instant,
+}
+
+impl<'a> HttpResponseWriter<'a> {
+    fn new(stream: &'a mut TcpStream) -> Self {
+        Self { stream, deadline: Instant::now() + HTTP_WRITE_DEADLINE }
+    }
+}
+
+impl Write for HttpResponseWriter<'_> {
+    fn write(&mut self, data: &[u8]) -> io::Result<usize> {
+        self.stream.set_write_timeout(Some(remaining_time(self.deadline)?))?;
+        self.stream.write(data)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.stream.flush()
+    }
+}
+
 fn send_response(
     stream: &mut TcpStream,
     status: u16,
@@ -1171,8 +1207,10 @@ fn send_response(
         header.push_str(&format!("X-SH6-Items: {}\r\n", n));
     }
     header.push_str("\r\n");
-    let _ = stream.write_all(header.as_bytes());
-    let _ = stream.write_all(body_bytes);
+    let mut writer = HttpResponseWriter::new(stream);
+    if writer.write_all(header.as_bytes()).is_ok() {
+        let _ = writer.write_all(body_bytes);
+    }
 }
 
 fn respond_json(stream: &mut TcpStream, status: u16, reason: &str, body: &str) {
@@ -1333,6 +1371,72 @@ fn handle_live_request(params: &HashMap<String, String>, stream: &mut TcpStream)
     respond_json_items(stream, 200, "OK", &body, batch.spots.len());
 }
 
+fn try_history_lock<'a>(lock: &'a Mutex<()>, stream: &mut TcpStream) -> Option<MutexGuard<'a, ()>> {
+    match lock.try_lock() {
+        Ok(guard) => Some(guard),
+        Err(_) => {
+            respond_json(
+                stream,
+                503,
+                "Service Unavailable",
+                r#"{"error":"Historical RBN service is busy"}"#,
+            );
+            None
+        }
+    }
+}
+
+fn handle_archive_request(day: &str, stream: &mut TcpStream) {
+    if day.len() != 8 || !day.bytes().all(|byte| byte.is_ascii_digit()) {
+        respond_json(stream, 400, "Bad Request", r#"{"error":"Expected YYYYMMDD"}"#);
+        return;
+    }
+
+    let year = day[..4].parse::<i32>().unwrap_or(0);
+    let month = day[4..6].parse::<i32>().unwrap_or(0);
+    let date = day[6..].parse::<i32>().unwrap_or(0);
+    if year < 1970 || date < 1 || date > days_in_month(year, month) {
+        respond_json(stream, 400, "Bad Request", r#"{"error":"Invalid date"}"#);
+        return;
+    }
+    if day >= current_utc_day().as_str() {
+        respond_json(stream, 404, "Not Found", r#"{"error":"Daily archive is not available yet"}"#);
+        return;
+    }
+
+    // Keep the cache entry protected until the file is open. Streaming an
+    // open file still works if a later cache prune unlinks it.
+    let archive = {
+        let _guard = match try_history_lock(&CACHE_LOCK, stream) {
+            Some(guard) => guard,
+            None => return,
+        };
+        fetch_zip(day).and_then(|path| fs::File::open(path).map_err(|err| err.to_string()))
+    };
+    let (mut archive, length) = match archive.and_then(|file| {
+        let length = file.metadata().map_err(|err| err.to_string())?.len();
+        Ok((file, length))
+    }) {
+        Ok(archive) => archive,
+        Err(_) => {
+            respond_json(stream, 502, "Bad Gateway", r#"{"error":"Could not retrieve daily archive"}"#);
+            return;
+        }
+    };
+
+    let header = format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: application/zip\r\nContent-Length: {length}\r\n\
+         Content-Disposition: attachment; filename=\"{day}.zip\"\r\n\
+         Cache-Control: public, max-age=86400\r\nConnection: close\r\n\r\n"
+    );
+    // Allow a progressing archive transfer to take longer than a JSON response.
+    if stream.set_write_timeout(Some(HTTP_WRITE_DEADLINE)).is_ok()
+        && stream.write_all(header.as_bytes()).is_ok()
+    {
+        let _ = io::copy(&mut archive, stream);
+    }
+}
+
 // A two-day scan takes about eight seconds on the production two-vCPU host.
 const SCAN_WAITERS: usize = 2;
 const SCAN_WAIT: Duration = Duration::from_secs(15);
@@ -1361,6 +1465,11 @@ fn handle_request(method: &str, url: &str, stream: &mut TcpStream) {
     }
     if path != "/rbn" {
         respond_text(stream, 404, "Not Found", "not found");
+        return;
+    }
+
+    if let Some(day) = params.get("archive") {
+        handle_archive_request(day, stream);
         return;
     }
 
@@ -1428,7 +1537,10 @@ fn handle_request(method: &str, url: &str, stream: &mut TcpStream) {
 
     let today_utc = current_utc_day();
 
-    let _guard = match acquire_scan(stream) { Some(guard) => guard, None => return };
+    let _guard = match acquire_scan(stream) {
+        Some(guard) => guard,
+        None => return,
+    };
     for day in &days {
         let cap_of_us = MAX_SPOTS_PER_SIDE.saturating_sub(of_us.len());
         let cap_by_us = MAX_SPOTS_PER_SIDE.saturating_sub(by_us.len());
@@ -1481,13 +1593,16 @@ fn handle_request(method: &str, url: &str, stream: &mut TcpStream) {
     body.push_str(",\"truncatedByUs\":");
     body.push_str(if truncated_by_us { "true" } else { "false" });
     body.push_str(",\"ofUsSpots\":");
-    body.push_str(&spots_to_json(&of_us));
+    append_spots_json(&mut body, &of_us);
     body.push_str(",\"byUsSpots\":");
-    body.push_str(&spots_to_json(&by_us));
+    append_spots_json(&mut body, &by_us);
     body.push_str(",\"errors\":");
     body.push_str(&errors_to_json(&errors));
     body.push('}');
-    respond_json_items(stream, 200, "OK", &body, of_us.len() + by_us.len());
+    let items = of_us.len() + by_us.len();
+    drop(of_us);
+    drop(by_us);
+    respond_json_items(stream, 200, "OK", &body, items);
 }
 
 
@@ -1554,6 +1669,7 @@ fn scan_batch_day(day: &str, results: &mut HashMap<String, BatchCall>, stored: &
         }
         return Ok(());
     }
+    let _cache_guard = CACHE_LOCK.lock().map_err(|_| "Archive cache lock poisoned")?;
     let zip_path = fetch_zip(day)?;
     let pattern = format!(r"(^|,)(?:[A-Z0-9-]+/)?(?:{})(?:/[A-Z0-9-]+)?(,|$)",
         results.keys().map(|c| regex_escape(c)).collect::<Vec<_>>().join("|"));
@@ -1586,14 +1702,40 @@ fn parse_batch_calls(value: &str) -> Result<Vec<String>, String> {
     Ok(calls)
 }
 
-fn batch_call_json(call: &str, days: &[String], result: &BatchCall, errors: &[DayError], remaining: &mut usize) -> String {
-    // Portable aliases may share a base-call accumulator; bound serialized output too.
-    let of_len=result.of_us.len().min(*remaining); *remaining-=of_len;
-    let by_len=result.by_us.len().min(*remaining); *remaining-=by_len;
-    format!(r#"{{"call":{},"baseCall":{},"byUsIncluded":{},"days":[{}],"total":{},"totalOfUs":{},"totalByUs":{},"capPerSide":{},"truncatedOfUs":{},"truncatedByUs":{},"ofUsSpots":{},"byUsSpots":{},"errors":{}}}"#,
-        json_string(call),json_string(&base_call(call)),!result.skip_by,days.iter().map(|d|json_string(d)).collect::<Vec<_>>().join(","),
-        result.total,result.total_of,result.total_by,MAX_BATCH_SPOTS,result.trunc_of || of_len<result.of_us.len(),result.trunc_by || by_len<result.by_us.len(),
-        spots_to_json(&result.of_us[..of_len]),spots_to_json(&result.by_us[..by_len]),errors_to_json(errors))
+fn append_batch_call_json(
+    body: &mut String,
+    call: &str,
+    days_json: &str,
+    result: &BatchCall,
+    errors_json: &str,
+    remaining: &mut usize,
+) {
+    // Portable aliases can share a base-call accumulator and the output budget.
+    let of_len = result.of_us.len().min(*remaining);
+    *remaining -= of_len;
+    let by_len = result.by_us.len().min(*remaining);
+    *remaining -= by_len;
+    write!(
+        body,
+        r#"{{"call":{},"baseCall":{},"byUsIncluded":{},"days":[{}],"total":{},"totalOfUs":{},"totalByUs":{},"capPerSide":{},"truncatedOfUs":{},"truncatedByUs":{},"ofUsSpots":"#,
+        json_string(call),
+        json_string(&base_call(call)),
+        !result.skip_by,
+        days_json,
+        result.total,
+        result.total_of,
+        result.total_by,
+        MAX_BATCH_SPOTS,
+        result.trunc_of || of_len < result.of_us.len(),
+        result.trunc_by || by_len < result.by_us.len(),
+    )
+    .expect("writing to a String");
+    append_spots_json(body, &result.of_us[..of_len]);
+    body.push_str(",\"byUsSpots\":");
+    append_spots_json(body, &result.by_us[..by_len]);
+    body.push_str(",\"errors\":");
+    body.push_str(errors_json);
+    body.push('}');
 }
 
 fn handle_batch_request(params: &HashMap<String,String>, stream: &mut TcpStream) {
@@ -1620,26 +1762,55 @@ fn handle_batch_request(params: &HashMap<String,String>, stream: &mut TcpStream)
     };
     let mut results:HashMap<String,BatchCall>=calls.iter().map(|call|(base_call(call),BatchCall{skip_by:of_us_only,..BatchCall::default()})).collect();
     let mut errors=Vec::new(); let mut stored=0;
-    let _guard = match acquire_scan(stream) { Some(guard) => guard, None => return };
+    let _guard = match acquire_scan(stream) {
+        Some(guard) => guard,
+        None => return,
+    };
     for day in &days {
-        if let Err(error)=scan_batch_day(day,&mut results,&mut stored) {errors.push(DayError{day:day.clone(),error});}
+        if let Err(error) = scan_batch_day(day, &mut results, &mut stored) {
+            errors.push(DayError { day: day.clone(), error });
+        }
     }
-    let mut output_remaining=MAX_BATCH_SPOTS;
-    let body=format!(r#"{{"batchVersion":1,"maxCalls":{},"maxDays":{},"maxSpots":{},"results":[{}]}}"#,
-        MAX_BATCH_CALLS,MAX_DAYS,MAX_BATCH_SPOTS,calls.iter().map(|call|batch_call_json(call,&days,&results[&base_call(call)],&errors,&mut output_remaining)).collect::<Vec<_>>().join(","));
-    respond_json_items(stream,200,"OK",&body,stored);
+    let mut output_remaining = MAX_BATCH_SPOTS;
+    let mut body = format!(
+        r#"{{"batchVersion":1,"maxCalls":{},"maxDays":{},"maxSpots":{},"results":["#,
+        MAX_BATCH_CALLS, MAX_DAYS, MAX_BATCH_SPOTS,
+    );
+    let days_json = days.iter().map(|d| json_string(d)).collect::<Vec<_>>().join(",");
+    let errors_json = errors_to_json(&errors);
+    for (index, call) in calls.iter().enumerate() {
+        if index != 0 {
+            body.push(',');
+        }
+        append_batch_call_json(
+            &mut body, call, &days_json, &results[&base_call(call)], &errors_json,
+            &mut output_remaining,
+        );
+    }
+    body.push_str("]}");
+    drop(results);
+    respond_json_items(stream, 200, "OK", &body, stored);
 }
 
-fn read_request_line(stream: &mut TcpStream) -> Option<(String, String)> {
+fn read_request_line(stream: &mut TcpStream, deadline: Instant) -> Option<(String, String)> {
     let mut buffer = [0u8; 4096];
-    let mut data: Vec<u8> = Vec::new();
+    let mut data = Vec::new();
     loop {
-        let read = stream.read(&mut buffer).ok()?;
-        if read == 0 {
-            break;
+        let remaining = MAX_HTTP_HEADER_BYTES - data.len();
+        if remaining == 0 {
+            return None;
         }
+        stream.set_read_timeout(Some(remaining_time(deadline).ok()?)).ok()?;
+        let chunk = remaining.min(buffer.len());
+        let read = match stream.read(&mut buffer[..chunk]) {
+            Ok(0) => return None,
+            Ok(read) => read,
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            Err(_) => return None,
+        };
+        let check_from = data.len().saturating_sub(3);
         data.extend_from_slice(&buffer[..read]);
-        if data.windows(4).any(|w| w == b"\r\n\r\n") || data.len() > 16_384 {
+        if data[check_from..].windows(4).any(|w| w == b"\r\n\r\n") {
             break;
         }
     }
@@ -1659,7 +1830,7 @@ fn read_request_line(stream: &mut TcpStream) -> Option<(String, String)> {
 }
 
 fn handle_connection(mut stream: TcpStream) {
-    if let Some((method, url)) = read_request_line(&mut stream) {
+    if let Some((method, url)) = read_request_line(&mut stream, Instant::now() + HTTP_READ_DEADLINE) {
         handle_request(&method, &url, &mut stream);
     } else {
         respond_text(&mut stream, 400, "Bad Request", "bad request");
@@ -1693,6 +1864,78 @@ mod tests {
     use std::sync::atomic::{AtomicU64, Ordering};
 
     static FIXTURE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+
+    fn tcp_pair() -> (TcpStream, TcpStream) {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind test socket");
+        let client = TcpStream::connect(listener.local_addr().unwrap()).expect("connect test socket");
+        let (server, _) = listener.accept().expect("accept test socket");
+        (client, server)
+    }
+
+    #[test]
+    fn history_overload_leaves_live_requests_available() {
+        let scan_guard = SCAN_QUEUE.acquire(SCAN_WAITERS, SCAN_WAIT).unwrap();
+        let mut waiters = Vec::new();
+        for n in 1..=SCAN_WAITERS {
+            waiters.push(thread::spawn(|| { SCAN_QUEUE.acquire(SCAN_WAITERS, SCAN_WAIT).unwrap(); }));
+            let deadline = Instant::now() + SCAN_WAIT;
+            while SCAN_QUEUE.waiting() != n {
+                assert!(Instant::now() < deadline);
+                thread::yield_now();
+            }
+        }
+        let cache_guard = CACHE_LOCK.lock().unwrap();
+        for url in [
+            "/rbn?call=K1AA&date=20251129",
+            "/rbn?calls=K1AA,K2AA&date=20251129",
+            "/rbn?archive=20251129",
+            "/rbn/live?limit=0",
+        ] {
+            let (mut client, mut server) = tcp_pair();
+            handle_request("GET", url, &mut server);
+            drop(server);
+            let mut response = String::new();
+            client.read_to_string(&mut response).unwrap();
+            if url.starts_with("/rbn/live") {
+                assert!(response.starts_with("HTTP/1.1 400 Bad Request"));
+                assert!(response.contains("limit must be positive"));
+            } else {
+                assert!(response.starts_with("HTTP/1.1 503 Service Unavailable"));
+            }
+        }
+        drop(cache_guard);
+        drop(scan_guard);
+        for waiter in waiters { waiter.join().unwrap(); }
+    }
+
+    #[test]
+    fn request_header_requires_terminator() {
+        let (mut client, mut server) = tcp_pair();
+        client.write_all(b"GET /health HTTP/1.1\r\n").unwrap();
+        client.shutdown(std::net::Shutdown::Write).unwrap();
+        assert!(read_request_line(&mut server, Instant::now() + HTTP_READ_DEADLINE).is_none());
+    }
+
+    #[test]
+    fn request_header_is_bounded() {
+        let (mut client, mut server) = tcp_pair();
+        let mut request = b"GET /health HTTP/1.1\r\nX-Test: ".to_vec();
+        request.resize(MAX_HTTP_HEADER_BYTES, b'a');
+        request.extend_from_slice(b"\r\n\r\n");
+        client.write_all(&request).unwrap();
+        assert!(read_request_line(&mut server, Instant::now() + HTTP_READ_DEADLINE).is_none());
+    }
+
+    #[test]
+    fn socket_reads_and_writes_respect_deadlines() {
+        let (mut client, mut server) = tcp_pair();
+        client.write_all(b"GET /health HTTP/1.1\r\n").unwrap();
+        assert!(read_request_line(&mut server, Instant::now() + Duration::from_millis(30)).is_none());
+
+        let mut writer = HttpResponseWriter { stream: &mut server, deadline: Instant::now() };
+        let error = writer.write_all(b"late response").unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::TimedOut);
+    }
 
     fn live_fixture(contents: &str) -> PathBuf {
         let path = std::env::temp_dir().join(format!(
@@ -1773,9 +2016,11 @@ mod batch_tests {
   let csv="RX1-#,x,x,14020,20m,DL1AA,x,x,CW,10,2025-11-29 00:00:00,30,CW\nS53M-#,x,x,7020,40m,DL1AA,x,x,CW,20,2025-11-29 00:01:00,32,CW\nRX2-#,x,x,14020,20m,NO1AA,x,x,CW,10,2025-11-29 00:02:00,30,CW\n";
   let mut count=0;collect_batch_csv(BufReader::new(csv.as_bytes()),&mut results,&mut count).unwrap();
   let mut remaining=1;
-  let limited=batch_call_json("DL1AA",&["20251129".into()],&results["DL1AA"],&[],&mut remaining);
+  let mut limited = String::new();
+  append_batch_call_json(&mut limited, "DL1AA", "\"20251129\"", &results["DL1AA"], "[]", &mut remaining);
   assert_eq!(remaining,0);assert!(limited.contains("\"truncatedOfUs\":true"));
-  let alias=batch_call_json("EA8/DL1AA",&["20251129".into()],&results["DL1AA"],&[],&mut remaining);
+  let mut alias = String::new();
+  append_batch_call_json(&mut alias, "EA8/DL1AA", "\"20251129\"", &results["DL1AA"], "[]", &mut remaining);
   assert!(alias.contains("\"ofUsSpots\":[]"));
   assert_eq!(results["DL1AA"].of_us.len(),2);assert_eq!(results["S53M"].by_us.len(),1);assert_eq!(count,3);
   let mut count=MAX_BATCH_SPOTS;collect_batch_csv(BufReader::new(csv.as_bytes()),&mut results,&mut count).unwrap();

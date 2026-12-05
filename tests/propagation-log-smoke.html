@@ -18,21 +18,25 @@
     const w = frame.contentWindow, d = frame.contentDocument;
     await wait(() => w.SH6 && d.querySelector('#navList [data-index]'));
     const requests = [];
+    let releaseFirstBatch;
+    const firstBatchGate = new Promise(resolve => { releaseFirstBatch = resolve; });
     const fetch = w.fetch.bind(w);
     w.fetch = async (url, opts) => {
       if (!String(url).endsWith('/sondaml/v1/predict')) return fetch(url, opts);
       const {pairs} = JSON.parse(opts.body);
       requests.push(pairs);
+      if (requests.length === 1) await firstBatchGate;
       return w.Response.json({model: 'test-model', upstream_revision: 'test-revision', weather: {w1: {test: true}},
         results: pairs.map(p => ({id: p.id, tx: {callsign:p.tx}, rx: {callsign:p.rx}, predictions: [{
-          weather_id: 'w1', weight_lp: 0.37, sigma_total_db: 4, mode_assessment: {probability:p.rx === 'TK0C' ? 0 : .69}
+          weather_id: 'w1', weight_lp: 0.37, sigma_total_db: 4, mode_assessment: {probability:p.tx === 'KL5DX' ? (p.rx === '4O3A' ? .05 : .04) : (p.rx === 'TK0C' ? 0 : .69)}
         }]}))});
     };
     async function upload(slot, call) {
       const transfer = new w.DataTransfer();
-      const log = ['START-OF-LOG: 3.0', 'CONTEST: CQ-WW-CW', 'CATEGORY-OPERATOR: SINGLE-OP', 'CALLSIGN: '+call, 'GRID-LOCATOR: JN42JO',
-        'QSO: 7030 CW 2025-11-29 0300 '+call+' 599 15 S53ZO 599 15',
-        'QSO: 1830 CW 2025-11-29 0301 '+call+' 599 15 N2WQ 599 05', 'END-OF-LOG:'].join('\n');
+      const log = ['START-OF-LOG: 3.0', 'CONTEST: CQ-WW-CW', 'CATEGORY-OPERATOR: SINGLE-OP', 'CALLSIGN: '+call, slot === 'A' ? 'GRID-LOCATOR: JN42JO' : 'GRID-LOCATOR: JN92HJ',
+        slot === 'A' ? 'QSO: 7030 CW 2026-11-28 0300 '+call+' 599 15 S53ZO 599 15'
+          : 'QSO: 14012 CW 2026-11-28 0626 '+call+' 599 15 KL5DX 599 01',
+        'QSO: 1830 CW 2026-11-28 0301 '+call+' 599 15 N2WQ 599 05', 'END-OF-LOG:'].join('\n');
       transfer.items.add(new w.File([log], slot + '.log'));
       const input = d.getElementById(slot === 'A' ? 'fileInput' : 'fileInput' + slot);
       input.files = transfer.files;
@@ -44,10 +48,22 @@
       await wait(() => d.querySelector('[data-toggle-propagation]'));
     }
     const cell = (slot, qso) => d.querySelector('sh6-propagation[data-slot="'+slot+'"][data-qso="'+qso+'"] button');
+    const buttons = slot => [...d.querySelectorAll('sh6-propagation[data-slot="'+slot+'"][data-qso="1"] button')];
+    const status = () => d.querySelector('#propagationStatus');
     await upload('A', 'TK0C');
     await openLog();
     check(!requests.length, 'QSO information sent before activation');
-    d.querySelector('[data-toggle-propagation]').click();
+    const toggle = d.querySelector('[data-toggle-propagation]');
+    const rect = toggle.getBoundingClientRect();
+    const view = d.querySelector('#viewContainer').getBoundingClientRect();
+    check(rect.right > view.right - 45 && rect.bottom <= d.querySelector('.log-table').getBoundingClientRect().top, 'Expected upper-right Log action');
+    const [red,green,blue] = w.getComputedStyle(toggle).backgroundColor.match(/\d+/g).map(Number);
+    check(red > 190 && green > 140 && blue < green - 40, 'Expected visible yellow button');
+    toggle.click();
+    await wait(() => requests.length && status()?.classList.contains('status-loading'));
+    const statusRow = d.querySelector('#propagationStatusRow');
+    check(!statusRow.classList.contains('hidden') && statusRow.parentElement === d.querySelector('#rbnStatusRow').parentElement, 'Loading belongs beside RBN source status');
+    releaseFirstBatch();
     await wait(() => cell('A',1)?.textContent === '0%');
     check(requests[0][0].rx_grid === 'JN42JO' && requests[0][0].frequency_khz === 7030, 'Lost grid or exact frequency');
     check(cell('A',2)?.textContent === '—', 'Unavailable must differ from 0%');
@@ -63,13 +79,29 @@
     const compare = d.querySelector('input[name="compareCount"][value="2"]');
     compare.checked = true;
     compare.dispatchEvent(new w.Event('change', {bubbles:true}));
-    await upload('B','N2WQ');
+    await upload('B','4O3A');
     await openLog();
     d.querySelector('[data-toggle-propagation="show"]').click();
-    await wait(() => cell('A',1)?.textContent === '0%' && cell('B',1)?.textContent === '69%');
-    check(requests.flat().filter(p => p.rx === 'N2WQ').length === 1, 'Wrong comparison receiver');
+    await wait(() => buttons('A').map(b => b.textContent).join('/') === '0%/69%'
+      && buttons('B').map(b => b.textContent).join('/') === '5%/4%');
+    const pairs = requests.flat();
+    for (const [tx, at, frequency] of [['S53ZO', '28/11/2026 03:00', 7030], ['KL5DX', '28/11/2026 06:26', 14012]]) {
+      for (const [rx, grid] of [['TK0C','JN42JO'], ['4O3A','JN92HJ']]) {
+        check(pairs.some(pair => pair.tx === tx && pair.rx === rx && pair.rx_grid === grid && pair.at === at
+          && pair.frequency_khz === frequency && pair.mode === 'CW'), 'Missing path '+tx+' → '+rx+' at original time/frequency and receiver grid');
+      }
+    }
+    const beforeCompareDetails = requests.length;
+    for (const [slot, index, direction] of [['B',0,'KL5DX → 4O3A'],['B',1,'KL5DX → TK0C'],['A',1,'S53ZO → 4O3A']]) {
+      buttons(slot)[index].click();
+      const popup = d.querySelector('dialog.log-propagation-dialog[open]');
+      check(popup.querySelector('h3').textContent === direction, 'Wrong detail direction: '+direction);
+      popup.close();
+    }
+    check(requests.length === beforeCompareDetails, 'Opening a comparison detail sent another request');
+    await wait(() => status().classList.contains('status-warning'));
     d.querySelector('[data-toggle-propagation="hide"]').click();
-    await wait(() => !cell('A',1) && !cell('B',1));
+    await wait(() => !cell('A',1) && !cell('B',1) && statusRow.classList.contains('hidden'));
     document.getElementById('status').textContent = 'PASS';
   } catch (error) {
     document.getElementById('status').textContent = 'FAIL';

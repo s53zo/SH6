@@ -7193,11 +7193,30 @@ body.ui-theme-nt .bar-value {
 
 .log-propagation-controls {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .5rem;
-  margin-block: .5rem;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: .3rem;
+  margin-bottom: .75rem;
   white-space: normal;
+  text-align: right;
+}
+
+.log-propagation-controls .button {
+  background: #ffda44;
+  border: 1px solid #8a6900;
+  color: #242013;
+  font-weight: 700;
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+}
+
+.log-propagation-controls .button:hover:not(:disabled) {
+  background: #ffce1f;
+  border-color: #675000;
+}
+
+.log-propagation-controls span {
+  font-size: .85em;
 }
 
 sh6-propagation button {

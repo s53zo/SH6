@@ -4,6 +4,7 @@ export function createAnalysisControlsRuntime(deps = {}) {
     getState,
     normalizeAnalysisMode,
     clearAnalysisModeSuggestion,
+    onCompareCountChange,
     invalidateCompareLogData,
     updateBandRibbon,
     rebuildReports,
@@ -34,6 +35,7 @@ export function createAnalysisControlsRuntime(deps = {}) {
     const dom = getDomSafe();
     const state = getStateSafe();
     const safeCount = Math.min(4, Math.max(1, Number(count) || 1));
+    if (state.compareCount !== safeCount) onCompareCountChange?.();
     state.compareCount = safeCount;
     state.compareEnabled = safeCount > 1;
     document.body.classList.toggle('compare-mode', state.compareEnabled);

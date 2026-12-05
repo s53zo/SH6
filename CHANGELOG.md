@@ -2,6 +2,11 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.3.69 (2026-12-05)
+
+- In two-log comparisons, show reception at each log owner and at the other entrant for the same QSO. Each percentage opens the corresponding receiver’s prediction.
+- Move Show propagation to the upper right of the Log view and display prediction progress alongside the other data sources.
+
 ## v6.3.68 (2026-12-05)
 
 - Add optional SondaML reception percentages as the last Log column, with directional predictions and weather details. Process up to 1,000 paths per request and retry rate-limited batches.

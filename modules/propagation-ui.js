@@ -1,16 +1,18 @@
-import { buildPropagationPair, createPropagationClient } from './propagation.js?v=6.3.68';
+import { buildPropagationPair, createPropagationClient } from './propagation.js?v=6.3.69';
 
 const percent = value => Number.isFinite(value) ? Math.round(value * 100) + '%' : '—';
 
-export function createPropagationUI() {
+export function createPropagationUI(onProgress) {
   const client = createPropagationClient();
   const jobs = new Map();
   const cells = new Set();
   let dialog;
   let frame = 0;
 
-  function active(slot, id) {
-    return Boolean(slot?.logFile && jobs.get(id)?.file === slot.logFile);
+  function active(slot, id, peer = null) {
+    const job = jobs.get(id);
+    return Boolean(slot?.logFile && job?.file === slot.logFile
+      && job.peerId === (peer?.id || null) && job.peerFile === (peer?.slot?.logFile || null));
   }
 
   function cellHtml(qso, slotId) {
@@ -19,13 +21,32 @@ export function createPropagationUI() {
   }
 
   function updateCell(cell) {
-    const record = jobs.get(cell.dataset.slot)?.records.get(Number(cell.dataset.qso));
-    const value = record?.incoming;
-    const button = cell.firstElementChild;
-    button.textContent = value ? percent(value.probability) : '…';
-    button.disabled = !value;
-    button.title = value?.error || 'Modeled reception at the log owner’s station. View the signal path and estimate.';
-    button.setAttribute('aria-label', 'Propagation for QSO ' + cell.dataset.qso + ': ' + button.textContent);
+    const job = jobs.get(cell.dataset.slot);
+    const record = job?.records.get(Number(cell.dataset.qso));
+    if (!job || !record) {
+      cell.replaceChildren();
+      return;
+    }
+    const stations = job.stations;
+    if (cell.childElementCount !== stations.length) {
+      cell.replaceChildren();
+      stations.forEach((station, i) => {
+        if (i) cell.append(' / ');
+        const button = element('button');
+        button.type = 'button';
+        button.addEventListener('click', () => showDetails(cell.dataset.slot, Number(cell.dataset.qso), i));
+        cell.append(button);
+      });
+    }
+    stations.forEach((station, i) => {
+      const value = record.values[i];
+      const receiver = value?.result?.rx?.callsign || station.stationCall || 'log owner';
+      const button = cell.children[i];
+      button.textContent = value ? percent(value.probability) : '…';
+      button.disabled = !value;
+      button.title = record.qso.call + ' → ' + receiver + (value?.error ? ' · ' + value.error : '');
+      button.setAttribute('aria-label', button.title + ' · ' + button.textContent);
+    });
   }
 
   function update() {
@@ -33,59 +54,93 @@ export function createPropagationUI() {
     frame = requestAnimationFrame(() => {
       frame = 0;
       cells.forEach(updateCell);
-      for (const status of document.querySelectorAll('[data-propagation-progress]')) {
-        const ids = status.dataset.propagationProgress.split(',');
-        const counts = ids.map(id => jobs.get(id)).filter(Boolean);
-        if (!counts.length) continue;
-        const total = counts.reduce((sum, job) => sum + job.records.size, 0);
-        const done = counts.reduce((sum, job) => sum + job.done, 0);
-        const unavailable = counts.reduce((sum, job) => sum + job.unavailable, 0);
-        status.textContent = done + '/' + total + ' QSOs assessed' + (unavailable ? ' · ' + unavailable + ' without a percentage' : '');
+      if (onProgress) {
+        const progress = { total: 0, done: 0, unavailable: 0, errors: 0 };
+        for (const job of jobs.values()) {
+          progress.total += job.records.size * job.stations.length;
+          progress.done += job.done;
+          progress.unavailable += job.unavailable;
+          progress.errors += job.errors;
+        }
+        onProgress(jobs.size ? progress : null);
       }
     });
   }
 
-  function stop(id) {
+  function cancelJob(id) {
     const job = jobs.get(id);
     if (!job) return;
     job.controller.abort();
     jobs.delete(id);
     if (dialog?.dataset.slot === id) dialog.close();
+    update();
   }
 
-  async function start(id, slot) {
-    if (!slot?.logFile || active(slot, id)) return;
-    stop(id);
-    const data = slot.fullQsoData || slot.qsoData;
-    const headerGrid = slot.rawLogText?.match(/^(?:HQ-)?GRID-LOCATOR:[ \t]*(\S+)/im)?.[1];
-    const station = {
-      stationCall: (slot.fullDerived || slot.derived)?.contestMeta?.stationCallsign,
-      stationGrid: headerGrid
-    };
-    const job = { file: slot.logFile, station, records: new Map(), controller: new AbortController(), done: 0, unavailable: 0 };
+  function stop(id) {
+    for (const [key, job] of jobs) {
+      if (key === id || job.peerId === id) cancelJob(key);
+    }
+  }
+
+  function stationFor(slot) {
+    const qsos = (slot.fullQsoData || slot.qsoData).qsos;
+    const stationCall = (slot.fullDerived || slot.derived)?.contestMeta?.stationCallsign || qsos[0]?.raw?.STATION_CALLSIGN;
+    let stationGrid = slot.rawLogText?.match(/^(?:HQ-)?GRID-LOCATOR:[ \t]*(\S+)/im)?.[1];
+    if (!stationGrid) {
+      const grids = new Set();
+      for (const q of qsos) {
+        const grid = q.raw?.MY_GRIDSQUARE || q.myGrid;
+        if (grid && (!q.raw?.STATION_CALLSIGN || q.raw.STATION_CALLSIGN === stationCall)) grids.add(grid.trim().toUpperCase());
+        if (grids.size > 1) break;
+      }
+      if (grids.size === 1) stationGrid = grids.values().next().value;
+    }
+    return { stationCall, stationGrid };
+  }
+
+  async function start(id, slot, peer = null) {
+    if (!slot?.logFile || active(slot, id, peer)) return;
+    cancelJob(id);
+    const stations = [stationFor(slot)];
+    if (peer) stations.push(stationFor(peer.slot));
+    const job = { file: slot.logFile, peerId: peer?.id || null, peerFile: peer?.slot?.logFile || null,
+      stations, records: new Map(), controller: new AbortController(), done: 0, unavailable: 0, errors: 0 };
     jobs.set(id, job);
     const pending = [], pairs = [];
-    function recordResult(record, value) {
-      record.incoming = value;
+    function recordResult(request, value, serviceError = Boolean(value.error)) {
+      request.record.values[request.receiver] = value;
       job.done++;
       if (!Number.isFinite(value.probability)) job.unavailable++;
+      if (serviceError) job.errors++;
       update();
     }
-    for (const qso of data.qsos) {
-      const record = { qso };
+    for (const qso of (slot.fullQsoData || slot.qsoData).qsos) {
+      const record = { qso, values: [] };
       job.records.set(qso.qsoNumber, record);
-      const built = buildPropagationPair(qso, station);
-      if (built.error) recordResult(record, built);
-      else {
-        pending.push(record);
-        pairs.push(built.pair);
-      }
+      stations.forEach((station, receiver) => {
+        // Preserve the transmitter, frequency, mode and instant. The row's
+        // station-side ADIF fields belong only to its own receiving station.
+        const pathQso = receiver === 0 ? qso : {
+          ...qso, myGrid: station.stationGrid,
+          raw: { ...qso.raw, STATION_CALLSIGN: station.stationCall, MY_GRIDSQUARE: station.stationGrid }
+        };
+        const built = buildPropagationPair(pathQso, station);
+        const request = { record, receiver };
+        if (built.error) recordResult(request, built, false);
+        else {
+          pending.push(request);
+          pairs.push(built.pair);
+        }
+      });
     }
+    update();
     try {
       await client.predict(pairs, { signal: job.controller.signal, onResult: (i, value) => recordResult(pending[i], value) });
     } catch (error) {
       if (!job.controller.signal.aborted) {
-        for (const record of pending) if (!record.incoming) recordResult(record, { error: error.message });
+        for (const request of pending) {
+          if (!request.record.values[request.receiver]) recordResult(request, { error: error.message });
+        }
       }
     }
     update();
@@ -97,16 +152,17 @@ export function createPropagationUI() {
     return el;
   }
 
-  function showDetails(id, n) {
+  function showDetails(id, n, receiver) {
     const job = jobs.get(id);
     const record = job?.records.get(n);
-    if (!record?.incoming) return;
+    const incoming = record?.values[receiver];
+    if (!incoming) return;
     dialog?.close();
-    const { qso, incoming } = record;
+    const { qso } = record;
     const { result, probability, weather } = incoming;
     const prediction = result?.predictions?.[0];
     const tx = result?.tx?.callsign || qso.call;
-    const rx = result?.rx?.callsign || job.station.stationCall || 'Log owner';
+    const rx = result?.rx?.callsign || job.stations[receiver].stationCall || 'Log owner';
     const panel = element('dialog');
     dialog = panel;
     panel.className = 'log-propagation-dialog';
@@ -183,12 +239,6 @@ export function createPropagationUI() {
 
   customElements.define('sh6-propagation', class extends HTMLElement {
     connectedCallback() {
-      if (!this.firstElementChild) {
-        const button = element('button');
-        button.type = 'button';
-        button.addEventListener('click', () => showDetails(this.dataset.slot, Number(this.dataset.qso)));
-        this.append(button);
-      }
       cells.add(this);
       updateCell(this);
     }

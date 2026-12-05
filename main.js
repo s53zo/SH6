@@ -13443,7 +13443,7 @@ function syncEngineCompareLogForSlot(slot) {
     button.disabled = true;
     try {
       if (!propagationUI) {
-        const module = await import('./modules/propagation-ui.js?v=6.3.68');
+        const module = await import('./modules/propagation-ui.js?v=6.3.68-detail1');
         propagationUI ??= module.createPropagationUI();
       }
       if (!button.isConnected) return;

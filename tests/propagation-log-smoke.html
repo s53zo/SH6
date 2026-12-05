@@ -25,7 +25,7 @@
       requests.push(pairs);
       return w.Response.json({model: 'test-model', upstream_revision: 'test-revision', weather: {w1: {test: true}},
         results: pairs.map(p => ({id: p.id, tx: {callsign:p.tx}, rx: {callsign:p.rx}, predictions: [{
-          weather_id: 'w1', snr_sp_db: -12, sigma_sp_db: 4, mode_assessment: {probability:p.rx === 'TK0C' ? 0 : .69}
+          weather_id: 'w1', weight_lp: 0.37, sigma_total_db: 4, mode_assessment: {probability:p.rx === 'TK0C' ? 0 : .69}
         }]}))});
     };
     async function upload(slot, call) {
@@ -51,13 +51,15 @@
     await wait(() => cell('A',1)?.textContent === '0%');
     check(requests[0][0].rx_grid === 'JN42JO' && requests[0][0].frequency_khz === 7030, 'Lost grid or exact frequency');
     check(cell('A',2)?.textContent === '—', 'Unavailable must differ from 0%');
+    const beforeDetails = requests.length;
     cell('A',1).click();
-    await wait(() => d.querySelector('dialog.log-propagation-dialog[open] pre')?.textContent.includes('"outgoing": {'));
-    check(d.querySelector('dialog.log-propagation-dialog[open]').textContent.includes('69%'), 'Missing reverse probability');
-    check(d.querySelector('dialog.log-propagation-dialog[open]').textContent.includes('-12.0 ± 4.0 dB'), 'Missing path uncertainty');
-    const json = JSON.parse(d.querySelector('dialog.log-propagation-dialog[open] pre').textContent);
-    check(json.incoming.weather.w1.test && json.outgoing.result.rx.callsign === 'S53ZO', 'Missing weather or wrong direction');
-    d.querySelector('dialog.log-propagation-dialog[open]').close();
+    const panel = d.querySelector('dialog.log-propagation-dialog[open]');
+    check(panel.querySelector('strong').textContent === '0% predicted reception', 'Wrong incoming percentage');
+    check(panel.textContent.includes('long path contributed 37%'), 'Missing path summary');
+    check(panel.textContent.includes('uncertainty was about 4.0 dB'), 'Missing uncertainty');
+    check(panel.querySelector('details summary').textContent === 'How was this estimated?', 'Missing plain-language details');
+    check(requests.length === beforeDetails, 'Opening details sent another prediction request');
+    panel.close();
     const compare = d.querySelector('input[name="compareCount"][value="2"]');
     compare.checked = true;
     compare.dispatchEvent(new w.Event('change', {bubbles:true}));

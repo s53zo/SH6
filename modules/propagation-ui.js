@@ -24,7 +24,7 @@ export function createPropagationUI() {
     const button = cell.firstElementChild;
     button.textContent = value ? percent(value.probability) : '…';
     button.disabled = !value;
-    button.title = value?.error || 'Modeled reception at the log owner’s station. View both directions and prediction data.';
+    button.title = value?.error || 'Modeled reception at the log owner’s station. View the signal path and estimate.';
     button.setAttribute('aria-label', 'Propagation for QSO ' + cell.dataset.qso + ': ' + button.textContent);
   }
 
@@ -97,90 +97,88 @@ export function createPropagationUI() {
     return el;
   }
 
-  function directionSummary(label, value) {
-    if (value?.error) return label + ' · ' + value.error;
-    const result = value?.result;
-    if (!result) return label + ' · Loading…';
-    const direction = [result.tx, result.rx].map(station => {
-      const source = station?.source ? ' (' + station.source + ')' : '';
-      return [station?.callsign, station?.grid].filter(Boolean).join(' ') + source;
-    }).join(' → ');
-    const assessment = Number.isFinite(value.probability) ? percent(value.probability) : 'No calibrated percentage for this mode';
-    return label + ' · ' + direction + ' · ' + assessment;
-  }
-
-  async function showDetails(id, n) {
+  function showDetails(id, n) {
     const job = jobs.get(id);
     const record = job?.records.get(n);
     if (!record?.incoming) return;
     dialog?.close();
+    const { qso, incoming } = record;
+    const { result, probability, weather } = incoming;
+    const prediction = result?.predictions?.[0];
+    const tx = result?.tx?.callsign || qso.call;
+    const rx = result?.rx?.callsign || job.station.stationCall || 'Log owner';
     const panel = element('dialog');
     dialog = panel;
     panel.className = 'log-propagation-dialog';
     panel.dataset.slot = id;
-    const heading = element('h3', 'Propagation · QSO ' + n + ' · ' + record.qso.call);
+    const heading = element('h3', tx + ' → ' + rx);
     heading.id = 'log-propagation-title';
     panel.setAttribute('aria-labelledby', heading.id);
-    const instant = new Date(record.qso.ts);
-    const time = Number.isFinite(record.qso.ts) && Number.isFinite(instant.getTime()) ? instant.toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '';
-    const frequency = record.qso.freq > 0 ? Number((record.qso.freq * 1000).toFixed(3)) + ' kHz' : record.qso.band + ' band centre';
-    const incoming = element('p', directionSummary('At the log owner', record.incoming));
-    const outgoing = element('p');
-    const signal = element('table');
-    signal.className = 'mtc';
-    const signalDetails = element('details');
-    signalDetails.append(element('summary', 'Signal and paths'), signal);
-    const details = element('details');
-    const raw = element('pre');
-    details.append(element('summary', 'View prediction JSON'), raw);
-    const copy = element('button', 'Copy JSON');
-    copy.type = 'button';
-    copy.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(raw.textContent); copy.textContent = 'Copied'; }
-      catch { details.open = true; copy.textContent = 'Select JSON to copy'; }
-    });
-    details.append(copy);
-    function refresh() {
-      outgoing.textContent = directionSummary('At the worked station', record.outgoing);
-      signal.replaceChildren();
-      const names = [element('th', 'Modeled signal'), element('th', 'At log owner'), element('th', 'At worked station')];
-      const header = signal.insertRow();
-      header.append(...names);
-      for (const [label, field, sigma] of [
-        ['Short path', 'snr_sp_db', 'sigma_sp_db'],
-        ['Long path', 'snr_lp_db', 'sigma_lp_db'],
-        ['Combined', 'snr_total_db', 'sigma_total_db']
-      ]) {
-        const row = signal.insertRow();
-        row.append(element('th', label));
-        for (const direction of [record.incoming, record.outgoing]) {
-          const prediction = direction?.result?.predictions?.[0];
-          const snr = prediction?.[field], spread = prediction?.[sigma];
-          let text = '—';
-          if (Number.isFinite(snr) && !(field === 'snr_lp_db' && prediction.lp_evaluated === false)) {
-            text = snr.toFixed(1) + (Number.isFinite(spread) ? ' ± ' + spread.toFixed(1) : '') + ' dB';
-          }
-          row.append(element('td', text));
-        }
+    const instant = new Date(qso.ts);
+    const time = Number.isFinite(qso.ts) && Number.isFinite(instant.getTime())
+      ? instant.toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '';
+    const frequency = qso.freq > 0 ? Number((qso.freq * 1000).toFixed(3)) + ' kHz' : '';
+    panel.append(heading, element('p', [time, qso.band, qso.mode, frequency].filter(Boolean).join(' · ')));
+    if (Number.isFinite(probability)) {
+      panel.append(element('strong', percent(probability) + ' predicted reception'),
+        element('p', 'Estimated chance that ' + rx + ' could hear ' + tx + ' under quiet receiving conditions.'));
+    } else {
+      panel.append(element('p', incoming.error || 'No reception percentage is available for this mode.'));
+    }
+    if (prediction) {
+      const share = prediction.weight_lp;
+      if (prediction.lp_evaluated === false) panel.append(element('p', 'Only the short path was evaluated.'));
+      else if (Number.isFinite(share)) {
+        const path = share < 0.01 ? 'Almost all predicted signal power came over the short path.'
+          : share > 0.99 ? 'Almost all predicted signal power came over the long path.'
+          : 'The long path contributed ' + percent(share) + ' of the predicted signal power.';
+        panel.append(element('p', path));
       }
-      raw.textContent = JSON.stringify({ incoming: record.incoming, outgoing: record.outgoing || null }, null, 2);
+      const stations = [result.tx, result.rx].filter(station => station?.grid);
+      if (stations.length) panel.append(element('p', stations.map(s => s.callsign + ' in ' + s.grid).join(' → ')));
+      const details = element('details');
+      details.append(element('summary', 'How was this estimated?'));
+      const assessment = prediction.mode_assessment;
+      const signal = assessment?.adjusted_snr_db;
+      const threshold = assessment?.threshold_db;
+      if (Number.isFinite(signal) && Number.isFinite(threshold)) {
+        const margin = signal - threshold;
+        details.append(element('p', 'The estimated signal-to-noise ratio was ' + signal.toFixed(1) + ' dB, '
+          + Math.abs(margin).toFixed(1) + ' dB ' + (margin < 0 ? 'below' : 'above')
+          + ' the ' + qso.mode + ' reception threshold of ' + threshold + ' dB.'));
+      } else if (Number.isFinite(prediction.snr_total_db)) {
+        details.append(element('p', 'The model estimated a signal-to-noise ratio of ' + prediction.snr_total_db.toFixed(1) + ' dB on its 100 W WSPR reference.'));
+      }
+      if (Number.isFinite(prediction.sigma_total_db)) details.append(element('p', 'Model uncertainty was about ' + prediction.sigma_total_db.toFixed(1) + ' dB.'));
+      for (const station of stations) {
+        if (station.source) details.append(element('p', station.callsign + ' grid source: ' + (station.source === 'sh6' ? 'SH6 callsign lookup' : 'supplied grid (' + station.grid + ')') + '.'));
+      }
+      const missing = weather?.[prediction.weather_id]?.fallback_inputs;
+      if (missing?.length) details.append(element('p', 'Some weather observations were missing. The model used fallback estimates for ' + missing.join(', ') + '.'));
+      const copy = element('button', 'Copy technical data');
+      copy.type = 'button';
+      copy.addEventListener('click', async () => {
+        const json = JSON.stringify(incoming, null, 2);
+        try { await navigator.clipboard.writeText(json); copy.textContent = 'Copied'; }
+        catch {
+          const field = element('textarea');
+          field.readOnly = true;
+          field.value = json;
+          field.setAttribute('aria-label', 'Technical data for manual copy');
+          copy.replaceWith(field);
+          field.select();
+        }
+      });
+      details.append(copy);
+      panel.append(details);
     }
     const close = element('button', 'Close');
     close.type = 'button';
     close.addEventListener('click', () => panel.close());
     panel.addEventListener('close', () => { panel.remove(); if (dialog === panel) dialog = null; }, { once: true });
-    panel.append(heading, element('p', [time, frequency, record.qso.mode].filter(Boolean).join(' · ')),
-      incoming, outgoing, element('p', 'Percentage is the modeled chance of exceeding the mode’s reception threshold under quiet receiving conditions.'), signalDetails, details, close);
-    refresh();
+    panel.append(close);
     document.body.append(panel);
     panel.showModal();
-    if (!record.outgoing || record.outgoing.error) {
-      const built = buildPropagationPair(record.qso, job.station, true);
-      try {
-        record.outgoing = built.error ? built : (await client.predict([built.pair], {signal: job.controller.signal}))[0];
-      } catch (error) { record.outgoing = { error: error.message }; }
-      refresh();
-    }
   }
 
   customElements.define('sh6-propagation', class extends HTMLElement {

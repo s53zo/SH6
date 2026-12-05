@@ -31,3 +31,40 @@ Group distinct calls up to the existing batch limit. Keep the current bounded re
 Run the RBN proxy tests, RBN batch/cache/retry tests, opportunity regression and browser comparison. Require parity in candidate evidence, confidence, same-band counts and peak propagation inputs. Confirm a repeat click reuses complete coverage; a later broader request retrieves missing coverage. Verify other SH6 RBN reports still receive their original full responses.
 
 Roll out the browser activity lookup independently, then the compatible proxy extension, then the filtered client. Compare results and timings after each change. Report measured bytes, retries, model-build time and click-to-ready time. The daily ZIP scan remains in this design, so first-byte latency must be measured separately from savings in transfer and browser processing. The client can revert to unfiltered requests independently of the browser optimization.
+
+## Verification record · December 5, 2026
+
+The baseline is SH6 commit `a1866b1`. The inputs are the published CQ WW CW 2026 logs and the two DX cluster and RBN archive days below. Use the same activity window (15 minutes), source logs and dates in both directions. The normal Add RBN checks action, an empty SH6 session cache and an immediate second click exercise cold-client and warm-client behavior. The daily ZIPs on the service can already be cached.
+
+| Input | SHA-256 |
+| --- | --- |
+| TK0C log | `8c3944c53aaa5f8585bea38a11b235276a1dfe936fb6a309be60b70861b39e66` |
+| 4O3A log | `f9b2c3156d81359db84e8c0cde0b6ca793d72b28e368096dabf2cf7a78984f4a` |
+| Cluster 2026/332.dat | `8c25abf5e8cd88493c3d0412d8c9806de8127cd397ec0a9083fbd3baf56588e0` |
+| Cluster 2026/333.dat | `407ae3a3bdbf8638c43b4175005a4f4255c3a8f7b5144c2a6b914c7c822d8f36` |
+| RBN 20261128.zip | `6ded0d40bde903741ea2d1635f138305d7c02874e4f3bae7b0be5aa4d498aedf` |
+| RBN 20261129.zip | `fa40aee7834a05890a426cee6fdc4b78d910826c41878b6addc438ccd8a03c63` |
+
+For a repeatable correctness check, compare every candidate key, its ordered evidence with reference activity, its ordered propagation observations and confidence factors. The TK0C run contains 8,080 qualifying evidence rows and 119,840 propagation observations. The 4O3A run contains 16,431 and 170,471 respectively. Automated fixtures for edge cases are in `tests/opportunity-activity-index.test.mjs`, `tests/rbn-opportunity-filters.test.mjs` and `tests/opportunities-rbn-action.test.mjs`.
+
+### Browser processing
+
+With the recorded HTTP bodies replayed locally, a fresh Chrome context loaded each report three times in independent trials. Each trial also included one repeat click in the same context. The table shows medians in seconds. Model-build time is part of the first-click time.
+
+| Reference | First click before → after | Model build before → after | Repeat click before → after |
+| --- | ---: | ---: | ---: |
+| TK0C | 7.914 → 0.923 | 2.757 → 0.256 | 2.739 → 0.090 |
+| 4O3A | 13.081 → 1.123 | 5.079 → 0.315 | 4.998 → 0.091 |
+
+Both versions made zero requests on repeat clicks. As a separate lookup-only check, 9,929 real spots took 2,346 → 4 ms with the TK0C log and 2,265 → 3 ms with 4O3A (median of three measured passes after warmup, index construction included). The full-report ordered evidence, observation and confidence digests matched in both directions. The digests were `e24344de011df48ad12d0f96234942b942f593f6f05fe4e34bb4d0ee8e57e09a` for TK0C and `049f4c7a66b88f5f4b9ad7451b5e5a77041e10d2fd5642bd81457aaed4b380d6` for 4O3A.
+
+The release used a separate ingest-disabled Linux stage. An unfiltered sample of 9,929 records matched the prior production response, and all 4,045 historical records selected for KL5DX on 20 m and S21FIA on 15 m matched the equivalent local selection in order and content. A live-day sample also matched. Production health, live ingestion, backward compatibility, and the public filtered response were verified after restart. The browser release is `055b648`; the canonical Azure helper release is `008d5d0`.
+
+### Public endpoint timings
+
+One before-and-after run per reference used the same public Azure endpoint and fresh Chrome session caches. The harness forwarded browser requests through curl without HTTP compression. Request counts include truncation retries. Archive and OS caches on Azure were left in their existing state. Timing can vary with server load.
+
+| Reference | Click to ready | Requests | JSON size (decimal MB) | Summed time to first byte | Summed body transfer |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| TK0C | 121.8 → 99.4 s | 15 → 10 | 127.25 → 12.00 | 104.5 → 97.4 s | 8.9 → 0.8 s |
+| 4O3A | 202.5 → 93.2 s | 23 → 10 | 222.85 → 16.32 | 169.4 → 90.8 s | 16.3 → 1.0 s |

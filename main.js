@@ -317,7 +317,7 @@
   const SESSION_PERSPECTIVES_MODULE_URL = './modules/session/perspectives.js?v=6.3.71';
   const EXPORT_RUNTIME_MODULE_URL = './modules/export/runtime.js?v=6.3.71';
   const QTC_RUNTIME_MODULE_URL = './modules/qtc/runtime.js?v=6.3.71';
-  const MULTIPLIER_OPPORTUNITIES_MODEL_MODULE_URL = './modules/multipliers/opportunities-model.js?v=6.3.71';
+  const MULTIPLIER_OPPORTUNITIES_MODEL_MODULE_URL = './modules/multipliers/opportunities-model.js?v=6.3.71-activity1';
   const MULTIPLIER_OPPORTUNITIES_VIEW_MODULE_URL = './modules/multipliers/opportunities-view.js?v=6.3.71';
   const RADIO_RUNTIME_MODULE_URL = './modules/radio/runtime.js?v=6.3.71';
   const SQLJS_BASE_URLS = [

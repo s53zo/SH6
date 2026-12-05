@@ -112,25 +112,48 @@ function eventFitsCandidate(event, candidate, editionMode) {
   return Boolean(eventScope && eventScope === candidateScope);
 }
 
-function nearestActivity(qsos, ts, band, windowMs) {
-  let before = null;
-  let after = null;
-  let sameBand = false;
-  let anyBand = false;
-  for (const qso of qsos) {
-    const qsoTs = finiteTimestamp(qso?.ts ?? qso?.timestamp);
-    if (qsoTs == null) continue;
-    const delta = qsoTs - ts;
-    if (delta <= 0 && (!before || qsoTs > before.ts)) before = { ts: qsoTs, band: String(qso?.band || '').toUpperCase(), call: qso?.call || '' };
-    if (delta >= 0 && (!after || qsoTs < after.ts)) after = { ts: qsoTs, band: String(qso?.band || '').toUpperCase(), call: qso?.call || '' };
-    if (Math.abs(delta) <= windowMs) {
-      anyBand = true;
-      if (!band || String(qso?.band || '').toUpperCase() === band) sameBand = true;
-    }
+function buildActivityIndex(qsos) {
+  const sorted = [];
+  for (const q of qsos) {
+    const ts = finiteTimestamp(q?.ts ?? q?.timestamp);
+    if (ts != null) sorted.push({ ts, band: String(q.band || '').toUpperCase(), call: q.call || '' });
   }
-  const distances = [before, after].filter(Boolean).map((row) => Math.abs(row.ts - ts));
-  const closestMs = distances.length ? Math.min(...distances) : null;
-  return { before, after, closestMs, anyBand, sameBand, inBreak: !anyBand };
+  sorted.sort((a, b) => a.ts - b.ts);
+  const all = [], byBand = new Map();
+  for (const q of sorted) {
+    // The scan reports the first logged contact when multiple QSOs share a time.
+    if (all.at(-1)?.ts !== q.ts) all.push(q);
+    let list = byBand.get(q.band);
+    if (!list) byBand.set(q.band, list = []);
+    if (list.at(-1)?.ts !== q.ts) list.push(q);
+  }
+  return { all, byBand };
+}
+
+function firstActivityAtOrAfter(rows, ts) {
+  let lo = 0, hi = rows.length;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (rows[mid].ts < ts) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+function nearestActivity(index, ts, band, windowMs) {
+  const i = firstActivityAtOrAfter(index.all, ts);
+  const after = index.all[i] || null;
+  const before = after?.ts === ts ? after : index.all[i - 1] || null;
+  const distance = Math.min(before ? ts - before.ts : Infinity, after ? after.ts - ts : Infinity);
+  const closestMs = Number.isFinite(distance) ? distance : null;
+  const anyBand = closestMs != null && closestMs <= windowMs;
+  let sameBand = anyBand;
+  if (band && anyBand) {
+    const rows = index.byBand.get(band);
+    const first = rows && rows[firstActivityAtOrAfter(rows, ts - windowMs)];
+    sameBand = Boolean(first && first.ts <= ts + windowMs);
+  }
+  return { before, after, closestMs, sameBand, anyBand, inBreak: !anyBand };
 }
 
 function evidenceSourceLabel(hasRbn, hasCluster) {
@@ -334,7 +357,7 @@ export function buildMultiplierOpportunities(options = {}) {
     }
   }
 
-  const referenceQsos = (reference.qsos || []).filter((qso) => !qso?.isQtc && eligible(qso.band, qso.mode)).slice().sort((a, b) => Number(a.ts) - Number(b.ts));
+  const activityIndex = buildActivityIndex((reference.qsos || []).filter(qso => !qso?.isQtc && eligible(qso.band, qso.mode)));
   const windowMs = windowMinutes * 60000;
   const outputCandidates = Array.from(candidates.values()).map((candidate) => {
     const rbnSkimmers = new Set();
@@ -342,7 +365,7 @@ export function buildMultiplierOpportunities(options = {}) {
     let referenceActive = false;
     let sameBandActivity = false;
     const evidence = candidate.evidence.map((event) => {
-      const activity = nearestActivity(referenceQsos, event.ts, String(event.band || candidate.band).toUpperCase(), windowMs);
+      const activity = nearestActivity(activityIndex, event.ts, String(event.band || candidate.band).toUpperCase(), windowMs);
       referenceActive ||= activity.anyBand;
       sameBandActivity ||= activity.sameBand;
       if (event.source === 'rbn') rbnSkimmers.add(event.receiverCall);
@@ -500,5 +523,6 @@ export const multiplierOpportunityInternals = {
   creditKey,
   classifyConfidence,
   comparisonCompatibility,
+  buildActivityIndex,
   nearestActivity
 };

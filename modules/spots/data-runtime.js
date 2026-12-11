@@ -11,7 +11,6 @@ export function createSpotsDataRuntime(deps = {}) {
     normalizeBandToken,
     parseBandFromFreq,
     normalizeCall,
-    normalizeSpotterBase,
     runEngineTask,
     updateDataStatus,
     renderActiveReport,
@@ -129,11 +128,6 @@ export function createSpotsDataRuntime(deps = {}) {
   function normalizeCallSafe(value) {
     if (typeof normalizeCall === 'function') return normalizeCall(value);
     return String(value || '').trim().toUpperCase().replace(/\s+/g, '');
-  }
-
-  function normalizeSpotterBaseSafe(value) {
-    if (typeof normalizeSpotterBase === 'function') return normalizeSpotterBase(value);
-    return normalizeCallSafe(value).replace(/-\d+$/, '');
   }
 
   function runEngineTaskSafe(type, payload = {}) {
@@ -524,8 +518,8 @@ export function createSpotsDataRuntime(deps = {}) {
 
   function normalizeRbnSpot(raw) {
     if (!raw) return null;
-    const spotterRaw = normalizeCallSafe(raw.spotterRaw || raw.spotter || '');
-    const spotter = normalizeSpotterBaseSafe(raw.spotter || spotterRaw);
+    const spotterRaw = String(raw.spotterRaw || raw.spotter || '').trim();
+    const spotter = normalizeCallSafe(raw.spotter || spotterRaw.replace(/-(?:#|U|[0-9]{1,2})$/i, ''));
     const dxCall = normalizeCallSafe(raw.dxCall || '');
     const ts = Number(raw.ts);
     const freqKHz = raw.freqKHz != null ? Number(raw.freqKHz) : Number(raw.freq);
@@ -618,7 +612,7 @@ export function createSpotsDataRuntime(deps = {}) {
       && Array.isArray(data.ofUsSpots) && Array.isArray(data.days)
       && wanted.every(day => data.days.includes(day))
       && !data.errors?.length && !data.truncatedOfUs && !data.truncatedByUs;
-    const prefix = 'rbn:' + rbnProxyUrl + ':' + dx + ':';
+    const prefix = 'rbn:exact:' + rbnProxyUrl + ':' + dx + ':';
     for (const [key, cached] of historyCache) {
       if (key.startsWith(prefix) && cached.expires > Date.now() && complete(cached.value)) {
         historyCache.delete(key); historyCache.set(key, cached);
@@ -733,7 +727,7 @@ export function createSpotsDataRuntime(deps = {}) {
         return body;
       }, signal, onProgress);
       // Older batch proxies can return base-call spots or false empty results for portable calls.
-      if (data === null || (group.some(dx => dx.includes('/')) && data.exactCallsigns !== true)) {
+      if (data === null || (group.some(dx => /[/-]/.test(dx)) && data.exactCallsigns !== true)) {
         const fallback = new Map();
         for (const dx of group) {
           signal?.throwIfAborted();
@@ -782,12 +776,12 @@ export function createSpotsDataRuntime(deps = {}) {
       if(signal?.aborted)throw new Error('Cancelled');
       const groupDays=wantedDays.slice(dayIndex,dayIndex+2),pendingCalls=[];
       const keyFor = dx => {
-        const base = 'rbn:' + rbnProxyUrl + ':' + dx + ':' + groupDays.join(',') + (ofUsOnly ? ':ofUs' : '');
+        const base = 'rbn:exact:' + rbnProxyUrl + ':' + dx + ':' + groupDays.join(',') + (ofUsOnly ? ':ofUs' : '');
         const scope = scopes.get(dx);
         return scope ? base + ':' + JSON.stringify(scope) : base;
       };
       for(const dx of wantedCalls) {
-        const prefix='rbn:'+rbnProxyUrl+':'+dx+':';
+        const prefix='rbn:exact:'+rbnProxyUrl+':'+dx+':';
         const cached=[...historyCache].find(([key,c])=>key.startsWith(prefix) && c.expires>Date.now() && (ofUsOnly || c.value.byUsIncluded!==false) && coversRbnScope(rbnCoverage.get(c.value), scopes.get(dx)) && groupDays.every(d=>c.value.days?.includes(d)));
         if(cached){
           const cachedValue = cached[1].value;
@@ -864,7 +858,7 @@ export function createSpotsDataRuntime(deps = {}) {
     checkRbnBusy(res, data);
     if (!res.ok) throw new Error(data?.error || 'HTTP ' + res.status);
     if (!Array.isArray(data?.ofUsSpots) || !Array.isArray(data.byUsSpots)) throw new Error('Invalid RBN response');
-    if (data.call && normalizeCallSafe(data.call) !== normalizeCallSafe(call)) throw new Error('Unexpected RBN callsign');
+    if (normalizeCallSafe(data.call) !== normalizeCallSafe(call)) throw new Error('Unexpected RBN callsign');
     if (Array.isArray(data.days) && days.some(day => !data.days.includes(day))) {
       data.errors = [...(data.errors || []), {error: 'Response did not confirm requested dates'}];
     }

@@ -183,7 +183,7 @@ mod tests {
     }
 
     #[test]
-    fn archive_selection_preserves_unknowns_and_filters_each_alias_before_quota() {
+    fn archive_selection_preserves_unknowns_and_filters_each_full_call_before_quota() {
         let calls = parse_batch_calls("DX1AA,EA8/DX1AA,DX2AA").unwrap();
         let boundary = parse_ts("2026-11-28 06:26:00").unwrap();
         let f = select(
@@ -213,8 +213,10 @@ mod tests {
             ("DX1AA", "20m", "06:26:01", "CW"),  // out of range
             ("DX1AA", "20m", "06:26:00", "USB"), // wrong mode, should consume no quota
             ("DX1AA", "20m", "06:26:00", "CW"),
-            ("EA8/DX1AA", "40m", "06:26:00", "CW"),        // one each
+            ("EA8/DX1AA", "40m", "06:26:00", "CW"),
+            ("EA8/DX1AA", "20m", "06:26:00", "CW"), // wrong band for this call
             ("DX2AA", "15m", "06:26:00", "CW"),        // no band restriction
+            ("EA8/DX1AA", "40m", "06:26:00", "CW"),
             ("DX1AA", "", "06:26:00", ""), // browser can infer archived band, uncertain TX mode
             ("DX1AA", "20 meters", "06:26:00", "DIG"), // browser knows this alias
             ("NO1AA", "20m", "06:26:00", "CW"), // DX2AA reporting an irrelevant transmission
@@ -235,8 +237,8 @@ mod tests {
             assert_eq!(r.total_by, 0);
         }
         assert_eq!(results["DX1AA"].total_of, 3);
-        assert_eq!(results["EA8/DX1AA"].total_of, 1);
-        assert!(results["DX1AA"].trunc_of && !results["EA8/DX1AA"].trunc_of);
+        assert_eq!(results["EA8/DX1AA"].total_of, 2);
+        assert!(results["DX1AA"].trunc_of && results["EA8/DX1AA"].trunc_of);
         assert!(!results["DX2AA"].trunc_of);
     }
 

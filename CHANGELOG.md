@@ -2,6 +2,11 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.3.74 (2026-12-11)
+
+- Keep portable receiver callsigns in RBN results and retain skimmer labels for display.
+- Use the archive index's stored log path when opening a search result.
+
 ## v6.3.73 (2026-12-11)
 
 - Find portable callsigns across archive entries that use slashes, underscores, or hyphens.

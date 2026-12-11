@@ -196,7 +196,7 @@ export function createArchiveSearchRuntime(deps = {}) {
   }
 
   function buildResultsTreeMarkup(rows) {
-    const archiveRows = sortResults(rows).filter((row) => normalizeLabel(row?.path) && getArchiveLeafName(row.path));
+    const archiveRows = sortResults(rows).filter((row) => typeof row?.path === 'string' && getArchiveLeafName(row.path));
     if (!archiveRows.length) {
       return {
         html: '',
@@ -206,7 +206,7 @@ export function createArchiveSearchRuntime(deps = {}) {
 
     const tree = new Map();
     const makeLeafButton = (row) => {
-      const path = normalizeLabel(row?.path);
+      const path = row.path;
       const label = getArchiveLeafName(path);
       const isReconstructed = path.startsWith('RECONSTRUCTED_LOGS/');
       const suffix = isReconstructed ? ' (reconstructed log)' : '';

@@ -126,12 +126,26 @@ test('a legacy portable batch cannot cache another station or false empty covera
   t.mock.method(globalThis, 'fetch', async url => {
     const params = new URL(url).searchParams;
     calls.push(params.has('calls') ? 'batch' : 'single');
-    if (params.has('calls')) return Response.json({batchVersion:1, results:[reply('FR/G3TXF', days, [])]});
-    return Response.json(reply('G3TXF', days, []));
+    if (params.has('calls')) return Response.json({batchVersion:1, results:[reply(params.get('calls'), days, [])]});
+    const call = params.get('call');
+    return Response.json(reply(call === 'FR/G3TXF' ? 'G3TXF' : 'OK2', days, []));
   });
   const api = makeClient();
-  for (let attempt = 0; attempt < 2; attempt++) {
-    await assert.rejects(api.fetchRbnSpotsBatch(['FR/G3TXF'], days), /Unexpected RBN callsign/);
+  for (const call of ['FR/G3TXF', 'OK2-31097']) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await assert.rejects(api.fetchRbnSpotsBatch([call], days), /Unexpected RBN callsign/);
+    }
   }
-  assert.deepEqual(calls, ['batch', 'single', 'batch', 'single']);
+  assert.deepEqual(calls, ['batch', 'single', 'batch', 'single', 'batch', 'single', 'batch', 'single']);
+});
+
+test('single-call RBN fallback requires the response to identify the station', async t => {
+  t.mock.method(globalThis, 'fetch', async url => {
+    const params = new URL(url).searchParams;
+    if (params.has('calls')) return new Response(null, {status: 405});
+    const result = reply('FR/G3TXF', days, []);
+    delete result.call;
+    return Response.json(result);
+  });
+  await assert.rejects(makeClient().fetchRbnSpotsBatch(['FR/G3TXF'], days), /Unexpected RBN callsign/);
 });

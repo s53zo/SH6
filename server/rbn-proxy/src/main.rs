@@ -96,14 +96,25 @@ fn base_call(call: &str) -> String {
     parts[0].to_string()
 }
 
+// RBN uses -# on the live feed and one- or two-digit skimmer IDs in daily CSVs.
 fn receiver_call(raw: &str) -> String {
     let call = raw.trim().to_ascii_uppercase();
     if let Some((station, suffix)) = call.rsplit_once('-') {
-        if suffix == "#" || (!suffix.is_empty() && suffix.bytes().all(|b| b.is_ascii_alphanumeric())) {
+        if matches!(suffix, "#" | "U")
+            || (!suffix.is_empty() && suffix.len() <= 2 && suffix.bytes().all(|byte| byte.is_ascii_digit()))
+        {
             return station.to_string();
         }
     }
     call
+}
+
+fn archive_call_pattern<'a>(calls: impl Iterator<Item = &'a str>) -> String {
+    let names = calls.map(regex_escape).collect::<Vec<_>>().join("|");
+    format!(
+        r"(?i)(^\s*(?:{})(?:-(?:#|U|[0-9]{{1,2}}))?\s*,|^(?:[^,]*,){{5}}\s*(?:{})\s*(?:,|$))",
+        names, names
+    )
 }
 
 fn is_valid_call(call: &str) -> bool {
@@ -537,8 +548,7 @@ fn scan_day(
     let _cache_guard = CACHE_LOCK.lock().map_err(|_| "Archive cache lock poisoned")?;
     let zip_path = fetch_zip(day)?;
     let name = format!("{}.csv", day);
-    let escaped = regex_escape(&call.to_uppercase());
-    let pattern = format!(r"(?i)(^|,){}(?:-(?:#|[A-Z0-9]+))?(,|$)", escaped);
+    let pattern = archive_call_pattern(std::iter::once(call));
     let mut unzip_child = Command::new("unzip")
         .args(&["-p", zip_path.to_str().unwrap_or(""), &name])
         .stdout(Stdio::piped())
@@ -589,10 +599,10 @@ fn scan_day(
         if spotter_raw.is_empty() || dx_call_raw.is_empty() {
             continue;
         }
-        let spotter_base = receiver_call(spotter_raw);
+        let spotter_call = receiver_call(spotter_raw);
         let dx_call = dx_call_raw.to_uppercase();
         let match_of_us = dx_call == call_upper;
-        let match_by_us = spotter_base == call_upper;
+        let match_by_us = spotter_call == call_upper;
         if !match_of_us && !match_by_us {
             continue;
         }
@@ -616,7 +626,7 @@ fn scan_day(
         let speed = cols.get(11).unwrap_or(&"").trim();
         let tx_mode = cols.get(12).unwrap_or(&"").trim().to_string();
         let spot = Spot {
-            spotter: spotter_base.clone(),
+            spotter: spotter_call.clone(),
             spotterRaw: spotter_raw.to_string(),
             dxCall: dx_call.clone(),
             freqKHz: parse_float(freq),
@@ -910,13 +920,13 @@ fn scan_live_day(
             continue;
         }
 
-        let spotter_base = receiver_call(&spotter_raw);
-        if spotter_base.is_empty() {
+        let spotter_call = receiver_call(&spotter_raw);
+        if spotter_call.is_empty() {
             continue;
         }
 
         let match_of_us = dx_call == call_upper;
-        let match_by_us = spotter_base == call_upper;
+        let match_by_us = spotter_call == call_upper;
         if !match_of_us && !match_by_us {
             continue;
         }
@@ -938,7 +948,7 @@ fn scan_live_day(
 
         let tx_mode = mode.clone();
         let spot = Spot {
-            spotter: spotter_base,
+            spotter: spotter_call,
             spotterRaw: spotter_raw,
             dxCall: dx_call,
             freqKHz: freq_khz,
@@ -1501,12 +1511,12 @@ fn handle_request(method: &str, url: &str, stream: &mut TcpStream) {
         return;
     }
 
-    let call = call_raw;
-    if base_call(&call).is_empty() {
+    if base_call(&call_raw).is_empty() {
         respond_json(stream, 400, "Bad Request", r#"{"error":"Invalid call"}"#);
         return;
     }
 
+    let call = call_raw;
     let days_param = params.get("days").cloned().unwrap_or_default();
     let date_param = params.get("date").cloned().unwrap_or_default();
     let mut days: Vec<String> = Vec::new();
@@ -1703,8 +1713,7 @@ fn scan_batch_day(day: &str, filter: Option<&OpportunityFilter>, results: &mut H
     }
     let _cache_guard = CACHE_LOCK.lock().map_err(|_| "Archive cache lock poisoned")?;
     let zip_path = fetch_zip(day)?;
-    let names = results.keys().map(|name| regex_escape(name)).collect::<Vec<_>>();
-    let pattern = format!(r"(?i)(^|,)(?:{})(?:-(?:#|[A-Z0-9]+))?(,|$)", names.join("|"));
+    let pattern = archive_call_pattern(results.keys().map(String::as_str));
     let mut unzip = Command::new("unzip").args(&["-p", zip_path.to_str().unwrap_or(""), &format!("{}.csv",day)])
         .stdout(Stdio::piped()).stderr(Stdio::null()).spawn().map_err(|e|e.to_string())?;
     let stdout = unzip.stdout.take().ok_or("Missing unzip stdout")?;
@@ -1742,7 +1751,7 @@ fn append_batch_call_json(
     errors_json: &str,
     remaining: &mut usize,
 ) {
-    // All calls share the output budget.
+    // The output budget is shared across all requested stations.
     let of_len = result.of_us.len().min(*remaining);
     *remaining -= of_len;
     let by_len = result.by_us.len().min(*remaining);
@@ -2052,12 +2061,35 @@ mod batch_tests {
   assert!(parse_batch_calls(&(0..33).map(|i|format!("K{}AA",i)).collect::<Vec<_>>().join(",")).is_err());
  }
  #[test]
- fn portable_receiver_keeps_its_operating_call_and_strips_node_labels() {
-     for label in ["TK/S53F-#", "TK/S53F-2", "TK/S53F-U"] {
-         assert_eq!(receiver_call(label), "TK/S53F");
+ fn full_calls_partition_archive_and_live_spots_in_both_directions() {
+     let calls = parse_batch_calls("TK/S53F,S53F,RA0LQ/MM,RA0LQ").unwrap();
+     let mut results: HashMap<_, _> = calls.iter().cloned()
+         .map(|call| (call, BatchCall::default())).collect();
+     let mut csv = String::new();
+     for call in &calls {
+         csv.push_str(&format!("{call}-2,x,x,14020,20m,{call},x,x,CW,10,2026-11-28 00:00:00,30,CW\n"));
      }
-     assert_eq!(receiver_call("RA0LQ/MM"), "RA0LQ/MM");
+     let mut stored = 0;
+     collect_batch_csv(BufReader::new(csv.as_bytes()), None, &mut results, &mut stored).unwrap();
+     for call in &calls {
+         let label = format!("{call}-#");
+         let record = format!("1000|{label}|{call}|14020|20M|CW|10");
+         let spot = parse_live_record(&record).unwrap();
+         record_batch_spot(None, &mut results, spot, &mut stored);
+         let result = &results[call];
+         assert_eq!(result.total, 2);
+         assert_eq!(result.total_of, 2);
+         assert_eq!(result.total_by, 2);
+         assert!(result.of_us.iter().all(|spot| spot.dxCall == *call));
+         assert!(result.by_us.iter().all(|spot| spot.spotter == *call));
+         assert_eq!(result.by_us[1].spotterRaw, label);
+     }
+     assert_eq!(receiver_call("TK/S53F-OTHER"), "TK/S53F-OTHER");
+     assert_eq!(receiver_call("TK/S53F-U"), "TK/S53F");
+     assert_eq!(receiver_call("DL/OK2-31097"), "DL/OK2-31097");
+     assert_eq!(receiver_call("DL/OK2-31097-2"), "DL/OK2-31097");
  }
+
  #[test] fn one_csv_pass_partitions_calls_and_both_directions() {
   let mut results:HashMap<String,BatchCall>=["DL1AA","S53M"].iter().map(|c|(c.to_string(),BatchCall::default())).collect();
   let csv="RX1-#,x,x,14020,20m,DL1AA,x,x,CW,10,2025-11-29 00:00:00,30,CW\nS53M-#,x,x,7020,40m,DL1AA,x,x,CW,20,2025-11-29 00:01:00,32,CW\nRX2-#,x,x,14020,20m,NO1AA,x,x,CW,10,2025-11-29 00:02:00,30,CW\n";

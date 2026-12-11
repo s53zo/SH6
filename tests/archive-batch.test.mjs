@@ -26,10 +26,11 @@ await aliases.queryRowsByCallsigns(['X/PORT']);assert.equal(brokenRequests,2,'fa
 const controller=new AbortController();controller.abort();await assert.rejects(()=>aliases.queryRowsByCallsigns(['K2'],{signal:controller.signal}),/cancelled/);
 console.log('Large shard queries chunk safely; partial alias failure is isolated and retryable; cancellation is honored: PASS');
 
-for (const call of ['CT7/G4BJM', 'RA0LQ/MM']) {
+for (const call of ['CT7/G4BJM', 'TK/S53F', 'RA0LQ/MM']) {
   const keys = [call, call.replace('/', '_'), call.replace('/', '-')];
   const expectedPaths = keys.map((_, index) => call + '/' + index + '.log');
   rows.push(...keys.map((callsign, index) => ({callsign, path: expectedPaths[index]})));
+  rows.push({callsign: keys[1], path: expectedPaths[0]});
   for (const spelling of keys) {
     const client = createArchiveClient(deps);
     const found = await client.queryRowsByCallsign(spelling);

@@ -127,6 +127,8 @@ export function createSessionCodec(deps = {}) {
       compareLogWindowStart: state.compareLogWindowStart,
       compareLogWindowSize: state.compareLogWindowSize,
       logFilters: {
+        reportSlot: state.logReportSlot || '', callsignsSlot: state.allCallsignsSlot || '',
+        monthOfYear: state.logMonthOfYear || null, searchKind: state.logSearchKind || '',
         callsignsCountry: state.allCallsignsCountryFilter || '',
         search: state.logSearch || '',
         fieldFilter: state.logFieldFilter || '',
@@ -260,6 +262,10 @@ export function createSessionCodec(deps = {}) {
   function compactLogFilters(filters) {
     const f = filters || createDefaultLogFilters();
     const compact = {};
+    if (f.reportSlot) compact.rs = f.reportSlot;
+    if (f.callsignsSlot) compact.cs = f.callsignsSlot;
+    if (f.monthOfYear) compact.mo = f.monthOfYear;
+    if (f.searchKind) compact.sk = f.searchKind;
     if (f.callsignsCountry) compact.ac = f.callsignsCountry;
     if (f.search) compact.s = f.search;
     if (f.fieldFilter) compact.f = f.fieldFilter;
@@ -295,6 +301,10 @@ export function createSessionCodec(deps = {}) {
   function inflateCompactLogFilters(compact) {
     const out = createDefaultLogFilters();
     if (!compact || typeof compact !== 'object') return out;
+    if (['A', 'B', 'C', 'D'].includes(compact.rs)) out.reportSlot = compact.rs;
+    if (['A', 'B', 'C', 'D'].includes(compact.cs)) out.callsignsSlot = compact.cs;
+    if (Number.isInteger(compact.mo) && compact.mo >= 1 && compact.mo <= 12) out.monthOfYear = compact.mo;
+    if (['call', 'wpx'].includes(compact.sk)) out.searchKind = compact.sk;
     if (typeof compact.ac === 'string') out.callsignsCountry = compact.ac;
     if (typeof compact.s === 'string') out.search = compact.s;
     if (typeof compact.f === 'string') out.fieldFilter = compact.f;
@@ -629,7 +639,9 @@ export function createSessionCodec(deps = {}) {
     add('Months', payload.globalMonthsFilter.join(', '));
     add('Comparison time', time(payload.compareTimeRangeLock));
     const f = payload.logFilters;
-    const names = { search: 'Call search', callsignsCountry: 'Callsign list country', fieldFilter: 'Grid', bandFilter: 'Log band',
+    const searchLabel = f.searchKind === 'call' ? 'Exact callsign' : f.searchKind === 'wpx' ? 'WPX prefix' : 'Call search';
+    const names = { search: searchLabel, reportSlot: 'Log slot', callsignsSlot: 'Callsign list slot', monthOfYear: 'Log month',
+      callsignsCountry: 'Callsign list country', fieldFilter: 'Grid', bandFilter: 'Log band',
       modeFilter: 'Mode', radioFilter: 'Log radio', opFilter: 'Operator', callLenFilter: 'Call length',
       callStructFilter: 'Call structure', countryFilter: 'Country', continentFilter: 'Continent', cqFilter: 'CQ zone', ituFilter: 'ITU zone' };
     for (const [key, label] of Object.entries(names)) {

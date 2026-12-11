@@ -250,6 +250,17 @@ const parsed = codec.parsePermalinkState(`?state=${encoded}`);
 const expectedPermalinkPayload = codec.inflateCompactSessionPayload(codec.buildCompactSessionPayload(payload, false));
 const stablePayload = (value) => ({ ...value, createdAt: 0 });
 add('Complete compact-to-v3 round trip is semantically exact', JSON.stringify(stablePayload(parsed)) === JSON.stringify(stablePayload(expectedPermalinkPayload)), { parsed, expectedPermalinkPayload });
+const drilldownPayload = { ...payload, logFilters: { ...payload.logFilters,
+  reportSlot: 'B', callsignsSlot: 'C', monthOfYear: 11, searchKind: 'wpx', search: 'HB2' } };
+const drilldownState = codec.encodePermalinkState(drilldownPayload);
+const drilldownFilters = codec.parsePermalinkState(`?state=${drilldownState}`).logFilters;
+add('Log and callsign list drilldowns restore their station, month and exact WPX selection',
+  drilldownFilters.reportSlot === 'B' && drilldownFilters.callsignsSlot === 'C'
+    && drilldownFilters.monthOfYear === 11 && drilldownFilters.searchKind === 'wpx' && drilldownFilters.search === 'HB2',
+  drilldownFilters);
+const descriptions = codec.filterDescriptions(drilldownPayload);
+add('Active filter summary identifies station, month and WPX selection',
+  ['Log slot: B', 'Callsign list slot: C', 'Log month: 11', 'WPX prefix: HB2'].every(label => descriptions.includes(label)), descriptions);
 add('Permalink parse restores analysisMode', parsed?.analysisMode === 'dxer', parsed?.analysisMode);
 add('Permalink parse restores compare count', parsed?.compareCount === 4, parsed?.compareCount);
 add('Permalink parse restores synchronized radio filters', parsed?.globalRadioFilter === '1' && parsed?.logFilters?.radioFilter === '1', { global: parsed?.globalRadioFilter, log: parsed?.logFilters?.radioFilter });

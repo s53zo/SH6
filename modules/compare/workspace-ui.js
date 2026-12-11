@@ -124,7 +124,7 @@ export function createCompareWorkspaceRenderer(deps = {}) {
           const html = htmlBlocks[idx] || '';
           const panelClass = `compare-panel compare-${entry.id.toLowerCase()}`;
           return `
-            <div class="${panelClass}">
+            <div class="${panelClass}" data-report-slot="${escapeAttr(entry.id)}">
               <div class="compare-head">${renderCompareHeader(entry.snapshot, entry.label, entry.id)}</div>
               <div class="compare-scroll${shouldWrap ? ' compare-scroll-wrap' : ''}${syncScroll ? ' compare-scroll-sync' : ''}"${syncScroll ? ` data-sync-group="${escapeAttr(syncGroup)}" data-sync-slot="${escapeAttr(entry.id)}"` : ''}>${html}</div>
             </div>

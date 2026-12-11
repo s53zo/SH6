@@ -2,6 +2,11 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.3.75 (2026-12-11)
+
+- Open the matching contacts from worked-country, continent, zone, and other report counts, including rows revealed by scrolling.
+- Carry the selected station and cell filters into the Log when comparing entries. Unique callsign counts open the corresponding station list.
+
 ## v6.3.74 (2026-12-11)
 
 - Keep portable receiver callsigns in RBN results and retain skimmer labels for display.

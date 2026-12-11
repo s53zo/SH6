@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Report count to Log regression</title>
+<p id="status">RUNNING</p><pre id="result"></pre><iframe src="../index.html" style="width:1200px;height:800px"></iframe>
+<script type="module">
+const frame = document.querySelector('iframe');
+const win = frame.contentWindow;
+const doc = () => frame.contentDocument;
+async function wait(read) {
+  const deadline = Date.now() + 30000;
+  while (Date.now() < deadline) {
+    const value = read();
+    if (value) return value;
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  throw Error('Timed out waiting for ' + read);
+}
+async function report(title) {
+  (await wait(() => [...doc().querySelectorAll('#navList [data-index]')].find(el => el.textContent.trim() === title))).click();
+  await wait(() => doc().querySelector('#viewTitle')?.textContent.trim() === title);
+}
+const text = [
+  'START-OF-LOG: 3.0', 'CONTEST: CQ-WW-CW', 'CALLSIGN: TK0C',
+  'QSO: 21015 CW 2026-11-28 1530 TK0C 599 15 PZ5DX 599 09',
+  'QSO: 21020 CW 2026-11-29 1420 TK0C 599 15 PZ5TW 599 09',
+  'QSO: 14020 CW 2026-11-29 1425 TK0C 599 15 PZ5DX 599 09',
+  'QSO: 14020 CW 2026-12-01 1425 TK0C 599 15 PZ5DX/P 599 09',
+  'END-OF-LOG:'
+].join('\n');
+async function load(id) {
+  const transfer = new win.DataTransfer();
+  transfer.items.add(new win.File([text], 'TK0C-' + id + '.log'));
+  const input = doc().getElementById(id === 'A' ? 'fileInput' : 'fileInputB');
+  input.files = transfer.files;
+  input.dispatchEvent(new win.Event('change', {bubbles:true}));
+  await wait(() => win.SH6.getSlotById(id)?.derived?.countrySummary?.length);
+}
+try {
+  await wait(() => win.SH6 && doc().querySelector('#viewTitle')?.textContent.trim() === 'Start');
+  await load('A');
+  const selector = '.log-country-filter[data-country^="Surinam" i][data-band="15M"]';
+  await report('Countries');
+  const link = await wait(() => doc().querySelector(selector));
+  // Virtual scrolling replaces the original rows after the report is bound.
+  const replacement = link.parentNode.cloneNode(true);
+  link.parentNode.replaceWith(replacement);
+  replacement.querySelector('a').click();
+  await wait(() => doc().querySelector('[data-virtual-body="log"]')?.textContent.includes('PZ5TW'));
+  const rows = [...doc().querySelectorAll('[data-virtual-body="log"] tr')].map(tr => tr.innerText);
+  if (rows.filter(row => /PZ5DX|PZ5TW/.test(row)).length !== 2 || !rows.some(row => row.includes('PZ5DX'))) throw Error('Incorrect Suriname contacts');
+  await report('Continents');
+  (await wait(() => doc().querySelector('.log-continent[data-continent="SA"][data-mode="CW"]'))).click();
+  await wait(() => doc().querySelector('#viewContainer').innerText.includes('of 4 QSOs'));
+  doc().querySelector('[name="analysisModeNav"][value="dxer"]').click();
+  await report('Countries by month');
+  (await wait(() => doc().querySelector('.log-country-filter[data-country^="Surinam" i][data-month-of-year="11"]'))).click();
+  await wait(() => doc().querySelector('#viewContainer').innerText.includes('of 3 QSOs'));
+  doc().querySelector('#logClearFilters').click();
+  await wait(() => doc().querySelector('#viewContainer').innerText.includes('of 4 QSOs'));
+  await report('Countries');
+  (await wait(() => doc().querySelector('.log-country-unique[data-country^="Surinam" i]'))).click();
+  const exactCall = await wait(() => [...doc().querySelectorAll('a.log-call[data-call="PZ5DX"]')].find(el => el.textContent === '2'));
+  exactCall.click();
+  await wait(() => doc().querySelector('#viewContainer').innerText.includes('of 2 QSOs'));
+  if (doc().querySelector('[data-virtual-body="log"]').textContent.includes('PZ5DX/P')) throw Error('Exact call included portable station');
+  doc().querySelector('[name="analysisModeNav"][value="contester"]').click();
+  doc().querySelector('[name="compareCount"][value="2"]').click();
+  await load('B');
+  await report('Countries');
+  (await wait(() => doc().querySelector('[data-report-slot="B"] ' + selector))).click();
+  await wait(() => /Log A: 0 QSOs.*Log B: 2 QSOs/.test(doc().querySelector('#viewContainer').innerText));
+  doc().querySelector('#logClearFilters').click();
+  await wait(() => /Log A: 4 QSOs.*Log B: 4 QSOs/.test(doc().querySelector('#viewContainer').innerText));
+  document.querySelector('#status').textContent = 'PASS';
+} catch (error) {
+  document.querySelector('#status').textContent = 'FAIL';
+  document.querySelector('#result').textContent = error.stack;
+}
+</script></html>

@@ -182,7 +182,7 @@
 
   let reports = [];
 
-  const APP_VERSION = 'v6.3.74';
+  const APP_VERSION = 'v6.3.75';
   const EMPTY_ANALYSIS_RESOURCE_LIST = Object.freeze([]);
   const performanceTimeline = {
     events: [],
@@ -286,40 +286,40 @@
   ]);
   const COMPARE_PERSPECTIVE_STORAGE_KEY = 'sh6_compare_perspectives_v1';
   const COMPARE_PERSPECTIVE_LIMIT = 12;
-  const COMPARE_WORKSPACE_MODULE_URL = './modules/compare/workspace-ui.js?v=6.3.74';
-  const COMPARE_CONTROLLER_RUNTIME_MODULE_URL = './modules/compare/controller-runtime.js?v=6.3.74';
-  const COMPARE_INSIGHTS_MODEL_MODULE_URL = './modules/compare/insights-model.js?v=6.3.74';
-  const COMPARE_INSIGHTS_UI_MODULE_URL = './modules/compare/insights-ui.js?v=6.3.74';
-  const RETAINED_RUNTIME_MODULE_URL = './modules/reports/retained-runtime.js?v=6.3.74';
-  const NAVIGATION_RUNTIME_MODULE_URL = './modules/ui/navigation-runtime.js?v=6.3.74';
-  const STORAGE_RUNTIME_MODULE_URL = './modules/storage/runtime.js?v=6.3.74';
-  const ARCHIVE_CLIENT_MODULE_URL = './modules/archive/client.js?v=6.3.74';
-  const ARCHIVE_SEARCH_RUNTIME_MODULE_URL = './modules/archive/search-runtime.js?v=6.3.74';
-  const LOAD_PANEL_RUNTIME_MODULE_URL = './modules/ui/load-panel-runtime.js?v=6.3.74';
-  const ANALYSIS_CONTROLS_RUNTIME_MODULE_URL = './modules/ui/analysis-controls-runtime.js?v=6.3.74';
-  const COACH_RUNTIME_MODULE_URL = './modules/coach/runtime.js?v=6.3.74';
-  const CANVAS_ZOOM_RUNTIME_MODULE_URL = './modules/ui/canvas-zoom-runtime.js?v=6.3.74';
-  const RBN_SIGNAL_EXPORT_RUNTIME_MODULE_URL = './modules/spots/signal-export-runtime.js?v=6.3.74';
-  const SPOTS_COMPARE_RUNTIME_MODULE_URL = './modules/spots/compare-runtime.js?v=6.3.74';
-  const SPOTS_DRILLDOWN_RUNTIME_MODULE_URL = './modules/spots/drilldown-runtime.js?v=6.3.74';
-  const SPOTS_COACH_SUMMARY_RUNTIME_MODULE_URL = './modules/spots/coach-summary-runtime.js?v=6.3.74';
-  const SPOTS_DIAGNOSTICS_RUNTIME_MODULE_URL = './modules/spots/diagnostics-runtime.js?v=6.3.74';
-  const SPOTS_CHARTS_RUNTIME_MODULE_URL = './modules/spots/charts-runtime.js?v=6.3.74';
-  const SPOTS_DATA_RUNTIME_MODULE_URL = './modules/spots/data-runtime.js?v=6.3.74';
-  const SPOTS_ACTIONS_RUNTIME_MODULE_URL = './modules/spots/actions-runtime.js?v=6.3.74';
-  const RBN_COMPARE_CHART_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-chart-runtime.js?v=6.3.74';
-  const RBN_COMPARE_VIEW_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-view-runtime.js?v=6.3.74';
-  const RBN_COMPARE_MODEL_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-model-runtime.js?v=6.3.74';
-  const RBN_COMPARE_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-runtime.js?v=6.3.74';
-  const INVESTIGATION_ACTIONS_RUNTIME_MODULE_URL = './modules/ui/investigation-actions-runtime.js?v=6.3.74';
-  const INVESTIGATION_WORKSPACE_MODULE_URL = './modules/reports/investigation-workspace.js?v=6.3.74';
-  const SESSION_CODEC_MODULE_URL = './modules/session/codec.js?v=6.3.74';
-  const SESSION_PERSPECTIVES_MODULE_URL = './modules/session/perspectives.js?v=6.3.74';
-  const EXPORT_RUNTIME_MODULE_URL = './modules/export/runtime.js?v=6.3.74';
-  const QTC_RUNTIME_MODULE_URL = './modules/qtc/runtime.js?v=6.3.74';
-  const MULTIPLIER_OPPORTUNITIES_MODEL_MODULE_URL = './modules/multipliers/opportunities-model.js?v=6.3.74';
-  const MULTIPLIER_OPPORTUNITIES_VIEW_MODULE_URL = './modules/multipliers/opportunities-view.js?v=6.3.74';
-  const RADIO_RUNTIME_MODULE_URL = './modules/radio/runtime.js?v=6.3.74';
+  const COMPARE_WORKSPACE_MODULE_URL = './modules/compare/workspace-ui.js?v=6.3.75';
+  const COMPARE_CONTROLLER_RUNTIME_MODULE_URL = './modules/compare/controller-runtime.js?v=6.3.75';
+  const COMPARE_INSIGHTS_MODEL_MODULE_URL = './modules/compare/insights-model.js?v=6.3.75';
+  const COMPARE_INSIGHTS_UI_MODULE_URL = './modules/compare/insights-ui.js?v=6.3.75';
+  const RETAINED_RUNTIME_MODULE_URL = './modules/reports/retained-runtime.js?v=6.3.75';
+  const NAVIGATION_RUNTIME_MODULE_URL = './modules/ui/navigation-runtime.js?v=6.3.75';
+  const STORAGE_RUNTIME_MODULE_URL = './modules/storage/runtime.js?v=6.3.75';
+  const ARCHIVE_CLIENT_MODULE_URL = './modules/archive/client.js?v=6.3.75';
+  const ARCHIVE_SEARCH_RUNTIME_MODULE_URL = './modules/archive/search-runtime.js?v=6.3.75';
+  const LOAD_PANEL_RUNTIME_MODULE_URL = './modules/ui/load-panel-runtime.js?v=6.3.75';
+  const ANALYSIS_CONTROLS_RUNTIME_MODULE_URL = './modules/ui/analysis-controls-runtime.js?v=6.3.75';
+  const COACH_RUNTIME_MODULE_URL = './modules/coach/runtime.js?v=6.3.75';
+  const CANVAS_ZOOM_RUNTIME_MODULE_URL = './modules/ui/canvas-zoom-runtime.js?v=6.3.75';
+  const RBN_SIGNAL_EXPORT_RUNTIME_MODULE_URL = './modules/spots/signal-export-runtime.js?v=6.3.75';
+  const SPOTS_COMPARE_RUNTIME_MODULE_URL = './modules/spots/compare-runtime.js?v=6.3.75';
+  const SPOTS_DRILLDOWN_RUNTIME_MODULE_URL = './modules/spots/drilldown-runtime.js?v=6.3.75';
+  const SPOTS_COACH_SUMMARY_RUNTIME_MODULE_URL = './modules/spots/coach-summary-runtime.js?v=6.3.75';
+  const SPOTS_DIAGNOSTICS_RUNTIME_MODULE_URL = './modules/spots/diagnostics-runtime.js?v=6.3.75';
+  const SPOTS_CHARTS_RUNTIME_MODULE_URL = './modules/spots/charts-runtime.js?v=6.3.75';
+  const SPOTS_DATA_RUNTIME_MODULE_URL = './modules/spots/data-runtime.js?v=6.3.75';
+  const SPOTS_ACTIONS_RUNTIME_MODULE_URL = './modules/spots/actions-runtime.js?v=6.3.75';
+  const RBN_COMPARE_CHART_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-chart-runtime.js?v=6.3.75';
+  const RBN_COMPARE_VIEW_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-view-runtime.js?v=6.3.75';
+  const RBN_COMPARE_MODEL_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-model-runtime.js?v=6.3.75';
+  const RBN_COMPARE_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-runtime.js?v=6.3.75';
+  const INVESTIGATION_ACTIONS_RUNTIME_MODULE_URL = './modules/ui/investigation-actions-runtime.js?v=6.3.75';
+  const INVESTIGATION_WORKSPACE_MODULE_URL = './modules/reports/investigation-workspace.js?v=6.3.75';
+  const SESSION_CODEC_MODULE_URL = './modules/session/codec.js?v=6.3.75';
+  const SESSION_PERSPECTIVES_MODULE_URL = './modules/session/perspectives.js?v=6.3.75';
+  const EXPORT_RUNTIME_MODULE_URL = './modules/export/runtime.js?v=6.3.75';
+  const QTC_RUNTIME_MODULE_URL = './modules/qtc/runtime.js?v=6.3.75';
+  const MULTIPLIER_OPPORTUNITIES_MODEL_MODULE_URL = './modules/multipliers/opportunities-model.js?v=6.3.75';
+  const MULTIPLIER_OPPORTUNITIES_VIEW_MODULE_URL = './modules/multipliers/opportunities-view.js?v=6.3.75';
+  const RADIO_RUNTIME_MODULE_URL = './modules/radio/runtime.js?v=6.3.75';
   const SQLJS_BASE_URLS = [
     'https://cdn.jsdelivr.net/npm/sql.js@1.8.0/dist/',
     'https://unpkg.com/sql.js@1.8.0/dist/'
@@ -637,6 +637,7 @@
     state.scoringRuleOverride = '';
     state.derived = null;
     state.logPage = 0;
+    state.allCallsignsSlot = '';
     state.allCallsignsCountryFilter = '';
     state.fullQsoData = null;
     state.fullDerived = null;
@@ -715,6 +716,9 @@
 
   function applySessionFilters(filters) {
     const f = filters || {};
+    state.logReportSlot = /^[ABCD]$/.test(f.reportSlot) ? f.reportSlot : '';
+    state.logSearchKind = ['call', 'wpx'].includes(f.searchKind) ? f.searchKind : '';
+    state.logMonthOfYear = Number.isInteger(f.monthOfYear) && f.monthOfYear >= 1 && f.monthOfYear <= 12 ? f.monthOfYear : null;
     state.logSearch = f.search || '';
     state.logFieldFilter = f.fieldFilter || '';
     state.logBandFilter = f.bandFilter || '';
@@ -1145,6 +1149,7 @@
       showSessionRestoreOverlay('Restoring permalink...', 'SH6 is loading logs and rebuilding the session view.');
     }
     state.sessionNotice = [];
+    state.allCallsignsSlot = '';
     state.allCallsignsCountryFilter = '';
     try {
       state.analysisMode = normalizeAnalysisMode(migrated.analysisMode) || ANALYSIS_MODE_DEFAULT;
@@ -1268,6 +1273,7 @@
           }
         }
       }
+      state.allCallsignsSlot = migrated.logFilters?.callsignsSlot || '';
       state.allCallsignsCountryFilter = migrated.logFilters?.callsignsCountry || '';
       permalinkLogPromptQueue = pendingPermalinkLocalUploads;
       updateLoadSummary();
@@ -1299,6 +1305,7 @@
 
   function clearReportFilters() {
     applySessionFilters({});
+    state.allCallsignsSlot = '';
     state.allCallsignsCountryFilter = '';
     state.multiplierLogFocus = null;
     state.compareTimeRangeLock = null;
@@ -1580,7 +1587,7 @@
   let callsignGridInFlight = false;
   let callsignLookupLastRequestTs = 0;
   let viewContainerMapLinkHandler = null;
-  let viewContainerLogDrilldownHandler = null;
+
   let agentRuntimeModulePromise = null;
   let navigationRuntimeModulePromise = null;
   let navigationRuntime = null;
@@ -2057,8 +2064,8 @@
 
   async function loadMultiplierOverviewModule() {
     const [model, view] = await Promise.all([
-      import('./modules/multipliers/overview-model.js?v=6.3.74'),
-      import('./modules/multipliers/overview-view.js?v=6.3.74')
+      import('./modules/multipliers/overview-model.js?v=6.3.75'),
+      import('./modules/multipliers/overview-view.js?v=6.3.75')
     ]);
     multiplierOverviewRuntime = { ...model, ...view };
   }
@@ -2274,7 +2281,10 @@
             getState: () => state,
             normalizeAnalysisMode,
             clearAnalysisModeSuggestion,
-            onCompareCountChange: () => {
+            onCompareCountChange: (count) => {
+              const visibleSlots = ['A', ...COMPARE_SLOT_IDS].slice(0, count);
+              if (!visibleSlots.includes(state.logReportSlot)) state.logReportSlot = '';
+              if (!visibleSlots.includes(state.allCallsignsSlot)) state.allCallsignsSlot = '';
               clearOpportunityPropagation();
               if (propagationUI) {
                 for (const id of ['A', ...COMPARE_SLOT_IDS]) propagationUI.stop(id);
@@ -5544,7 +5554,7 @@
           applyStickyColumns(table, stickyColCount);
         }
       }
-      if (table.closest('.table-wrap') || table.closest('.compare-scroll') || table.closest('.compare-log-wrap')) {
+      if (table.closest('.virtual-table-shell') || table.closest('.table-wrap') || table.closest('.compare-scroll') || table.closest('.compare-log-wrap')) {
         return;
       }
       const parent = table.parentNode;
@@ -6942,6 +6952,7 @@
       op: q.op || '',
       country: q.country || '',
       continent: q.continent || '',
+      wpxPrefix: q.wpxPrefix || '',
       cqZone: q.cqZone,
       ituZone: q.ituZone,
       qsoNumber: q.qsoNumber,
@@ -7039,7 +7050,10 @@ function syncEngineCompareLogForSlot(slot) {
     target.logPage = 0;
     if (target === state) {
       state.notInMasterPage = 0;
-      if (!permalinkLogPromptQueue.some(entry => entry.id === slotKey)) state.allCallsignsCountryFilter = '';
+      if (!permalinkLogPromptQueue.some(entry => entry.id === slotKey)) {
+        state.allCallsignsSlot = '';
+        state.allCallsignsCountryFilter = '';
+      }
       state.competitorCoach = createCompetitorCoachState(state.competitorCoach);
     }
     const statusTarget = statusEl || getStatusElBySlot(slotId);
@@ -13335,6 +13349,7 @@ function syncEngineCompareLogForSlot(slot) {
 
   function getLogFilters() {
     return {
+      monthOfYear: state.logMonthOfYear, searchKind: state.logSearchKind,
       search: (state.logSearch || '').trim().toUpperCase(),
       fieldFilter: (state.logFieldFilter || '').trim().toUpperCase(),
       bandFilter: (state.logBandFilter || '').trim().toUpperCase(),
@@ -13365,8 +13380,9 @@ function syncEngineCompareLogForSlot(slot) {
       return globalThis.SH6CompareCore.applyLogFilters(qsos, filters);
     }
     let filtered = qsos || [];
+    if (filters.monthOfYear) filtered = filtered.filter(q => Number.isFinite(q.ts) && new Date(q.ts).getUTCMonth() + 1 === filters.monthOfYear);
     if (filters.search) {
-      filtered = filtered.filter((q) => q.call && q.call.includes(filters.search));
+      filtered = filtered.filter((q) => filters.searchKind === 'call' ? q.call === filters.search : filters.searchKind === 'wpx' ? q.wpxPrefix === filters.search : q.call && q.call.includes(filters.search));
     }
     if (filters.fieldFilter) {
       filtered = filtered.filter((q) => q.grid && q.grid.startsWith(filters.fieldFilter));
@@ -13427,13 +13443,13 @@ function syncEngineCompareLogForSlot(slot) {
       filtered = filtered.filter((q) => typeof q.ts === 'number' && q.ts >= filters.timeRange.startTs && q.ts <= filters.timeRange.endTs);
     }
     if (filters.headingRange && Number.isFinite(filters.headingRange.start) && Number.isFinite(filters.headingRange.end)) {
-      filtered = filtered.filter((q) => Number.isFinite(q.bearing) && q.bearing >= filters.headingRange.start && q.bearing <= filters.headingRange.end);
+      filtered = filtered.filter((q) => Number.isFinite(q.bearing) && q.bearing >= filters.headingRange.start && Math.floor(q.bearing) <= filters.headingRange.end);
     }
     if (filters.stationQsoRange && Number.isFinite(filters.stationQsoRange.min) && Number.isFinite(filters.stationQsoRange.max)) {
       filtered = filtered.filter((q) => Number.isFinite(q.callCount) && q.callCount >= filters.stationQsoRange.min && q.callCount <= filters.stationQsoRange.max);
     }
     if (filters.distanceRange && Number.isFinite(filters.distanceRange.start) && Number.isFinite(filters.distanceRange.end)) {
-      filtered = filtered.filter((q) => Number.isFinite(q.distance) && q.distance >= filters.distanceRange.start && q.distance <= filters.distanceRange.end);
+      filtered = filtered.filter((q) => Number.isFinite(q.distance) && q.distance >= filters.distanceRange.start && Math.floor(q.distance) <= filters.distanceRange.end);
     }
     return filtered;
   }
@@ -13492,7 +13508,7 @@ function syncEngineCompareLogForSlot(slot) {
     button.disabled = true;
     try {
       if (!propagationUI) {
-        const module = await import('./modules/propagation-ui.js?v=6.3.74');
+        const module = await import('./modules/propagation-ui.js?v=6.3.75');
         propagationUI ??= module.createPropagationUI(updatePropagationStatus);
       }
       if (!button.isConnected) return;
@@ -13783,6 +13799,7 @@ function syncEngineCompareLogForSlot(slot) {
       state.compareCount || 1,
       slotVersions,
       state.multiplierLogFocus ? `${state.multiplierLogFocus.slotId}:${state.multiplierLogFocus.index}:${state.multiplierLogFocus.logVersion}:${state.multiplierLogFocus.contextMinutes || 0}` : '',
+      state.logReportSlot || '', filters.monthOfYear || '', filters.searchKind || '',
       filters.search || '',
       filters.fieldFilter || '',
       filters.bandFilter || '',
@@ -13807,6 +13824,7 @@ function syncEngineCompareLogForSlot(slot) {
   function buildCompareLogDataSync(filters) {
     const slots = getActiveCompareSlots();
     const lists = slots.map((entry) => {
+      if (state.logReportSlot && entry.id !== state.logReportSlot) return [];
       if (state.multiplierLogFocus) return getMultiplierFocusedQsos(entry.id);
       return entry.slot?.qsoData ? applyLogFilters(entry.slot.qsoData.qsos, filters) : [];
     });
@@ -13866,7 +13884,7 @@ function syncEngineCompareLogForSlot(slot) {
     };
     const slotIds = slots.map((entry) => entry.id);
     const loadedSlotIds = slots
-      .filter((entry) => Array.isArray(entry.slot?.qsoData?.qsos))
+      .filter((entry) => (!state.logReportSlot || entry.id === state.logReportSlot) && Array.isArray(entry.slot?.qsoData?.qsos))
       .map((entry) => entry.id);
     const slotVersions = slots.reduce((acc, entry) => {
       const slotId = entry.id;
@@ -13991,8 +14009,8 @@ function syncEngineCompareLogForSlot(slot) {
     const distanceRange = filters.distanceRange;
     const styleFilter = filters.operatingStyleFilter;
     const styleLabel = styleFilter ? formatOperatingStyleFilterLabel(styleFilter) : '';
-    const filterNote = filters.search || filters.fieldFilter || filters.bandFilter || filters.modeFilter || filters.radioFilter || filters.opFilter || Number.isFinite(filters.callLenFilter) || filters.callStructFilter || filters.countryFilter || filters.continentFilter || filters.cqFilter || filters.ituFilter || filters.rangeFilter || filters.timeRange || filters.headingRange || stationRange || distanceRange || styleFilter
-      ? `<p class="log-filter-note">Filter applied to all logs: ${safeBand} ${safeMode ? `/${safeMode}` : ''} ${safeRadio ? ` Radio ${safeRadio}` : ''} ${safeOp ? ` OP ${safeOp}` : ''} ${safeLen ? ` Len ${safeLen}` : ''} ${safeStruct ? ` Struct ${safeStruct}` : ''} ${safeCountry ? ` ${safeCountry}` : ''} ${safeContinent ? ` ${safeContinent}` : ''} ${safeCq ? ` CQ${safeCq}` : ''} ${safeItu ? ` ITU${safeItu}` : ''} ${styleLabel ? ` ${escapeHtml(styleLabel)}` : ''} ${filters.headingRange ? ` Bearing ${filters.headingRange.start}-${filters.headingRange.end}°` : ''} ${stationRange ? ` Station QSOs ${stationRange.min}-${stationRange.max}` : ''} ${distanceRange ? ` Distance ${distanceRange.start}-${distanceRange.end} km` : ''} ${filters.rangeFilter ? `(QSO #${formatNumberSh6(filters.rangeFilter.start)}-${formatNumberSh6(filters.rangeFilter.end)}${filters.rangeFilter.excludeDupes ? ' non-dupes only' : ''})` : ''} ${filters.timeRange ? `(Time ${formatDateSh6(filters.timeRange.startTs)} - ${formatDateSh6(filters.timeRange.endTs)})` : ''} <span class="log-filter-hint">(click entries to drill down)</span> <a href="#" id="logClearFilters">clear filters</a></p>`
+    const filterNote = state.logReportSlot || filters.search || filters.fieldFilter || filters.bandFilter || filters.modeFilter || filters.radioFilter || filters.opFilter || Number.isFinite(filters.callLenFilter) || filters.callStructFilter || filters.countryFilter || filters.continentFilter || filters.cqFilter || filters.ituFilter || filters.rangeFilter || filters.timeRange || filters.headingRange || stationRange || distanceRange || styleFilter
+      ? `<p class="log-filter-note">Filter applied to ${state.logReportSlot ? `Log ${escapeHtml(state.logReportSlot)}` : 'all logs'}: ${safeBand} ${filters.monthOfYear ? MONTH_LABELS[filters.monthOfYear - 1] : ''} ${safeMode ? `/${safeMode}` : ''} ${safeRadio ? ` Radio ${safeRadio}` : ''} ${safeOp ? ` OP ${safeOp}` : ''} ${safeLen ? ` Len ${safeLen}` : ''} ${safeStruct ? ` Struct ${safeStruct}` : ''} ${safeCountry ? ` ${safeCountry}` : ''} ${safeContinent ? ` ${safeContinent}` : ''} ${safeCq ? ` CQ${safeCq}` : ''} ${safeItu ? ` ITU${safeItu}` : ''} ${styleLabel ? ` ${escapeHtml(styleLabel)}` : ''} ${filters.headingRange ? ` Bearing ${filters.headingRange.start}-${filters.headingRange.end}°` : ''} ${stationRange ? ` Station QSOs ${stationRange.min}-${stationRange.max}` : ''} ${distanceRange ? ` Distance ${distanceRange.start}-${distanceRange.end} km` : ''} ${filters.rangeFilter ? `(QSO #${formatNumberSh6(filters.rangeFilter.start)}-${formatNumberSh6(filters.rangeFilter.end)}${filters.rangeFilter.excludeDupes ? ' non-dupes only' : ''})` : ''} ${filters.timeRange ? `(Time ${formatDateSh6(filters.timeRange.startTs)} - ${formatDateSh6(filters.timeRange.endTs)})` : ''} <span class="log-filter-hint">(click entries to drill down)</span> <a href="#" id="logClearFilters">clear filters</a></p>`
       : '';
     const note = `<p>${slotEntries.map((entry, idx) => `${entry.label}: ${formatNumberSh6(counts[idx] || 0)} QSOs`).join(' · ')}</p>`;
     const missingSlots = slotEntries.filter((entry) => !entry.slot?.qsoData).map((entry) => entry.label);
@@ -14242,7 +14260,7 @@ function syncEngineCompareLogForSlot(slot) {
     const styleFilter = filters.operatingStyleFilter;
     const styleLabel = styleFilter ? formatOperatingStyleFilterLabel(styleFilter) : '';
     const filterNote = bandFilter || modeFilter || radioFilter || rangeFilter || countryFilter || timeRange || continentFilter || cqFilter || ituFilter || headingRange || filters.opFilter || Number.isFinite(filters.callLenFilter) || filters.callStructFilter || stationRange || distanceRange || styleFilter
-      ? `<p class="log-filter-note">Filter: ${safeBand} ${safeMode ? `/${safeMode}` : ''} ${safeRadio ? ` Radio ${safeRadio}` : ''} ${safeOp ? ` OP ${safeOp}` : ''} ${safeLen ? ` Len ${safeLen}` : ''} ${safeStruct ? ` Struct ${safeStruct}` : ''} ${safeCountry ? ` ${safeCountry}` : ''} ${safeContinent ? ` ${safeContinent}` : ''} ${safeCq ? ` CQ${safeCq}` : ''} ${safeItu ? ` ITU${safeItu}` : ''} ${styleLabel ? ` ${escapeHtml(styleLabel)}` : ''} ${headingRange ? ` Bearing ${headingRange.start}-${headingRange.end}°` : ''} ${stationRange ? ` Station QSOs ${stationRange.min}-${stationRange.max}` : ''} ${distanceRange ? ` Distance ${distanceRange.start}-${distanceRange.end} km` : ''} ${rangeFilter ? `(QSO #${formatNumberSh6(rangeFilter.start)}-${formatNumberSh6(rangeFilter.end)}${rangeFilter.excludeDupes ? ' non-dupes only' : ''})` : ''} ${timeRange ? `(Time ${formatDateSh6(timeRange.startTs)} - ${formatDateSh6(timeRange.endTs)})` : ''} <span class="log-filter-hint">(click entries to drill down)</span> <a href="#" id="logClearFilters">clear filters</a></p>`
+      ? `<p class="log-filter-note">Filter: ${safeBand} ${filters.monthOfYear ? MONTH_LABELS[filters.monthOfYear - 1] : ''} ${safeMode ? `/${safeMode}` : ''} ${safeRadio ? ` Radio ${safeRadio}` : ''} ${safeOp ? ` OP ${safeOp}` : ''} ${safeLen ? ` Len ${safeLen}` : ''} ${safeStruct ? ` Struct ${safeStruct}` : ''} ${safeCountry ? ` ${safeCountry}` : ''} ${safeContinent ? ` ${safeContinent}` : ''} ${safeCq ? ` CQ${safeCq}` : ''} ${safeItu ? ` ITU${safeItu}` : ''} ${styleLabel ? ` ${escapeHtml(styleLabel)}` : ''} ${headingRange ? ` Bearing ${headingRange.start}-${headingRange.end}°` : ''} ${stationRange ? ` Station QSOs ${stationRange.min}-${stationRange.max}` : ''} ${distanceRange ? ` Distance ${distanceRange.start}-${distanceRange.end} km` : ''} ${rangeFilter ? `(QSO #${formatNumberSh6(rangeFilter.start)}-${formatNumberSh6(rangeFilter.end)}${rangeFilter.excludeDupes ? ' non-dupes only' : ''})` : ''} ${timeRange ? `(Time ${formatDateSh6(timeRange.startTs)} - ${formatDateSh6(timeRange.endTs)})` : ''} <span class="log-filter-hint">(click entries to drill down)</span> <a href="#" id="logClearFilters">clear filters</a></p>`
       : '';
     const pageLinks = Array.from({ length: totalPages }, (_, i) => {
       const from = i * state.logPageSize + 1;
@@ -15701,9 +15719,11 @@ function syncEngineCompareLogForSlot(slot) {
         return `<td><a href="#" class="log-continent-band" data-continent="${contAttr}" data-band="${b}">${formatNumberSh6(count)}</a></td>`;
       }).join('');
       const allLink = c ? `<a href="#" class="log-continent" data-continent="${contAttr}">${formatNumberSh6(c.qsos)}</a>` : '';
-      const cw = c?.cw ? formatNumberSh6(c.cw) : '';
-      const digital = c?.digital ? formatNumberSh6(c.digital) : '';
-      const phone = c?.phone ? formatNumberSh6(c.phone) : '';
+      const modeCount = (count, mode) => count
+        ? `<a href="#" class="log-continent" data-continent="${contAttr}" data-mode="${mode}">${formatNumberSh6(count)}</a>` : '';
+      const cw = modeCount(c?.cw, 'CW');
+      const digital = modeCount(c?.digital, 'Digital');
+      const phone = modeCount(c?.phone, 'Phone');
       const contClass = continentClass(contKey);
       const mapLink = c ? `<a href="#" class="map-link" data-scope="continent" data-key="${contAttr}">map</a>` : '';
       return `
@@ -15980,14 +16000,14 @@ function syncEngineCompareLogForSlot(slot) {
       const monthCells = monthCols.map((monthKey) => {
         const count = z?.months?.get(monthKey) || 0;
         if (!count) return '<td></td>';
-        return `<td>${formatNumberSh6(count)}</td>`;
+        return `<td><a href="#" class="${linkClass}" ${dataAttr}="${zoneAttr}" data-period="${escapeAttr(monthKey)}">${formatNumberSh6(count)}</a></td>`;
       }).join('');
       return `
       <tr class="${idx % 2 === 0 ? 'td1' : 'td0'}">
         <td>${zoneLink}</td>
         <td>${countries}</td>
         ${monthCells}
-        <td>${allCount}</td>
+        <td>${allCount ? `<a href="#" class="${linkClass}" ${dataAttr}="${zoneAttr}">${allCount}</a>` : ''}</td>
         <td class="tac">${mapLink}</td>
       </tr>
     `;
@@ -16012,14 +16032,14 @@ function syncEngineCompareLogForSlot(slot) {
       const yearCells = yearCols.map((yearKey) => {
         const count = z?.years?.get(yearKey) || 0;
         if (!count) return '<td></td>';
-        return `<td>${formatNumberSh6(count)}</td>`;
+        return `<td><a href="#" class="${linkClass}" ${dataAttr}="${zoneAttr}" data-period="${escapeAttr(String(yearKey))}">${formatNumberSh6(count)}</a></td>`;
       }).join('');
       return `
       <tr class="${idx % 2 === 0 ? 'td1' : 'td0'}">
         <td>${zoneLink}</td>
         <td>${countries}</td>
         ${yearCells}
-        <td>${allCount}</td>
+        <td>${allCount ? `<a href="#" class="${linkClass}" ${dataAttr}="${zoneAttr}">${allCount}</a>` : ''}</td>
         <td class="tac">${mapLink}</td>
       </tr>
     `;
@@ -16103,7 +16123,7 @@ function syncEngineCompareLogForSlot(slot) {
       const monthCells = monthCols.map((monthKey) => {
         const count = countryData?.months?.get(monthKey) || 0;
         if (!count) return '<td></td>';
-        return `<td>${formatNumberSh6(count)}</td>`;
+        return `<td><a href="#" class="log-country" data-country="${countryAttr}" data-period="${escapeAttr(monthKey)}">${formatNumberSh6(count)}</a></td>`;
       }).join('');
       return `
       <tr class="${idx % 2 === 0 ? 'td1' : 'td0'}">
@@ -16111,7 +16131,7 @@ function syncEngineCompareLogForSlot(slot) {
         <td class="${continentClass(continent)}">${escapeHtml(continent)}</td>
         <td>${escapeHtml(prefixCode)}</td>
         <td>${countryLabel}</td>
-        <td>${rowTotal ? formatNumberSh6(rowTotal) : ''}</td>
+        <td>${rowTotal ? `<a href="#" class="log-country" data-country="${countryAttr}">${formatNumberSh6(rowTotal)}</a>` : ''}</td>
         ${monthCells}
         <td class="tac">${mapLink}</td>
       </tr>
@@ -16136,7 +16156,7 @@ function syncEngineCompareLogForSlot(slot) {
       const yearCells = yearCols.map((yearKey) => {
         const count = countryData?.years?.get(yearKey) || 0;
         if (!count) return '<td></td>';
-        return `<td>${formatNumberSh6(count)}</td>`;
+        return `<td><a href="#" class="log-country" data-country="${countryAttr}" data-period="${escapeAttr(String(yearKey))}">${formatNumberSh6(count)}</a></td>`;
       }).join('');
       return `
       <tr class="${idx % 2 === 0 ? 'td1' : 'td0'}">
@@ -16144,7 +16164,7 @@ function syncEngineCompareLogForSlot(slot) {
         <td class="${continentClass(continent)}">${escapeHtml(continent)}</td>
         <td>${escapeHtml(prefixCode)}</td>
         <td>${countryLabel}</td>
-        <td>${rowTotal ? formatNumberSh6(rowTotal) : ''}</td>
+        <td>${rowTotal ? `<a href="#" class="log-country" data-country="${countryAttr}">${formatNumberSh6(rowTotal)}</a>` : ''}</td>
         ${yearCells}
         <td class="tac">${mapLink}</td>
       </tr>
@@ -16234,14 +16254,14 @@ function syncEngineCompareLogForSlot(slot) {
             : '';
           const classAttr = cls ? ` class="countries-month-cell ${cls}"` : ' class="countries-month-cell"';
           const titleAttr = title ? ` title="${escapeAttr(title)}"` : '';
-          return `<td${classAttr}${titleAttr}>${count ? formatNumberSh6(count) : ''}</td>`;
+          return `<td${classAttr}${titleAttr}>${count ? `<a href="#" class="log-country-filter" data-country="${countryAttr}" data-band="${escapeAttr(bandFilter || '')}" data-month-of-year="${monthIndex + 1}">${formatNumberSh6(count)}</a>` : ''}</td>`;
         }).join('');
         return `
           <tr class="${rowCls}">
             <td class="countries-month-index-cell">${formatNumberSh6(idx + 1)}</td>
             <td class="countries-month-prefix-cell">${prefixText}</td>
             <td class="countries-month-country-cell">${countryCell}</td>
-            <td class="countries-month-total-cell">${formatNumberSh6(entry.total)}</td>
+            <td class="countries-month-total-cell">${entry.total ? `<a href="#" class="log-country-filter" data-country="${countryAttr}" data-band="${escapeAttr(bandFilter || '')}">${formatNumberSh6(entry.total)}</a>` : ''}</td>
             ${monthCells}
           </tr>
         `;
@@ -18150,7 +18170,7 @@ function syncEngineCompareLogForSlot(slot) {
           : 'rgba(30, 91, 214, 0.035)';
         const color = ratio > 0.58 ? '#ffffff' : '#173b68';
         const label = `${formatDateSh6(hour * 3600000)} · ${formatHeadingSectorLabel(sector, 30)} · ${formatNumberSh6(count)} QSOs`;
-        return `<td class="heading-heatmap-cell${count ? ' is-active' : ''}" style="background:${background};color:${color};" title="${escapeAttr(label)}">${count ? formatNumberSh6(count) : ''}</td>`;
+        return `<td class="heading-heatmap-cell${count ? ' is-active' : ''}" style="background:${background};color:${color};" title="${escapeAttr(label)}">${count ? `<a href="#" class="log-hour" data-hour="${hour}" data-heading="${sector}" data-heading-span="30" style="color:inherit">${formatNumberSh6(count)}</a>` : ''}</td>`;
       }).join('');
       const cls = idx % 2 === 0 ? 'td1' : 'td0';
       return `<tr class="${cls}"><td class="heading-heatmap-time">${escapeHtml(formatDateSh6(hour * 3600000))}</td>${cells}<td class="heading-heatmap-total">${formatNumberSh6(rowTotal)}</td></tr>`;
@@ -18340,10 +18360,7 @@ function syncEngineCompareLogForSlot(slot) {
         if (!q || !q.call) return;
         const qCountry = (q.country || '').trim().toUpperCase();
         if (qCountry !== countryFilter) return;
-        const entry = byCall.get(q.call);
-        if (entry) {
-          entry.qsos += 1;
-        } else {
+        if (!byCall.has(q.call)) {
           byCall.set(q.call, { call: q.call, qsos: 0, bandCounts: new Map() });
         }
         const next = byCall.get(q.call);
@@ -18358,15 +18375,15 @@ function syncEngineCompareLogForSlot(slot) {
       const renderBandCell = (band) => {
         const count = c?.bandCounts?.get(band) || 0;
         if (!count) return '<td></td>';
-        return `<td><a href="#" class="log-call-band" data-call="${callAttr}" data-band="${escapeAttr(band)}">${formatNumberSh6(count)}</a></td>`;
+        return `<td><a href="#" class="log-call-band" data-call="${callAttr}" data-country="${escapeAttr(countryFilter)}" data-band="${escapeAttr(band)}">${formatNumberSh6(count)}</a></td>`;
       };
       const bandCells = bandCols.map((band) => renderBandCell(band)).join('');
       return `
       <tr class="${idx % 2 === 0 ? 'td1' : 'td0'}">
         <td>${formatNumberSh6(idx + 1)}</td>
-        <td><a href="#" class="log-call" data-call="${callAttr}">${call}</a></td>
+        <td><a href="#" class="log-call" data-call="${callAttr}" data-country="${escapeAttr(countryFilter)}">${call}</a></td>
         ${bandCells}
-        <td><a href="#" class="log-call" data-call="${callAttr}">${formatNumberSh6(c.qsos)}</a></td>
+        <td><a href="#" class="log-call" data-call="${callAttr}" data-country="${escapeAttr(countryFilter)}">${formatNumberSh6(c.qsos)}</a></td>
       </tr>
     `;
     });
@@ -18390,7 +18407,8 @@ function syncEngineCompareLogForSlot(slot) {
   }
 
   function renderAllCallsignsCompareContent() {
-    return renderRetainedComparePanels('all_callsigns', () => renderAllCallsignsContent());
+    return renderRetainedComparePanels('all_callsigns', entry => state.allCallsignsSlot && state.allCallsignsSlot !== entry.id
+      ? '' : renderAllCallsignsContent());
   }
 
   function renderAllCallsignsReportContent() {
@@ -18500,7 +18518,7 @@ function syncEngineCompareLogForSlot(slot) {
       const contAttr = escapeAttr(contKey);
       const contLabel = escapeHtml(continentLabel(contKey));
       const bandLabel = bandFilter ? `${formatBandLabel(bandFilter)} QSOs` : 'All bands QSOs';
-      rows += `<tr class="thc"><th colspan="3" class="${continentClass(contKey)}"><a href="#" class="log-continent" data-continent="${contAttr}">${contLabel}</a></th><th>${bandLabel}</th>${hourHeaders(startHour, endHour).join('')}</tr>`;
+      rows += `<tr class="thc"><th colspan="3" class="${continentClass(contKey)}"><a href="#" class="log-continent" data-continent="${contAttr}" data-band="${escapeAttr(bandFilter || '')}">${contLabel}</a></th><th>${bandLabel}</th>${hourHeaders(startHour, endHour).join('')}</tr>`;
       rows += listForCont.map((entry, idx) => {
         let cells = '';
         for (let h = startHour; h <= endHour; h += 1) {
@@ -18512,11 +18530,11 @@ function syncEngineCompareLogForSlot(slot) {
           });
         }
         const rowCls = idx % 2 === 0 ? 'td1' : 'td0';
-        const totalCell = entry.total ? formatNumberSh6(entry.total) : '';
+        const totalCell = entry.total ? `<a href="#" class="log-country-filter" data-country="${escapeAttr(entry.name)}" data-band="${escapeAttr(bandFilter || '')}">${formatNumberSh6(entry.total)}</a>` : '';
         const prefixText = escapeHtml(entry.prefix || '');
         const countryText = escapeHtml(entry.name || '');
         const countryAttr = escapeAttr(entry.name || '');
-        const countryLabel = entry.total ? `<a href=\"#\" class=\"log-country\" data-country=\"${countryAttr}\">${countryText}</a>` : countryText;
+        const countryLabel = entry.total ? `<a href="#" class="log-country" data-country="${countryAttr}" data-band="${escapeAttr(bandFilter || '')}">${countryText}</a>` : countryText;
         return `
           <tr class="${rowCls}">
             <td>${formatNumberSh6(idx + 1)}</td>
@@ -20366,8 +20384,8 @@ function syncEngineCompareLogForSlot(slot) {
     refreshOpportunityReport();
     try {
       const [service, transport] = await Promise.all([
-        import('./modules/multipliers/opportunity-propagation.js?v=6.3.74'),
-        import('./modules/propagation.js?v=6.3.74')
+        import('./modules/multipliers/opportunity-propagation.js?v=6.3.75'),
+        import('./modules/propagation.js?v=6.3.75')
       ]);
       if (opportunityPropagation !== job) return;
       opportunityPropagationClient ??= transport.createPropagationClient();
@@ -20662,7 +20680,7 @@ function syncEngineCompareLogForSlot(slot) {
   }
 
   function renderCountriesCompareAligned() {
-    const slots = getActiveCompareSnapshots();
+    const slots = getFilteredCompareSnapshots('countries');
     const lists = slots.map((entry) => buildCountryListFromDerived(entry.snapshot.derived));
     const list = mergeListsMany(mergeCountryLists, lists);
     const htmlBlocks = slots.map((entry) => (
@@ -20674,7 +20692,7 @@ function syncEngineCompareLogForSlot(slot) {
   }
 
   function renderContinentsCompareAligned() {
-    const slots = getActiveCompareSnapshots();
+    const slots = getFilteredCompareSnapshots('continents');
     const lists = slots.map((entry) => buildContinentListFromDerived(entry.snapshot.derived));
     const list = mergeListsMany(mergeContinentLists, lists);
     const htmlBlocks = slots.map((entry) => (
@@ -20686,7 +20704,7 @@ function syncEngineCompareLogForSlot(slot) {
   }
 
   function renderZoneCompareAligned(field) {
-    const slots = getActiveCompareSnapshots();
+    const slots = getFilteredCompareSnapshots(field === 'itu' ? 'zones_itu' : 'zones_cq');
     const lists = slots.map((entry) => buildZoneListFromDerived(entry.snapshot.derived, field));
     const list = mergeListsMany(mergeZoneLists, lists);
     const htmlBlocks = slots.map((entry) => (
@@ -20699,7 +20717,7 @@ function syncEngineCompareLogForSlot(slot) {
 
   function renderZoneMonthCompareAligned(field) {
     const reportId = field === 'itu' ? 'zones_itu_by_month' : 'zones_cq_by_month';
-    const slots = getActiveCompareSnapshots();
+    const slots = getFilteredCompareSnapshots(reportId);
     const monthColumns = buildMonthColumnsFromDerivedList(slots.map((entry) => entry.snapshot?.derived));
     if (slots.length > 2) {
       const { pair, entries } = resolveFocusEntries(reportId, slots);
@@ -20728,7 +20746,7 @@ function syncEngineCompareLogForSlot(slot) {
 
   function renderZoneYearCompareAligned(field) {
     const reportId = field === 'itu' ? 'zones_itu_by_year' : 'zones_cq_by_year';
-    const slots = getActiveCompareSnapshots();
+    const slots = getFilteredCompareSnapshots(reportId);
     const yearColumns = buildYearColumnsFromDerivedList(slots.map((entry) => entry.snapshot?.derived));
     if (slots.length > 2) {
       const { pair, entries } = resolveFocusEntries(reportId, slots);
@@ -20764,7 +20782,7 @@ function syncEngineCompareLogForSlot(slot) {
     const selectedBand = state.globalBandFilter && shouldBandFilterReport(reportId)
       ? normalizeBandToken(state.globalBandFilter)
       : '';
-    const slots = getActiveCompareSnapshots();
+    const slots = getFilteredCompareSnapshots(reportId);
     const buildMonthMap = (entry) => buildCountryMonthOfYearBuckets(entry.snapshot?.qsoData?.qsos || [], selectedBand);
     const buildMaxFromMaps = (maps) => Math.max(0, ...maps.map((map) => getCountryMonthHeatMaxCount(map)));
     const renderEntry = (entry, list, maxCount) => {
@@ -20793,7 +20811,7 @@ function syncEngineCompareLogForSlot(slot) {
   }
 
   function renderCountriesByYearCompareAligned() {
-    const slots = getActiveCompareSnapshots();
+    const slots = getFilteredCompareSnapshots('countries_by_year');
     const yearColumns = buildYearColumnsFromDerivedList(slots.map((entry) => entry.snapshot?.derived));
     if (slots.length > 2) {
       const { pair, entries } = resolveFocusEntries('countries_by_year', slots);
@@ -20836,7 +20854,7 @@ function syncEngineCompareLogForSlot(slot) {
   }
 
   function renderCallsignLengthCompareAligned() {
-    const slots = getActiveCompareSnapshots();
+    const slots = getFilteredCompareSnapshots('callsign_length');
     const lists = slots.map((entry) => buildCallsignLengthList(entry.snapshot.derived));
     const list = mergeListsMany(mergeCallsignLengthLists, lists);
     const htmlBlocks = slots.map((entry) => (
@@ -20848,7 +20866,7 @@ function syncEngineCompareLogForSlot(slot) {
   }
 
   function renderCallsignStructureCompareAligned() {
-    const slots = getActiveCompareSnapshots();
+    const slots = getFilteredCompareSnapshots('callsign_structure');
     const lists = slots.map((entry) => buildStructureList(entry.snapshot.derived));
     const list = mergeListsMany(mergeStructureLists, lists);
     const htmlBlocks = slots.map((entry) => (
@@ -20860,7 +20878,7 @@ function syncEngineCompareLogForSlot(slot) {
   }
 
   function renderDistanceCompareAligned() {
-    const slots = getActiveCompareSnapshots();
+    const slots = getFilteredCompareSnapshots('distance');
     const lists = slots.map((entry) => buildDistanceList(entry.snapshot.derived));
     const list = mergeListsMany(mergeDistanceLists, lists);
     const htmlBlocks = slots.map((entry) => (
@@ -20872,7 +20890,7 @@ function syncEngineCompareLogForSlot(slot) {
   }
 
   function renderBeamHeadingCompareAligned() {
-    const slots = getActiveCompareSnapshots();
+    const slots = getFilteredCompareSnapshots('beam_heading');
     const lists = slots.map((entry) => buildHeadingList(entry.snapshot.derived));
     const list = mergeListsMany(mergeHeadingLists, lists);
     const chartMax = getHeadingMetricMax(
@@ -20909,7 +20927,7 @@ function syncEngineCompareLogForSlot(slot) {
   }
 
   function renderCountriesByTimeCompareAligned(bandFilter) {
-    const slots = getActiveCompareSnapshots();
+    const slots = getFilteredCompareSnapshots('countries_by_time');
     const bandKey = bandFilter ? normalizeBandToken(bandFilter) : '';
     const reportId = bandKey ? `countries_by_time::${bandKey}` : 'countries_by_time';
     if (slots.length > 2) {
@@ -20959,7 +20977,7 @@ function syncEngineCompareLogForSlot(slot) {
   }
 
   function renderQsPerStationCompareAligned() {
-    const slots = getActiveCompareSnapshots();
+    const slots = getFilteredCompareSnapshots('qs_per_station');
     const maxQso = Math.max(0, ...slots.map((entry) => getMaxQsosPerStation(entry.snapshot.derived)));
     const htmlBlocks = slots.map((entry) => (
       entry.ready
@@ -21439,12 +21457,12 @@ function syncEngineCompareLogForSlot(slot) {
     if(!integrityModules) {
       if(integrityLoadError) return `<p class="state-warning">Log integrity review unavailable: ${escapeHtml(integrityLoadError)}. Reload to retry.</p>`;
       if(!integrityLoading) integrityLoading=Promise.all([
-        import('./modules/integrity/model.js?v=6.3.74'),
-        import('./modules/integrity/view.js?v=6.3.74'),
-        import('./modules/integrity/evidence.js?v=6.3.74'),
-        import('./modules/integrity/impact.js?v=6.3.74'),
-        import('./modules/integrity/spots.js?v=6.3.74'),
-        import('./modules/integrity/spot-view.js?v=6.3.74')
+        import('./modules/integrity/model.js?v=6.3.75'),
+        import('./modules/integrity/view.js?v=6.3.75'),
+        import('./modules/integrity/evidence.js?v=6.3.75'),
+        import('./modules/integrity/impact.js?v=6.3.75'),
+        import('./modules/integrity/spots.js?v=6.3.75'),
+        import('./modules/integrity/spot-view.js?v=6.3.75')
       ]).then(([model,view,evidence,impact,spots,spotView])=>{integrityModules={...model,...view,...evidence,...impact,...spots,...spotView};renderActiveReport();})
         .catch(error=>{integrityLoading=null;integrityLoadError=error.message;renderActiveReport();});
       return '<p>Loading log integrity review…</p>';
@@ -21509,6 +21527,77 @@ function syncEngineCompareLogForSlot(slot) {
       return context ? `${context}${html}` : html;
     }
     return renderReportSingle(report);
+  }
+
+  const reportLogLinkSelector = [
+    '.log-range', '.log-filter', '.log-call', '.log-call-band', '.log-op',
+    '.log-call-len', '.log-call-struct', '.log-station-qso', '.log-distance',
+    '.log-country', '.log-country-filter', '.log-country-unique', '.log-continent',
+    '.log-continent-band', '.log-heading', '.log-heading-band', '.log-hour',
+    '.log-hour-band', '.log-hour-prefix', '.log-hour-continent', '.log-minute',
+    '.log-cq', '.log-itu', '.field-cell', '.operating-style-drilldown', '.operating-time-drill'
+  ].join(',');
+
+  function openReportLogLink(event) {
+    if (event.defaultPrevented || !(event.target instanceof Element)) return;
+    const link = event.target.closest(reportLogLinkSelector);
+    if (!link || !dom.viewContainer.contains(link)) return;
+    event.preventDefault();
+    const d = link.dataset;
+    const slot = link.closest('[data-report-slot]')?.dataset.reportSlot || '';
+    if (link.matches('.log-country-unique')) {
+      state.allCallsignsCountryFilter = d.country;
+      state.allCallsignsSlot = slot;
+      setActiveReportById('all_callsigns');
+      return;
+    }
+
+    const band = (d.band || '').trim().toUpperCase();
+    const filters = {
+      fieldFilter: d.field,
+      search: d.call || d.prefix, searchKind: d.call ? 'call' : d.prefix ? 'wpx' : '', opFilter: d.op, callStructFilter: d.struct,
+      bandFilter: band && band !== 'ALL' ? band : state.globalBandFilter,
+      modeFilter: d.mode === 'All' ? '' : d.mode, countryFilter: d.country,
+      continentFilter: d.continent, cqFilter: d.cq, ituFilter: d.itu,
+      reportSlot: slot, monthOfYear: Number(d.monthOfYear) || null
+    };
+    if (d.len != null) filters.callLenFilter = Number(d.len);
+    if (d.heading != null) {
+      const start = Number(d.heading);
+      filters.headingRange = {start, end: start + (Number(d.headingSpan) || 10) - 1};
+    }
+    if (d.hour != null || d.minute != null) {
+      const unit = d.hour != null ? 3600000 : 60000;
+      const startTs = Number(d.hour ?? d.minute) * unit;
+      filters.timeRange = {startTs, endTs: startTs + unit - 1};
+    }
+    if (link.matches('.operating-time-drill')) {
+      filters.timeRange = {startTs: Number(d.start), endTs: Number(d.end) - 1};
+    }
+    const sourceReport = reports[state.activeIndex]?.id;
+    if (slot && filters.timeRange && COMPARE_TIME_LOCK_REPORTS.has(sourceReport)) {
+      const lock = getCompareTimeRangeLock();
+      if (lock) {
+        filters.timeRange.startTs = Math.max(filters.timeRange.startTs, lock.startTs);
+        filters.timeRange.endTs = Math.min(filters.timeRange.endTs, lock.endTs);
+      }
+    }
+    if (d.period) {
+      const [year, month] = d.period.split('-').map(Number);
+      filters.timeRange = {startTs: Date.UTC(year, (month || 1) - 1),
+        endTs: (month ? Date.UTC(year, month) : Date.UTC(year + 1, 0)) - 1};
+    }
+    if (link.matches('.log-range')) filters.rangeFilter = {start: Number(d.start), end: Number(d.end), excludeDupes: d.excludeDupes === '1'};
+    if (link.matches('.log-distance')) filters.distanceRange = {start: Number(d.start), end: Number(d.end)};
+    if (link.matches('.log-station-qso')) filters.stationQsoRange = {min: Number(d.min), max: Number(d.max)};
+    if (link.matches('.operating-style-drilldown')) {
+      filters.operatingStyleFilter = {band: d.band || 'ALL', role: d.role || 'ALL'};
+    }
+    state.multiplierLogFocus = null;
+    applySessionFilters(filters);
+    state.logPage = 0;
+    state.compareLogWindowStart = 0;
+    setActiveReportById('log');
   }
 
   function bindReportInteractions(reportId) {
@@ -22031,92 +22120,7 @@ function syncEngineCompareLogForSlot(slot) {
         }
       });
       if (next) next.addEventListener('click', () => {
-        const search = (state.logSearch || '').trim().toUpperCase();
-        const fieldFilter = (state.logFieldFilter || '').trim().toUpperCase();
-        const bandFilter = (state.logBandFilter || '').trim().toUpperCase();
-        const modeFilter = (state.logModeFilter || '').trim();
-        const radioFilter = (state.logRadioFilter || state.globalRadioFilter || '').trim().toUpperCase();
-        const opFilter = (state.logOpFilter || '').trim().toUpperCase();
-        const callLenFilter = Number.isFinite(state.logCallLenFilter)
-          ? state.logCallLenFilter
-          : (state.logCallLenFilter != null ? Number(state.logCallLenFilter) : null);
-        const callStructFilter = (state.logCallStructFilter || '').trim();
-        const countryFilter = (state.logCountryFilter || '').trim().toUpperCase();
-        const continentFilter = (state.logContinentFilter || '').trim().toUpperCase();
-        const cqFilter = (state.logCqFilter || '').trim();
-        const ituFilter = (state.logItuFilter || '').trim();
-        const rangeFilter = state.logRange;
-        const timeRange = state.logTimeRange;
-        const stationQsoRange = state.logStationQsoRange;
-        const distanceRange = state.logDistanceRange;
-        const operatingStyleFilter = state.logOperatingStyleFilter;
-        let filtered = state.qsoData?.qsos || [];
-        if (search) {
-          filtered = filtered.filter((q) => q.call && q.call.includes(search));
-        }
-        if (fieldFilter) {
-          filtered = filtered.filter((q) => q.grid && q.grid.startsWith(fieldFilter));
-        }
-        if (bandFilter) {
-          filtered = filtered.filter((q) => q.band && q.band.toUpperCase() === bandFilter);
-        }
-        if (modeFilter && modeFilter !== 'All') {
-          filtered = filtered.filter((q) => modeBucket(q.mode) === modeFilter);
-        }
-        if (radioFilter && radioRuntime) filtered = getRadioRuntime().filterQsosByRadio(filtered, radioFilter);
-        if (opFilter) {
-          filtered = filtered.filter((q) => q.op && q.op.toUpperCase() === opFilter);
-        }
-        if (Number.isFinite(callLenFilter)) {
-          filtered = filtered.filter((q) => q.call && q.call.length === callLenFilter);
-        }
-        if (callStructFilter) {
-          filtered = filtered.filter((q) => q.call && classifyCallStructure(q.call) === callStructFilter);
-        }
-        if (countryFilter) {
-          filtered = filtered.filter((q) => q.country && q.country.toUpperCase() === countryFilter);
-        }
-        if (continentFilter) {
-          filtered = filtered.filter((q) => q.continent && q.continent.toUpperCase() === continentFilter);
-        }
-        if (cqFilter) {
-          filtered = filtered.filter((q) => String(q.cqZone || '') === cqFilter);
-        }
-        if (ituFilter) {
-          filtered = filtered.filter((q) => String(q.ituZone || '') === ituFilter);
-        }
-        if (operatingStyleFilter) {
-          const band = String(operatingStyleFilter.band || '').trim().toUpperCase();
-          const role = String(operatingStyleFilter.role || '').trim().toUpperCase();
-          filtered = filtered.filter((q) => {
-            const qBand = String(q.operatingStyleBand || q.band || '').trim().toUpperCase();
-            if (band && band !== 'ALL' && qBand !== band) return false;
-            const qRole = String(q.operatingStyleRole || '').trim().toUpperCase();
-            if (role === 'ALL') return Boolean(qRole);
-            if (role === 'SP') return qRole === 'INBAND' || qRole === 'SEARCH';
-            if (role === 'OFFBAND') return qRole === 'SEARCH';
-            return qRole === role;
-          });
-        }
-        if (rangeFilter && Number.isFinite(rangeFilter.start) && Number.isFinite(rangeFilter.end)) {
-          filtered = filtered.filter((q) => {
-            const n = Number(q.qsoNumber);
-            return Number.isFinite(n) && n >= rangeFilter.start && n <= rangeFilter.end;
-          });
-          if (rangeFilter.excludeDupes) {
-            filtered = filtered.filter((q) => !q.isDupe);
-          }
-        }
-        if (timeRange && Number.isFinite(timeRange.startTs) && Number.isFinite(timeRange.endTs)) {
-          filtered = filtered.filter((q) => typeof q.ts === 'number' && q.ts >= timeRange.startTs && q.ts <= timeRange.endTs);
-        }
-        if (stationQsoRange && Number.isFinite(stationQsoRange.min) && Number.isFinite(stationQsoRange.max)) {
-          filtered = filtered.filter((q) => Number.isFinite(q.callCount) && q.callCount >= stationQsoRange.min && q.callCount <= stationQsoRange.max);
-        }
-        if (distanceRange && Number.isFinite(distanceRange.start) && Number.isFinite(distanceRange.end)) {
-          filtered = filtered.filter((q) => Number.isFinite(q.distance) && q.distance >= distanceRange.start && q.distance <= distanceRange.end);
-        }
-        const filteredCount = filtered.length;
+        const filteredCount = applyLogFilters(state.qsoData?.qsos || [], getLogFilters()).length;
         const totalPages = Math.max(1, Math.ceil(filteredCount / state.logPageSize));
         if (state.logPage < totalPages - 1) {
           state.logPage += 1;
@@ -22140,6 +22144,9 @@ function syncEngineCompareLogForSlot(slot) {
           state.logFieldFilter = '';
           state.logBandFilter = '';
           state.logModeFilter = '';
+          state.logSearchKind = '';
+          state.logMonthOfYear = null;
+          state.logReportSlot = '';
           state.logRadioFilter = '';
           state.globalRadioFilter = '';
           updateRadioRibbon();
@@ -22166,6 +22173,9 @@ function syncEngineCompareLogForSlot(slot) {
           state.logFieldFilter = '';
           state.logBandFilter = '';
           state.logModeFilter = '';
+          state.logSearchKind = '';
+          state.logMonthOfYear = null;
+          state.logReportSlot = '';
           state.logRadioFilter = '';
           state.globalRadioFilter = '';
           updateRadioRibbon();
@@ -22378,186 +22388,8 @@ function syncEngineCompareLogForSlot(slot) {
         });
       });
     }
-    if (reportId === 'fields_map') {
-      const cells = document.querySelectorAll('.field-cell');
-      cells.forEach((cell) => {
-        cell.addEventListener('click', (evt) => {
-          evt.preventDefault();
-          const field = cell.dataset.field;
-          if (!field) return;
-          state.logSearch = '';
-          state.logFieldFilter = field;
-          state.logBandFilter = '';
-          state.logModeFilter = '';
-          state.logOpFilter = '';
-          state.logCallLenFilter = null;
-          state.logCallStructFilter = '';
-          state.logCountryFilter = '';
-          state.logContinentFilter = '';
-          state.logCqFilter = '';
-          state.logItuFilter = '';
-          state.logOperatingStyleFilter = null;
-          state.logRange = null;
-          state.logTimeRange = null;
-          state.logHeadingRange = null;
-          state.logStationQsoRange = null;
-          state.logDistanceRange = null;
-          state.logPage = 0;
-          const logIndex = reports.findIndex((r) => r.id === 'log');
-          if (logIndex >= 0) setActiveReport(logIndex);
-        });
-      });
-    }
-
-    const rangeLinks = document.querySelectorAll('.log-range');
-    rangeLinks.forEach((link) => {
-      link.addEventListener('click', (evt) => {
-        evt.preventDefault();
-        const start = Number(link.dataset.start);
-        const end = Number(link.dataset.end);
-        const excludeDupes = link.dataset.excludeDupes === '1';
-        if (!Number.isFinite(start) || !Number.isFinite(end)) return;
-        state.logRange = { start, end, excludeDupes };
-        state.logSearch = '';
-        state.logFieldFilter = '';
-        state.logBandFilter = '';
-        state.logModeFilter = '';
-        state.logOpFilter = '';
-        state.logCallLenFilter = null;
-        state.logCallStructFilter = '';
-        state.logCountryFilter = '';
-        state.logContinentFilter = '';
-        state.logCqFilter = '';
-        state.logItuFilter = '';
-        state.logOperatingStyleFilter = null;
-        state.logTimeRange = null;
-        state.logHeadingRange = null;
-        state.logStationQsoRange = null;
-        state.logDistanceRange = null;
-        state.logPage = 0;
-        const logIndex = reports.findIndex((r) => r.id === 'log');
-        if (logIndex >= 0) setActiveReport(logIndex);
-      });
-    });
-
-    const filterLinks = document.querySelectorAll('.log-filter');
-    filterLinks.forEach((link) => {
-      link.addEventListener('click', (evt) => {
-        evt.preventDefault();
-        const band = (link.dataset.band || '').trim().toUpperCase();
-        const mode = (link.dataset.mode || '').trim();
-        state.logRange = null;
-        state.logSearch = '';
-        state.logFieldFilter = '';
-        state.logBandFilter = band === 'ALL' ? '' : band;
-        state.logModeFilter = mode === 'All' ? '' : (mode || '');
-        state.logOpFilter = '';
-        state.logCallLenFilter = null;
-        state.logCallStructFilter = '';
-        state.logCountryFilter = '';
-        state.logContinentFilter = '';
-        state.logCqFilter = '';
-        state.logItuFilter = '';
-        state.logOperatingStyleFilter = null;
-        state.logTimeRange = null;
-        state.logHeadingRange = null;
-        state.logStationQsoRange = null;
-        state.logDistanceRange = null;
-        state.logPage = 0;
-        const logIndex = reports.findIndex((r) => r.id === 'log');
-        if (logIndex >= 0) setActiveReport(logIndex);
-      });
-    });
-
     if (dom.viewContainer instanceof HTMLElement) {
-      if (typeof viewContainerLogDrilldownHandler === 'function') {
-        dom.viewContainer.removeEventListener('click', viewContainerLogDrilldownHandler);
-      }
-      viewContainerLogDrilldownHandler = (evt) => {
-        if (evt.defaultPrevented) return;
-        const target = evt.target instanceof Element ? evt.target.closest('.log-range, .log-call, .operating-style-drilldown') : null;
-        if (!(target instanceof HTMLElement) || !dom.viewContainer.contains(target)) return;
-        if (target.classList.contains('log-range')) {
-          evt.preventDefault();
-          const start = Number(target.dataset.start);
-          const end = Number(target.dataset.end);
-          const excludeDupes = target.dataset.excludeDupes === '1';
-          if (!Number.isFinite(start) || !Number.isFinite(end)) return;
-          state.logRange = { start, end, excludeDupes };
-          state.logSearch = '';
-          state.logFieldFilter = '';
-          state.logBandFilter = '';
-          state.logModeFilter = '';
-          state.logOpFilter = '';
-          state.logCallLenFilter = null;
-          state.logCallStructFilter = '';
-          state.logCountryFilter = '';
-          state.logContinentFilter = '';
-          state.logCqFilter = '';
-          state.logItuFilter = '';
-          state.logOperatingStyleFilter = null;
-          state.logTimeRange = null;
-          state.logHeadingRange = null;
-          state.logStationQsoRange = null;
-          state.logDistanceRange = null;
-          state.logPage = 0;
-          const logIndex = reports.findIndex((r) => r.id === 'log');
-          if (logIndex >= 0) setActiveReport(logIndex);
-          return;
-        }
-        if (target.classList.contains('log-call')) {
-          evt.preventDefault();
-          const call = (target.dataset.call || '').trim().toUpperCase();
-          if (!call) return;
-          state.logRange = null;
-          state.logSearch = call;
-          state.logFieldFilter = '';
-          state.logBandFilter = '';
-          state.logModeFilter = '';
-          state.logOpFilter = '';
-          state.logCallLenFilter = null;
-          state.logCallStructFilter = '';
-          state.logCountryFilter = '';
-          state.logContinentFilter = '';
-          state.logCqFilter = '';
-          state.logItuFilter = '';
-          state.logOperatingStyleFilter = null;
-          state.logTimeRange = null;
-          state.logHeadingRange = null;
-          state.logStationQsoRange = null;
-          state.logDistanceRange = null;
-          state.logPage = 0;
-          const logIndex = reports.findIndex((r) => r.id === 'log');
-          if (logIndex >= 0) setActiveReport(logIndex);
-          return;
-        }
-        if (target.classList.contains('operating-style-drilldown')) {
-          evt.preventDefault();
-          const band = (target.dataset.band || 'ALL').trim().toUpperCase();
-          const role = (target.dataset.role || 'ALL').trim().toUpperCase();
-          state.logRange = null;
-          state.logSearch = '';
-          state.logFieldFilter = '';
-          state.logBandFilter = '';
-          state.logModeFilter = '';
-          state.logOpFilter = '';
-          state.logCallLenFilter = null;
-          state.logCallStructFilter = '';
-          state.logCountryFilter = '';
-          state.logContinentFilter = '';
-          state.logCqFilter = '';
-          state.logItuFilter = '';
-          state.logOperatingStyleFilter = { band, role };
-          state.logTimeRange = null;
-          state.logHeadingRange = null;
-          state.logStationQsoRange = null;
-          state.logDistanceRange = null;
-          state.logPage = 0;
-          const logIndex = reports.findIndex((r) => r.id === 'log');
-          if (logIndex >= 0) setActiveReport(logIndex);
-        }
-      };
-      dom.viewContainer.addEventListener('click', viewContainerLogDrilldownHandler);
+      dom.viewContainer.addEventListener('click', openReportLogLink);
 
       if (typeof viewContainerMapLinkHandler === 'function') {
         dom.viewContainer.removeEventListener('click', viewContainerMapLinkHandler);
@@ -22585,630 +22417,16 @@ function syncEngineCompareLogForSlot(slot) {
       });
     });
 
-    const callLinks = document.querySelectorAll('.log-call');
-    callLinks.forEach((link) => {
-      link.addEventListener('click', (evt) => {
-        evt.preventDefault();
-        const call = (link.dataset.call || '').trim().toUpperCase();
-        if (!call) return;
-        state.logRange = null;
-        state.logSearch = call;
-        state.logFieldFilter = '';
-        state.logBandFilter = '';
-        state.logModeFilter = '';
-        state.logOpFilter = '';
-        state.logCallLenFilter = null;
-        state.logCallStructFilter = '';
-        state.logCountryFilter = '';
-        state.logContinentFilter = '';
-        state.logCqFilter = '';
-        state.logItuFilter = '';
-        state.logOperatingStyleFilter = null;
-        state.logTimeRange = null;
-        state.logHeadingRange = null;
-        state.logStationQsoRange = null;
-        state.logDistanceRange = null;
-        state.logPage = 0;
-        const logIndex = reports.findIndex((r) => r.id === 'log');
-        if (logIndex >= 0) setActiveReport(logIndex);
-      });
-    });
-
-    const callBandLinks = document.querySelectorAll('.log-call-band');
-    callBandLinks.forEach((link) => {
-      link.addEventListener('click', (evt) => {
-        evt.preventDefault();
-        const call = (link.dataset.call || '').trim().toUpperCase();
-        const band = (link.dataset.band || '').trim().toUpperCase();
-        if (!call || !band) return;
-        state.logRange = null;
-        state.logSearch = call;
-        state.logFieldFilter = '';
-        state.logBandFilter = band;
-        state.logModeFilter = '';
-        state.logOpFilter = '';
-        state.logCallLenFilter = null;
-        state.logCallStructFilter = '';
-        state.logCountryFilter = '';
-        state.logContinentFilter = '';
-        state.logCqFilter = '';
-        state.logItuFilter = '';
-        state.logOperatingStyleFilter = null;
-        state.logTimeRange = null;
-        state.logHeadingRange = null;
-        state.logStationQsoRange = null;
-        state.logDistanceRange = null;
-        state.logPage = 0;
-        const logIndex = reports.findIndex((r) => r.id === 'log');
-        if (logIndex >= 0) setActiveReport(logIndex);
-      });
-    });
-
-    const opLinks = document.querySelectorAll('.log-op');
-    opLinks.forEach((link) => {
-      link.addEventListener('click', (evt) => {
-        evt.preventDefault();
-        const op = (link.dataset.op || '').trim().toUpperCase();
-        if (!op) return;
-        state.logRange = null;
-        state.logSearch = '';
-        state.logFieldFilter = '';
-        state.logBandFilter = '';
-        state.logModeFilter = '';
-        state.logOpFilter = op;
-        state.logCallLenFilter = null;
-        state.logCallStructFilter = '';
-        state.logCountryFilter = '';
-        state.logContinentFilter = '';
-        state.logCqFilter = '';
-        state.logItuFilter = '';
-        state.logOperatingStyleFilter = null;
-        state.logTimeRange = null;
-        state.logHeadingRange = null;
-        state.logStationQsoRange = null;
-        state.logDistanceRange = null;
-        state.logPage = 0;
-        const logIndex = reports.findIndex((r) => r.id === 'log');
-        if (logIndex >= 0) setActiveReport(logIndex);
-      });
-    });
-
-    const callLenLinks = document.querySelectorAll('.log-call-len');
-    callLenLinks.forEach((link) => {
-      link.addEventListener('click', (evt) => {
-        evt.preventDefault();
-        const len = Number(link.dataset.len);
-        if (!Number.isFinite(len)) return;
-        state.logRange = null;
-        state.logSearch = '';
-        state.logFieldFilter = '';
-        state.logBandFilter = '';
-        state.logModeFilter = '';
-        state.logOpFilter = '';
-        state.logCallLenFilter = len;
-        state.logCallStructFilter = '';
-        state.logCountryFilter = '';
-        state.logContinentFilter = '';
-        state.logCqFilter = '';
-        state.logItuFilter = '';
-        state.logOperatingStyleFilter = null;
-        state.logTimeRange = null;
-        state.logHeadingRange = null;
-        state.logStationQsoRange = null;
-        state.logDistanceRange = null;
-        state.logPage = 0;
-        const logIndex = reports.findIndex((r) => r.id === 'log');
-        if (logIndex >= 0) setActiveReport(logIndex);
-      });
-    });
-
-    const callStructLinks = document.querySelectorAll('.log-call-struct');
-    callStructLinks.forEach((link) => {
-      link.addEventListener('click', (evt) => {
-        evt.preventDefault();
-        const struct = (link.dataset.struct || '').trim();
-        if (!struct) return;
-        state.logRange = null;
-        state.logSearch = '';
-        state.logFieldFilter = '';
-        state.logBandFilter = '';
-        state.logModeFilter = '';
-        state.logOpFilter = '';
-        state.logCallLenFilter = null;
-        state.logCallStructFilter = struct;
-        state.logCountryFilter = '';
-        state.logContinentFilter = '';
-        state.logCqFilter = '';
-        state.logItuFilter = '';
-        state.logOperatingStyleFilter = null;
-        state.logTimeRange = null;
-        state.logHeadingRange = null;
-        state.logStationQsoRange = null;
-        state.logDistanceRange = null;
-        state.logPage = 0;
-        const logIndex = reports.findIndex((r) => r.id === 'log');
-        if (logIndex >= 0) setActiveReport(logIndex);
-      });
-    });
-
-    const stationQsoLinks = document.querySelectorAll('.log-station-qso');
-    stationQsoLinks.forEach((link) => {
-      link.addEventListener('click', (evt) => {
-        evt.preventDefault();
-        const min = Number(link.dataset.min);
-        const max = Number(link.dataset.max);
-        if (!Number.isFinite(min) || !Number.isFinite(max)) return;
-        state.logRange = null;
-        state.logSearch = '';
-        state.logFieldFilter = '';
-        state.logBandFilter = '';
-        state.logModeFilter = '';
-        state.logOpFilter = '';
-        state.logCallLenFilter = null;
-        state.logCallStructFilter = '';
-        state.logCountryFilter = '';
-        state.logContinentFilter = '';
-        state.logCqFilter = '';
-        state.logItuFilter = '';
-        state.logOperatingStyleFilter = null;
-        state.logTimeRange = null;
-        state.logHeadingRange = null;
-        state.logStationQsoRange = { min, max };
-        state.logDistanceRange = null;
-        state.logPage = 0;
-        const logIndex = reports.findIndex((r) => r.id === 'log');
-        if (logIndex >= 0) setActiveReport(logIndex);
-      });
-    });
-
-    const countryLinks = document.querySelectorAll('.log-country');
-    countryLinks.forEach((link) => {
-      link.addEventListener('click', (evt) => {
-        evt.preventDefault();
-        const country = (link.dataset.country || '').trim().toUpperCase();
-        if (!country) return;
-        state.logRange = null;
-        state.logSearch = '';
-        state.logFieldFilter = '';
-        state.logBandFilter = '';
-        state.logModeFilter = '';
-        state.logOpFilter = '';
-        state.logCallLenFilter = null;
-        state.logCallStructFilter = '';
-        state.logCountryFilter = country;
-        state.logContinentFilter = '';
-        state.logCqFilter = '';
-        state.logItuFilter = '';
-        state.logOperatingStyleFilter = null;
-        state.logTimeRange = null;
-        state.logHeadingRange = null;
-        state.logStationQsoRange = null;
-        state.logDistanceRange = null;
-        state.logPage = 0;
-        const logIndex = reports.findIndex((r) => r.id === 'log');
-        if (logIndex >= 0) setActiveReport(logIndex);
-      });
-    });
-
-    const countryUniqueLinks = document.querySelectorAll('.log-country-unique');
-    countryUniqueLinks.forEach((link) => {
-      link.addEventListener('click', (evt) => {
-        evt.preventDefault();
-        const country = (link.dataset.country || '').trim().toUpperCase();
-        if (!country) return;
-        state.allCallsignsCountryFilter = country;
-        const reportIndex = reports.findIndex((r) => r.id === 'all_callsigns');
-        if (reportIndex >= 0) setActiveReport(reportIndex);
-      });
-    });
-
     const clearAllCallsCountryLinks = document.querySelectorAll('.all-calls-clear-country');
     clearAllCallsCountryLinks.forEach((link) => {
       link.addEventListener('click', (evt) => {
         evt.preventDefault();
+        state.allCallsignsSlot = '';
         state.allCallsignsCountryFilter = '';
         renderActiveReport();
       });
     });
 
-    const distanceLinks = document.querySelectorAll('.log-distance');
-    distanceLinks.forEach((link) => {
-      link.addEventListener('click', (evt) => {
-        evt.preventDefault();
-        const start = Number(link.dataset.start);
-        const end = Number(link.dataset.end);
-        const band = (link.dataset.band || '').trim().toUpperCase();
-        if (!Number.isFinite(start) || !Number.isFinite(end)) return;
-        state.logRange = null;
-        state.logSearch = '';
-        state.logFieldFilter = '';
-        state.logBandFilter = band;
-        state.logModeFilter = '';
-        state.logOpFilter = '';
-        state.logCallLenFilter = null;
-        state.logCallStructFilter = '';
-        state.logCountryFilter = '';
-        state.logContinentFilter = '';
-        state.logCqFilter = '';
-        state.logItuFilter = '';
-        state.logOperatingStyleFilter = null;
-        state.logTimeRange = null;
-        state.logHeadingRange = null;
-        state.logStationQsoRange = null;
-        state.logDistanceRange = { start, end };
-        state.logPage = 0;
-        const logIndex = reports.findIndex((r) => r.id === 'log');
-        if (logIndex >= 0) setActiveReport(logIndex);
-      });
-    });
-
-    const continentLinks = document.querySelectorAll('.log-continent');
-    continentLinks.forEach((link) => {
-      link.addEventListener('click', (evt) => {
-        evt.preventDefault();
-        const continent = (link.dataset.continent || '').trim().toUpperCase();
-        if (!continent) return;
-        state.logRange = null;
-        state.logSearch = '';
-        state.logFieldFilter = '';
-        state.logBandFilter = '';
-        state.logModeFilter = '';
-        state.logOpFilter = '';
-        state.logCallLenFilter = null;
-        state.logCallStructFilter = '';
-        state.logCountryFilter = '';
-        state.logContinentFilter = continent;
-        state.logCqFilter = '';
-        state.logItuFilter = '';
-        state.logOperatingStyleFilter = null;
-        state.logTimeRange = null;
-        state.logHeadingRange = null;
-        state.logStationQsoRange = null;
-        state.logDistanceRange = null;
-        state.logPage = 0;
-        const logIndex = reports.findIndex((r) => r.id === 'log');
-        if (logIndex >= 0) setActiveReport(logIndex);
-      });
-    });
-
-    const continentBandLinks = document.querySelectorAll('.log-continent-band');
-    continentBandLinks.forEach((link) => {
-      link.addEventListener('click', (evt) => {
-        evt.preventDefault();
-        const continent = (link.dataset.continent || '').trim().toUpperCase();
-        const band = (link.dataset.band || '').trim().toUpperCase();
-        if (!continent) return;
-        state.logRange = null;
-        state.logSearch = '';
-        state.logFieldFilter = '';
-        state.logBandFilter = band;
-        state.logModeFilter = '';
-        state.logOpFilter = '';
-        state.logCallLenFilter = null;
-        state.logCallStructFilter = '';
-        state.logCountryFilter = '';
-        state.logContinentFilter = continent;
-        state.logCqFilter = '';
-        state.logItuFilter = '';
-        state.logOperatingStyleFilter = null;
-        state.logTimeRange = null;
-        state.logHeadingRange = null;
-        state.logStationQsoRange = null;
-        state.logDistanceRange = null;
-        state.logPage = 0;
-        const logIndex = reports.findIndex((r) => r.id === 'log');
-        if (logIndex >= 0) setActiveReport(logIndex);
-      });
-    });
-
-    const headingLinks = document.querySelectorAll('.log-heading');
-    headingLinks.forEach((link) => {
-      link.addEventListener('click', (evt) => {
-        evt.preventDefault();
-        const heading = Number(link.dataset.heading);
-        const span = Math.max(1, Number(link.dataset.headingSpan) || 10);
-        if (!Number.isFinite(heading)) return;
-        state.logRange = null;
-        state.logSearch = '';
-        state.logFieldFilter = '';
-        state.logBandFilter = '';
-        state.logModeFilter = '';
-        state.logOpFilter = '';
-        state.logCallLenFilter = null;
-        state.logCallStructFilter = '';
-        state.logCountryFilter = '';
-        state.logContinentFilter = '';
-        state.logCqFilter = '';
-        state.logItuFilter = '';
-        state.logOperatingStyleFilter = null;
-        state.logTimeRange = null;
-        state.logHeadingRange = null;
-        state.logStationQsoRange = null;
-        state.logDistanceRange = null;
-        state.logHeadingRange = { start: heading, end: heading + span - 1 };
-        state.logPage = 0;
-        const logIndex = reports.findIndex((r) => r.id === 'log');
-        if (logIndex >= 0) setActiveReport(logIndex);
-      });
-    });
-
-    const headingBandLinks = document.querySelectorAll('.log-heading-band');
-    headingBandLinks.forEach((link) => {
-      link.addEventListener('click', (evt) => {
-        evt.preventDefault();
-        const heading = Number(link.dataset.heading);
-        const span = Math.max(1, Number(link.dataset.headingSpan) || 10);
-        const band = (link.dataset.band || '').trim().toUpperCase();
-        if (!Number.isFinite(heading)) return;
-        state.logRange = null;
-        state.logSearch = '';
-        state.logFieldFilter = '';
-        state.logBandFilter = band;
-        state.logModeFilter = '';
-        state.logOpFilter = '';
-        state.logCallLenFilter = null;
-        state.logCallStructFilter = '';
-        state.logCountryFilter = '';
-        state.logContinentFilter = '';
-        state.logCqFilter = '';
-        state.logItuFilter = '';
-        state.logOperatingStyleFilter = null;
-        state.logTimeRange = null;
-        state.logHeadingRange = null;
-        state.logStationQsoRange = null;
-        state.logDistanceRange = null;
-        state.logHeadingRange = { start: heading, end: heading + span - 1 };
-        state.logPage = 0;
-        const logIndex = reports.findIndex((r) => r.id === 'log');
-        if (logIndex >= 0) setActiveReport(logIndex);
-      });
-    });
-
-    const hourLinks = document.querySelectorAll('.log-hour');
-    hourLinks.forEach((link) => {
-      link.addEventListener('click', (evt) => {
-        evt.preventDefault();
-        const hour = Number(link.dataset.hour);
-        if (!Number.isFinite(hour)) return;
-        const startTs = hour * 3600000;
-        const endTs = startTs + 3599999;
-        state.logRange = null;
-        state.logSearch = '';
-        state.logFieldFilter = '';
-        state.logBandFilter = '';
-        state.logModeFilter = '';
-        state.logOpFilter = '';
-        state.logCallLenFilter = null;
-        state.logCallStructFilter = '';
-        state.logCountryFilter = '';
-        state.logContinentFilter = '';
-        state.logCqFilter = '';
-        state.logItuFilter = '';
-        state.logOperatingStyleFilter = null;
-        state.logTimeRange = { startTs, endTs };
-        state.logHeadingRange = null;
-        state.logStationQsoRange = null;
-        state.logDistanceRange = null;
-        state.logPage = 0;
-        const logIndex = reports.findIndex((r) => r.id === 'log');
-        if (logIndex >= 0) setActiveReport(logIndex);
-      });
-    });
-
-    const hourBandLinks = document.querySelectorAll('.log-hour-band');
-    hourBandLinks.forEach((link) => {
-      link.addEventListener('click', (evt) => {
-        evt.preventDefault();
-        const hour = Number(link.dataset.hour);
-        const band = (link.dataset.band || '').trim().toUpperCase();
-        if (!Number.isFinite(hour)) return;
-        const startTs = hour * 3600000;
-        const endTs = startTs + 3599999;
-        state.logRange = null;
-        state.logSearch = '';
-        state.logFieldFilter = '';
-        state.logBandFilter = band;
-        state.logModeFilter = '';
-        state.logOpFilter = '';
-        state.logCallLenFilter = null;
-        state.logCallStructFilter = '';
-        state.logCountryFilter = '';
-        state.logContinentFilter = '';
-        state.logCqFilter = '';
-        state.logItuFilter = '';
-        state.logOperatingStyleFilter = null;
-        state.logTimeRange = { startTs, endTs };
-        state.logHeadingRange = null;
-        state.logStationQsoRange = null;
-        state.logDistanceRange = null;
-        state.logPage = 0;
-        const logIndex = reports.findIndex((r) => r.id === 'log');
-        if (logIndex >= 0) setActiveReport(logIndex);
-      });
-    });
-
-    const hourWpxLinks = document.querySelectorAll('.log-hour-prefix');
-    hourWpxLinks.forEach((link) => {
-      link.addEventListener('click', (evt) => {
-        evt.preventDefault();
-        const hour = Number(link.dataset.hour);
-        const prefix = (link.dataset.prefix || '').trim().toUpperCase();
-        if (!Number.isFinite(hour) || !prefix) return;
-        const startTs = hour * 3600000;
-        const endTs = startTs + 3599999;
-        state.logRange = null;
-        state.logSearch = prefix;
-        state.logFieldFilter = '';
-        state.logBandFilter = '';
-        state.logModeFilter = '';
-        state.logOpFilter = '';
-        state.logCallLenFilter = null;
-        state.logCallStructFilter = '';
-        state.logCountryFilter = '';
-        state.logContinentFilter = '';
-        state.logCqFilter = '';
-        state.logItuFilter = '';
-        state.logOperatingStyleFilter = null;
-        state.logTimeRange = { startTs, endTs };
-        state.logHeadingRange = null;
-        state.logStationQsoRange = null;
-        state.logDistanceRange = null;
-        state.logPage = 0;
-        const logIndex = reports.findIndex((r) => r.id === 'log');
-        if (logIndex >= 0) setActiveReport(logIndex);
-      });
-    });
-
-    const hourWpxContinentLinks = document.querySelectorAll('.log-hour-continent');
-    hourWpxContinentLinks.forEach((link) => {
-      link.addEventListener('click', (evt) => {
-        evt.preventDefault();
-        const hour = Number(link.dataset.hour);
-        const continent = (link.dataset.continent || '').trim().toUpperCase();
-        if (!Number.isFinite(hour) || !continent) return;
-        const startTs = hour * 3600000;
-        const endTs = startTs + 3599999;
-        state.logRange = null;
-        state.logSearch = '';
-        state.logFieldFilter = '';
-        state.logBandFilter = '';
-        state.logModeFilter = '';
-        state.logOpFilter = '';
-        state.logCallLenFilter = null;
-        state.logCallStructFilter = '';
-        state.logCountryFilter = '';
-        state.logContinentFilter = continent;
-        state.logCqFilter = '';
-        state.logItuFilter = '';
-        state.logOperatingStyleFilter = null;
-        state.logTimeRange = { startTs, endTs };
-        state.logHeadingRange = null;
-        state.logStationQsoRange = null;
-        state.logDistanceRange = null;
-        state.logPage = 0;
-        const logIndex = reports.findIndex((r) => r.id === 'log');
-        if (logIndex >= 0) setActiveReport(logIndex);
-      });
-    });
-
-    const minuteLinks = document.querySelectorAll('.log-minute');
-    minuteLinks.forEach((link) => {
-      link.addEventListener('click', (evt) => {
-        evt.preventDefault();
-        const minute = Number(link.dataset.minute);
-        if (!Number.isFinite(minute)) return;
-        const startTs = minute * 60000;
-        const endTs = startTs + 59999;
-        state.logRange = null;
-        state.logSearch = '';
-        state.logFieldFilter = '';
-        state.logBandFilter = '';
-        state.logModeFilter = '';
-        state.logOpFilter = '';
-        state.logCallLenFilter = null;
-        state.logCallStructFilter = '';
-        state.logCountryFilter = '';
-        state.logContinentFilter = '';
-        state.logCqFilter = '';
-        state.logItuFilter = '';
-        state.logOperatingStyleFilter = null;
-        state.logTimeRange = { startTs, endTs };
-        state.logPage = 0;
-        const logIndex = reports.findIndex((r) => r.id === 'log');
-        if (logIndex >= 0) setActiveReport(logIndex);
-      });
-    });
-
-    const countryFilters = document.querySelectorAll('.log-country-filter');
-    countryFilters.forEach((link) => {
-      link.addEventListener('click', (evt) => {
-        evt.preventDefault();
-        const country = (link.dataset.country || '').trim().toUpperCase();
-        const band = (link.dataset.band || '').trim().toUpperCase();
-        const mode = (link.dataset.mode || '').trim();
-        if (!country) return;
-        state.logRange = null;
-        state.logSearch = '';
-        state.logFieldFilter = '';
-        state.logBandFilter = band;
-        state.logModeFilter = mode || '';
-        state.logOpFilter = '';
-        state.logCallLenFilter = null;
-        state.logCallStructFilter = '';
-        state.logCountryFilter = country;
-        state.logContinentFilter = '';
-        state.logCqFilter = '';
-        state.logItuFilter = '';
-        state.logOperatingStyleFilter = null;
-        state.logTimeRange = null;
-        state.logHeadingRange = null;
-        state.logStationQsoRange = null;
-        state.logDistanceRange = null;
-        state.logPage = 0;
-        const logIndex = reports.findIndex((r) => r.id === 'log');
-        if (logIndex >= 0) setActiveReport(logIndex);
-      });
-    });
-
-    const cqLinks = document.querySelectorAll('.log-cq');
-    cqLinks.forEach((link) => {
-      link.addEventListener('click', (evt) => {
-        evt.preventDefault();
-        const cq = (link.dataset.cq || '').trim();
-        const band = (link.dataset.band || '').trim().toUpperCase();
-        if (!cq) return;
-        state.logRange = null;
-        state.logSearch = '';
-        state.logFieldFilter = '';
-        state.logBandFilter = band;
-        state.logModeFilter = '';
-        state.logOpFilter = '';
-        state.logCallLenFilter = null;
-        state.logCallStructFilter = '';
-        state.logCountryFilter = '';
-        state.logContinentFilter = '';
-        state.logCqFilter = cq;
-        state.logItuFilter = '';
-        state.logOperatingStyleFilter = null;
-        state.logTimeRange = null;
-        state.logHeadingRange = null;
-        state.logStationQsoRange = null;
-        state.logDistanceRange = null;
-        state.logPage = 0;
-        const logIndex = reports.findIndex((r) => r.id === 'log');
-        if (logIndex >= 0) setActiveReport(logIndex);
-      });
-    });
-
-    const ituLinks = document.querySelectorAll('.log-itu');
-    ituLinks.forEach((link) => {
-      link.addEventListener('click', (evt) => {
-        evt.preventDefault();
-        const itu = (link.dataset.itu || '').trim();
-        const band = (link.dataset.band || '').trim().toUpperCase();
-        if (!itu) return;
-        state.logRange = null;
-        state.logSearch = '';
-        state.logFieldFilter = '';
-        state.logBandFilter = band;
-        state.logModeFilter = '';
-        state.logOpFilter = '';
-        state.logCallLenFilter = null;
-        state.logCallStructFilter = '';
-        state.logCountryFilter = '';
-        state.logContinentFilter = '';
-        state.logCqFilter = '';
-        state.logItuFilter = itu;
-        state.logOperatingStyleFilter = null;
-        state.logTimeRange = null;
-        state.logHeadingRange = null;
-        state.logStationQsoRange = null;
-        state.logDistanceRange = null;
-        state.logPage = 0;
-        const logIndex = reports.findIndex((r) => r.id === 'log');
-        if (logIndex >= 0) setActiveReport(logIndex);
-      });
-    });
 
     if (reportId === 'map_view') {
       const backBtn = document.getElementById('mapBack');
@@ -23267,12 +22485,6 @@ function syncEngineCompareLogForSlot(slot) {
         } finally {
           buttons.forEach(el => { el.disabled = false; });
         }
-      }));
-      dom.viewContainer.querySelectorAll('.operating-time-drill').forEach(button => button.addEventListener('click', () => {
-        state.logTimeRange = { startTs: Number(button.dataset.start), endTs: Number(button.dataset.end)-1 };
-        state.operatingStyleFilter = null;
-        const index = reports.findIndex(report => report.id === 'log');
-        if (index >= 0) setActiveReport(index);
       }));
     }
     if (reportId === 'breaks') {

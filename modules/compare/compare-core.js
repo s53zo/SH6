@@ -57,7 +57,12 @@
     const operatingStyleFilter = filters.operatingStyleFilter;
 
     for (const q of qsos || []) {
-      if (search && (!q.call || !q.call.includes(search))) continue;
+      if (filters.monthOfYear && (!Number.isFinite(q.ts) || new Date(q.ts).getUTCMonth() + 1 !== filters.monthOfYear)) continue;
+      if (search) {
+        const matches = filters.searchKind === 'call' ? q.call === search
+          : filters.searchKind === 'wpx' ? q.wpxPrefix === search : q.call?.includes(search);
+        if (!matches) continue;
+      }
       if (fieldFilter && (!q.grid || !q.grid.startsWith(fieldFilter))) continue;
       if (bandFilter && (!q.band || q.band.toUpperCase() !== bandFilter)) continue;
       if (modeFilter && modeFilter !== 'All' && modeBucket(q.mode) !== modeFilter) continue;
@@ -99,13 +104,13 @@
         if (!Number.isFinite(q.ts) || q.ts < timeRange.startTs || q.ts > timeRange.endTs) continue;
       }
       if (headingRange && Number.isFinite(headingRange.start) && Number.isFinite(headingRange.end)) {
-        if (!Number.isFinite(q.bearing) || q.bearing < headingRange.start || q.bearing > headingRange.end) continue;
+        if (!Number.isFinite(q.bearing) || q.bearing < headingRange.start || Math.floor(q.bearing) > headingRange.end) continue;
       }
       if (stationQsoRange && Number.isFinite(stationQsoRange.min) && Number.isFinite(stationQsoRange.max)) {
         if (!Number.isFinite(q.callCount) || q.callCount < stationQsoRange.min || q.callCount > stationQsoRange.max) continue;
       }
       if (distanceRange && Number.isFinite(distanceRange.start) && Number.isFinite(distanceRange.end)) {
-        if (!Number.isFinite(q.distance) || q.distance < distanceRange.start || q.distance > distanceRange.end) continue;
+        if (!Number.isFinite(q.distance) || q.distance < distanceRange.start || Math.floor(q.distance) > distanceRange.end) continue;
       }
       out.push(q);
     }

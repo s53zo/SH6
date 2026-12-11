@@ -1,5 +1,5 @@
-import '../analysis/core.js?v=6.3.74';
-import '../compare/compare-core.js?v=6.3.74';
+import '../analysis/core.js?v=6.3.75';
+import '../compare/compare-core.js?v=6.3.75';
 
 let analysisResources = {};
 const compareLogsBySlot = new Map();
@@ -32,6 +32,7 @@ function buildCompareLog(qsos) {
   return (qsos || []).map((q, index) => ({
     i: index,
     call: q.call || '',
+    wpxPrefix: q.wpxPrefix || '',
     grid: q.grid || '',
     band: q.band || '',
     mode: q.mode || '',

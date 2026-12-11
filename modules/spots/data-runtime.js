@@ -732,7 +732,8 @@ export function createSpotsDataRuntime(deps = {}) {
         if (!body) throw new Error('Invalid RBN batch response');
         return body;
       }, signal, onProgress);
-      if (data === null) {
+      // Older batch proxies can return base-call spots or false empty results for portable calls.
+      if (data === null || (group.some(dx => dx.includes('/')) && data.exactCallsigns !== true)) {
         const fallback = new Map();
         for (const dx of group) {
           signal?.throwIfAborted();

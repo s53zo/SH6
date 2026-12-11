@@ -97,13 +97,25 @@ export function createArchiveClient(deps = {}) {
     return rows;
   }
 
+  function canonicalArchiveCall(value) {
+    const call = normalizeCall(value).replace(/\s+/g, '');
+    // An explicit separator can coexist with a literal hyphen, as in DL/OK2-31097.
+    return /[\/_]/.test(call) ? call.replace(/_/g, '/') : call.replace(/-/g, '/');
+  }
+
+  function archiveCallAliases(call) {
+    const aliases = new Set([call, call.replace(/\//g, '_')]);
+    if (!call.includes('-')) aliases.add(call.replace(/\//g, '-'));
+    return aliases;
+  }
+
   async function queryRowsByCallsign(callsign, options = {}) {
-    const normalized = normalizeCall(callsign).replace(/\s+/g, '').replace(/_/g, '/');
+    const normalized = canonicalArchiveCall(callsign);
     if (!normalized) return [];
     if (archiveRowsByCallCache.has(normalized)) {const rows=archiveRowsByCallCache.get(normalized);return options.withCoverage?{rows,partial:false}:rows;}
-    // Archive filenames sometimes encode portable calls with underscores. Each
+    // Archive filenames sometimes encode portable calls with underscores or hyphens. Each
     // spelling hashes to its own shard, so a SQL alias in one DB is insufficient.
-    const aliases = [...new Set([normalized, normalized.replace(/\//g, '_')])];
+    const aliases = [...archiveCallAliases(normalized)];
     const results = await Promise.allSettled(aliases.map(queryExactCallsign));
     const rows = [...new Map(results.flatMap((result) => result.status === 'fulfilled' ? result.value : [])
       .map((row) => [row.path, row])).values()];
@@ -115,13 +127,12 @@ export function createArchiveClient(deps = {}) {
   }
 
   async function queryRowsByCallsigns(callsigns,{concurrency=4,onProgress=()=>{},signal}={}) {
-    const canonical=value=>normalizeCall(value).replace(/\s+/g,'').replace(/_/g,'/');
     const results=new Map(),groups=new Map();
     for(const value of callsigns) {
-      const normalized=canonical(value);if(!normalized || results.has(normalized))continue;
+      const normalized=canonicalArchiveCall(value);if(!normalized || results.has(normalized))continue;
       if(archiveRowsByCallCache.has(normalized)){results.set(normalized,{rows:archiveRowsByCallCache.get(normalized),partial:false});continue;}
       results.set(normalized,{rows:[],partial:false});
-      for(const alias of new Set([normalized,normalized.replace(/\//g,'_')])) {
+      for(const alias of archiveCallAliases(normalized)) {
         const urls=getArchiveShardUrlsForCallsign(alias),key=urls.join('|');
         if(!groups.has(key))groups.set(key,{representative:alias,aliases:new Set()});
         groups.get(key).aliases.add(alias);
@@ -139,11 +150,11 @@ export function createArchiveClient(deps = {}) {
           const selected=['callsign','path','contest','year','mode','season',...['subcontest','detail'].filter(c=>columns.has(c))];
           for(let i=0;i<aliases.length;i+=400) {
             const chunk=aliases.slice(i,i+400),stmt=db.prepare(`SELECT ${selected.join(', ')} FROM logs WHERE callsign IN (${chunk.map(()=>'?').join(', ')})`);
-            try {stmt.bind(chunk);while(stmt.step()){const row=stmt.getAsObject(),target=results.get(canonical(row.callsign));if(target)target.rows.push(row);}} finally {stmt.free();}
+            try {stmt.bind(chunk);while(stmt.step()){const row=stmt.getAsObject(),target=results.get(canonicalArchiveCall(row.callsign));if(target)target.rows.push(row);}} finally {stmt.free();}
           }
         } catch(error) {
           if(signal?.aborted)throw error;
-          for(const alias of aliases){const entry=results.get(canonical(alias));entry.partial=true;entry.error=error.message;}
+          for(const alias of aliases){const entry=results.get(canonicalArchiveCall(alias));entry.partial=true;entry.error=error.message;}
         }
         onProgress({completed:++completed,total:work.length});
       }
@@ -170,8 +181,8 @@ export function createArchiveClient(deps = {}) {
         const rowMode = normalizeArchiveModeToken(row?.mode);
         const isReconstructed = /^RECONSTRUCTED_LOGS\//i.test(path);
         const baseName = path.split('/').pop() || '';
-        const fileCall = normalizeCall(baseName.replace(/\.[^.]+$/, '')).replace(/_/g, '/');
-        const fileCallMatch = fileCall && fileCall === call.replace(/_/g, '/');
+        const fileCall = canonicalArchiveCall(baseName.replace(/\.[^.]+$/, ''));
+        const fileCallMatch = fileCall && fileCall === canonicalArchiveCall(call);
         let score = 0;
         if (rowContest === contestKey) score += 100;
         if (rowYear === year) score += 80;
@@ -253,6 +264,7 @@ export function createArchiveClient(deps = {}) {
   }
 
   return {
+    canonicalArchiveCall,
     fetchArchiveLogText,
     pickHistoryMatch,
     queryRowsByCallsign,

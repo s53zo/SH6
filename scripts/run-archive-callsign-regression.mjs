@@ -19,7 +19,7 @@ globalThis.window = { initSqlJs: async () => ({ Database: class {
     let stepped = false;
     return {
       bind: ([value]) => { bound = value; assert.equal(bound, this.call); },
-      step: () => { if (stepped) return false; stepped = true; return ['YU/S55OO', 'YU_S55OO', 'S55OO'].includes(bound); },
+      step: () => { if (stepped) return false; stepped = true; return ['YU-S55OO', 'YU/S55OO', 'YU_S55OO', 'S55OO'].includes(bound); },
       getAsObject: () => ({ path: bound === 'S55OO' ? 'other/S55OO.log' : path, contest: 'TTC-SPCWC', year: 2026, mode: 'CW' }),
       free() {}
     };
@@ -34,11 +34,12 @@ const makeClient = () => createArchiveClient({
 });
 const client = makeClient();
 assert.deepEqual((await client.queryRowsByCallsign(' yu/s55oo ')).map((row) => row.path), [path]);
-assert.deepEqual(requests.sort(), ['YU/S55OO', 'YU_S55OO']);
+assert.deepEqual(requests.sort(), ['YU-S55OO', 'YU/S55OO', 'YU_S55OO']);
 assert.equal((await client.queryRowsByCallsign('YU_S55OO')).length, 1);
-assert.equal(requests.length, 2, 'equivalent searches share cached results');
+assert.equal((await client.queryRowsByCallsign('YU-S55OO')).length, 1);
+assert.equal(requests.length, 3, 'equivalent searches share cached results');
 await client.queryRowsByCallsign('S55OO');
-assert.equal(requests.length, 3, 'ordinary calls still request one shard');
+assert.equal(requests.length, 4, 'ordinary calls still request one shard');
 assert.equal(client.pickHistoryMatch([{ path, contest: 'TTC-SPCWC', year: 2026, mode: 'CW' }],
   { callsign: 'YU/S55OO', contestId: 'TTC-SPCWC', year: 2026, mode: 'CW' }).path, path);
 failSlash = true;

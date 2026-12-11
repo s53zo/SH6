@@ -24,7 +24,7 @@ test('filtered RBN URL includes per-call bands and bounds; only a complete cover
     const bands = new Map((q.get('bands') || '').split(';').filter(Boolean).map(s => s.split(':')));
     const results = calls.map(call => reply(call, dated, (bands.get(call) || '20M,40M').split(',')
       .map(band => ({band, ts:start, txMode:'CW'}))));
-    return Response.json(q.has('calls') ? {batchVersion:1, filterVersion:q.has('filterVersion') ? 1 : undefined, results} : results[0]);
+    return Response.json(q.has('calls') ? {batchVersion:1, exactCallsigns:true, filterVersion:q.has('filterVersion') ? 1 : undefined, results} : results[0]);
   });
   const api = makeClient(), calls = ['S21FIA','S53ZO/P'];
   const options = scope({S21FIA:['40m','20M','40M'], 'S53ZO/P':['15M']});
@@ -82,7 +82,7 @@ test('bounded recovery keeps the call-specific selection through smaller calls a
     requests.push(params);
     const results=calls.map(call=>reply(call,dates,[],{truncatedOfUs:calls.length>1 || dates.length>1,
       errors:call==='S53ZO/P' && dates.length===1 ? [{error:'missing archive'}] : []}));
-    return Response.json({batchVersion:1,filterVersion:1,maxSpots:1,results});
+    return Response.json({batchVersion:1,exactCallsigns:true,filterVersion:1,maxSpots:1,results});
   });
   const api=makeClient(), options=scope({S21FIA:['20M'],'S53ZO/P':['40M']});
   const result=await api.fetchRbnSpotsBatch(['S21FIA','S53ZO/P'],days,options);
@@ -106,7 +106,7 @@ test('concurrent filtered empty responses stay isolated from another scope and f
       release.push(resolve);
       options.signal.addEventListener('abort',()=>reject(options.signal.reason),{once:true});
     });
-    return Response.json({batchVersion:1,filterVersion:1,results:[reply(params.get('calls'),days,[])]});
+    return Response.json({batchVersion:1,exactCallsigns:true,filterVersion:1,results:[reply(params.get('calls'),days,[])]});
   });
   const api=makeClient();
   const controller=new AbortController();
@@ -119,4 +119,19 @@ test('concurrent filtered empty responses stay isolated from another scope and f
   assert.equal(release.length,3);
   release.forEach(fn=>fn());
   await Promise.all([complete,equivalent,other]);
+});
+
+test('a legacy portable batch cannot cache another station or false empty coverage', async t => {
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async url => {
+    const params = new URL(url).searchParams;
+    calls.push(params.has('calls') ? 'batch' : 'single');
+    if (params.has('calls')) return Response.json({batchVersion:1, results:[reply('FR/G3TXF', days, [])]});
+    return Response.json(reply('G3TXF', days, []));
+  });
+  const api = makeClient();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await assert.rejects(api.fetchRbnSpotsBatch(['FR/G3TXF'], days), /Unexpected RBN callsign/);
+  }
+  assert.deepEqual(calls, ['batch', 'single', 'batch', 'single']);
 });

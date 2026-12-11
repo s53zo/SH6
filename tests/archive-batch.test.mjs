@@ -25,3 +25,26 @@ const partial=await aliases.queryRowsByCallsigns(['X/PORT','K1']);assert.equal(p
 await aliases.queryRowsByCallsigns(['X/PORT']);assert.equal(brokenRequests,2,'failed aliases retry rather than caching definitive absence');
 const controller=new AbortController();controller.abort();await assert.rejects(()=>aliases.queryRowsByCallsigns(['K2'],{signal:controller.signal}),/cancelled/);
 console.log('Large shard queries chunk safely; partial alias failure is isolated and retryable; cancellation is honored: PASS');
+
+for (const call of ['CT7/G4BJM', 'RA0LQ/MM']) {
+  const keys = [call, call.replace('/', '_'), call.replace('/', '-')];
+  const expectedPaths = keys.map((_, index) => call + '/' + index + '.log');
+  rows.push(...keys.map((callsign, index) => ({callsign, path: expectedPaths[index]})));
+  for (const spelling of keys) {
+    const client = createArchiveClient(deps);
+    const found = await client.queryRowsByCallsign(spelling);
+    assert.deepEqual(found.map(row => row.path).sort(), expectedPaths);
+    const batch = await createArchiveClient(deps).queryRowsByCallsigns([spelling]);
+    assert.deepEqual(batch.get(call).rows.map(row => row.path).sort(), expectedPaths);
+  }
+}
+
+for (const call of ['DL/OK2-31097', 'OK2-31097/DL']) {
+  const callsign = call.replace('/', '_');
+  const path = callsign + '.log';
+  rows.push({callsign, path});
+  const found = await createArchiveClient(deps).queryRowsByCallsign(call);
+  assert.deepEqual(found.map(row => row.path), [path]);
+  const batch = await createArchiveClient(deps).queryRowsByCallsigns([call]);
+  assert.deepEqual(batch.get(call).rows.map(row => row.path), [path]);
+}

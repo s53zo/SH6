@@ -1,10 +1,8 @@
-use super::{base_call, Spot};
+use super::Spot;
 use std::collections::{HashMap, HashSet};
 
-/// Optional v1 selection for an ofUsOnly archive/live batch. Aliases can share a
-/// base callsign in the archive and still request different band coverage.
+/// Optional v1 selection for an ofUsOnly archive/live batch.
 pub(crate) struct OpportunityFilter {
-    pub(crate) aliases: HashMap<String, Vec<String>>,
     bands: HashMap<String, HashSet<String>>,
     from: Option<i64>,
     to: Option<i64>,
@@ -105,15 +103,7 @@ impl OpportunityFilter {
                 bands.insert(call, selected);
             }
         }
-        let mut aliases = HashMap::<_, Vec<_>>::new();
-        for call in calls {
-            aliases
-                .entry(base_call(call))
-                .or_default()
-                .push(call.clone());
-        }
         Ok(Some(Self {
-            aliases,
             bands,
             from,
             to,
@@ -223,7 +213,7 @@ mod tests {
             ("DX1AA", "20m", "06:26:01", "CW"),  // out of range
             ("DX1AA", "20m", "06:26:00", "USB"), // wrong mode, should consume no quota
             ("DX1AA", "20m", "06:26:00", "CW"),
-            ("DX1AA", "40m", "06:26:00", "CW"),        // one each
+            ("EA8/DX1AA", "40m", "06:26:00", "CW"),        // one each
             ("DX2AA", "15m", "06:26:00", "CW"),        // no band restriction
             ("DX1AA", "", "06:26:00", ""), // browser can infer archived band, uncertain TX mode
             ("DX1AA", "20 meters", "06:26:00", "DIG"), // browser knows this alias
@@ -245,8 +235,8 @@ mod tests {
             assert_eq!(r.total_by, 0);
         }
         assert_eq!(results["DX1AA"].total_of, 3);
-        assert_eq!(results["EA8/DX1AA"].total_of, 3);
-        assert!(results["DX1AA"].trunc_of && results["EA8/DX1AA"].trunc_of);
+        assert_eq!(results["EA8/DX1AA"].total_of, 1);
+        assert!(results["DX1AA"].trunc_of && !results["EA8/DX1AA"].trunc_of);
         assert!(!results["DX2AA"].trunc_of);
     }
 

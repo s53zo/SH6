@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        gate: [node, rust, browser, performance]
+        gate: [node, rust, browser, performance, firefox, webkit]
     env:
       SH6_BROWSER: chromium
       RUSTUP_TOOLCHAIN: 1.100.1
@@ -31,7 +31,7 @@ jobs:
           node-version: 24.14.0
           package-manager-cache: false
       - name: Install locked developer tools
-        if: matrix.gate == 'node' || matrix.gate == 'browser'
+        if: matrix.gate != 'performance' && matrix.gate != 'rust'
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Install Chromium
         if: matrix.gate == 'browser'
@@ -43,7 +43,15 @@ jobs:
           sudo apt-get install -y --no-install-recommends ripgrep zip unzip
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
           cargo fetch --locked --manifest-path server/rbn-proxy/Cargo.toml
-      - name: Run offline gate
+      - name: Cross-engine critical workflows
+        if: matrix.gate == 'firefox' || matrix.gate == 'webkit'
+        env:
+          SH6_BROWSER: ${{ matrix.gate }}
+        run: |
+          node_modules/.bin/playwright-core install --with-deps "$SH6_BROWSER"
+          python3 scripts/verify.py critical --report "$RUNNER_TEMP/results.json"
+      - name: Verify configured gate
+        if: matrix.gate != 'firefox' && matrix.gate != 'webkit'
         run: python3 scripts/verify.py --prepare-fixtures "${{ matrix.gate }}" --report "$RUNNER_TEMP/results.json"
       - name: Store timings and outcomes
         if: always()

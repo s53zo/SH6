@@ -38,14 +38,15 @@ def run(label, *command, **environment):
     seconds = round(time.monotonic() - start, 2)
     entry = dict(check=label, seconds=seconds, exit=result.returncode)
     if label == "unit":
-        summary = json.loads((Path(temp_dir) / "unit.json").read_text())
-        entry.update(summary)
+        summary = Path(temp_dir) / "unit.json"
+        if summary.exists() and summary.stat().st_size:
+            entry.update(json.loads(summary.read_text()))
     if label == "rust test":
         entry["failures"] = re.findall(r"^test ([a-zA-Z0-9_:]+) \.\.\. FAILED$", data, re.M)
         entry["passed"] = len(re.findall(r"^test [a-zA-Z0-9_:]+ \.\.\. ok$", data, re.M))
     if label == "fixtures":
         entry["incomplete"] = [line for line in data.splitlines() if line.startswith("INCOMPLETE ")]
-    if label == "browser":
+    if label.startswith("browser"):
         entry["pages"] = [line for line in data.splitlines()
                           if line.startswith(("PASS ", "FAIL ", "INCOMPLETE ")) and "-smoke.html" in line]
     if label == "performance" and not result.returncode:
@@ -84,14 +85,19 @@ def node_checks():
         run(script, "node", f"scripts/{script}.mjs")
 
 
-def browser_checks():
+def browser_checks(critical=False):
     handler = partial(QuietServer, directory=str(ROOT))
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
-            run("browser", "node", "scripts/check-browser-reports.cjs",
-                SH6_TEST_URL=f"http://127.0.0.1:{server.server_port}/")
+            url = f"http://127.0.0.1:{server.server_port}/"
+            if critical:
+                for profile in ("desktop", "tablet", "mobile"):
+                    run("browser " + profile, "node", "scripts/check-browser-reports.cjs",
+                        "--critical", SH6_TEST_URL=url, SH6_VIEWPORT=profile)
+            else:
+                run("browser", "node", "scripts/check-browser-reports.cjs", SH6_TEST_URL=url)
         finally:
             server.shutdown()
             thread.join()
@@ -110,7 +116,7 @@ def performance():
 
 gates = dict(node=node_checks, rust=rust_checks, browser=browser_checks, performance=performance)
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("gate", nargs="?", choices=[*gates, "all"], default="all")
+parser.add_argument("gate", nargs="?", choices=[*gates, "all", "critical"], default="all")
 parser.add_argument("--report", type=Path)
 parser.add_argument("--prepare-fixtures", action="store_true", help="Allow the explicit fixture preparation step")
 args = parser.parse_args()
@@ -120,6 +126,8 @@ try:
         if args.gate in ("all", "node", "browser"):
             flags = [] if args.prepare_fixtures else ["--check"]
             run("fixtures", "node", "scripts/prepare-browser-fixtures.cjs", *flags)
+        if args.gate == "critical":
+            browser_checks(critical=True)
         for name, check in gates.items():
             if args.gate in ("all", name):
                 check()

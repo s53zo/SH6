@@ -9351,6 +9351,7 @@
   }
 
   let propagationUI = null;
+  let propagationAction = 0;
 
   function propagationPeer(entries, id) {
     if (entries.length !== 2 || !entries.every(({ slot }) => slot?.logFile && slot.qsoData)) return null;
@@ -9374,6 +9375,7 @@
   }
 
   async function toggleLogPropagation(button) {
+    const action = ++propagationAction;
     const entries = getActiveCompareSlots().map(entry => ({ ...entry, file: entry.slot?.logFile }));
     button.disabled = true;
     try {
@@ -9381,7 +9383,9 @@
         const module = await import('./modules/propagation-ui.js?v=6.3.76');
         propagationUI ??= module.createPropagationUI(updatePropagationStatus);
       }
-      if (!button.isConnected) return;
+      // An enrichment refresh can replace the button while the lazy module loads.
+      // Continue only for the latest action on the same visible report and files.
+      if (action !== propagationAction || reports[state.activeIndex]?.id !== 'log' || state.mapViewActive) return;
       const current = getActiveCompareSlots();
       if (current.length !== entries.length || entries.some(({ id, file }, index) =>
         current[index].id !== id || current[index].slot?.logFile !== file)) {
@@ -17172,6 +17176,7 @@
   }
 
   function bindReportInteractions(reportId) {
+    if (reportId !== 'log') propagationAction++;
     updateActiveFilterBanner();
     updateDataStatus();
     dom.viewContainer.querySelectorAll('[data-audit-hour]').forEach(link => {

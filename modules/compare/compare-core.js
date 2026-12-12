@@ -182,13 +182,24 @@
     return allKeys.has('unknown') ? numericSorted.concat(['unknown']) : numericSorted;
   }
 
+  // The standalone comparison worker loads only this script. Keep its
+  // contest identity in sync with analysis, without loading the full parser.
+  function standaloneContestDuplicate(q, seen) {
+    if (!q.call) return false;
+    const key = `${q.call}|${q.band || ''}|${q.mode || ''}`;
+    if (seen.has(key)) return true;
+    seen.set(key, true);
+    return false;
+  }
+
   function applyCompareLogFilters(list, filters) {
     if (!filters.radioFilter || !filters.rangeFilter?.excludeDupes) return applyLogFilters(list, filters);
     // Compare holds whole-log flags. Rates marks duplicates after selecting
     // the radio, before narrowing to the peak. Preserve the source rows.
     const seen = new Map();
     const scoped = applyLogFilters(list, { radioFilter: filters.radioFilter, bandFilter: filters.bandFilter });
-    const unique = scoped.filter(q => !globalScope.SH6AnalysisCore.isContestDuplicate(q, seen));
+    const isDuplicate = globalScope.SH6AnalysisCore?.isContestDuplicate || standaloneContestDuplicate;
+    const unique = scoped.filter(q => !isDuplicate(q, seen));
     return applyLogFilters(unique, { ...filters, rangeFilter: { ...filters.rangeFilter, excludeDupes: false } });
   }
 

@@ -18,7 +18,7 @@ export function daylight(ts) {
     const lat = Math.atan(-Math.cos((lon - sun) * rad) / Math.tan(declination)) / rad;
     points.push(project({ lat, lon }).join(','));
   }
-  const pole = declination > 0 ? -10 : 350;
+  const pole = declination >= 0 ? -10 : 350;
   return `<polygon points="0,${pole} ${points.join(' ')} 720,${pole}" fill="#f3b348" opacity=".22"/>`;
 }
 
@@ -62,6 +62,15 @@ export function arc(a, b, longPath) {
   return 'M' + path.join('L');
 }
 
+function validPoint(point) {
+  return (
+    Number.isFinite(point?.lat) &&
+    Math.abs(point.lat) <= 90 &&
+    Number.isFinite(point.lon) &&
+    Math.abs(point.lon) <= 180
+  );
+}
+
 const colors = ['#155baf', '#c43821', '#137854', '#7731bf'];
 export function mountReplay(root, logs, settings, geo) {
   const canvas = root.querySelector('[data-replay]');
@@ -77,12 +86,16 @@ export function mountReplay(root, logs, settings, geo) {
     settings.position = Number(slider.value);
     const ts = Math.min(end, start + settings.position * step);
     const until = ts + settings.minutes * minute;
+    slider.setAttribute('aria-valuetext', utc(ts) + ' UTC');
     const legend = [];
     const layers = logs.map((log, index) => {
       const color = colors[index];
       const events = windowRows(log.rows, ts, until);
-      const positions = events.map((e) => ({ e, point: geo.remote(e.qso) })).filter((item) => item.point);
-      const origin = geo.origin(log);
+      const positions = events
+        .map((e) => ({ e, point: geo.remote(e.qso) }))
+        .filter((item) => validPoint(item.point));
+      const station = geo.origin(log);
+      const origin = validPoint(station) ? station : null;
       const lines = [];
       for (const list of group(positions, (item) => project(item.point).map(Math.round).join(',')).values()) {
         const { point, e } = list[0];
@@ -105,7 +118,7 @@ export function mountReplay(root, logs, settings, geo) {
       let plotted = 0;
       for (const call of new Set(spots.map((s) => s.spotter))) {
         const loc = geo.receiver(call);
-        if (!loc) continue;
+        if (!validPoint(loc)) continue;
         const [x, y] = project(loc);
         lines.push(
           `<circle cx="${x}" cy="${y}" r="3" fill="none" stroke="${color}"><title>${escape(call)}</title></circle>`
@@ -113,7 +126,7 @@ export function mountReplay(root, logs, settings, geo) {
         plotted++;
       }
       legend.push(
-        `<span style="color:${color}">${escape(log.call)} · ${number(positions.length)}/${number(events.length)} QSOs mapped · ${plotted} spotters${origin ? '' : ' · unknown origin'}</span>`
+        `<span><i aria-hidden="true" style="background:${color}"></i>${escape(log.call)} · ${number(positions.length)}/${number(events.length)} QSOs mapped · ${plotted} spotters${origin ? '' : ' · unknown origin'}</span>`
       );
       return lines.join('');
     });

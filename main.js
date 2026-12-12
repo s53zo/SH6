@@ -1420,7 +1420,10 @@
   function updateActiveFilterBanner() {
     const banner = document.getElementById('activeReportFilters');
     if (!banner || !sessionCodec) return;
-    const descriptions = sessionCodec.filterDescriptions();
+    // Advanced reports read full logs and expose their own independent controls.
+    const descriptions = reports[state.activeIndex]?.id?.startsWith('advanced_')
+      ? []
+      : sessionCodec.filterDescriptions();
     banner.hidden = descriptions.length === 0;
     document.getElementById('activeFilterSummary').textContent = descriptions.join(' · ');
   }
@@ -17137,7 +17140,10 @@
           advancedRuntime = module.createAdvancedReports({
             refresh: renderActiveReport, lookupPrefix, deriveStation, deriveRemoteLatLon,
             gridToLatLon, bearingDeg, sortBands, getCallsignGrid, getSpotStateBySource, loadRbnForCurrentLog, loadSpotsForCurrentLog,
-            openStart: () => setActiveReportById('load_logs')
+            openStart: () => {
+              state.showLoadPanel = true;
+              setActiveReportById('load_logs');
+            }
           });
           if (reports[state.activeIndex]?.id.startsWith('advanced_')) renderActiveReport();
         })

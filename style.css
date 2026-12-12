@@ -7391,6 +7391,13 @@ body:has(#viewContainer [data-advanced]) :is(#bandRibbon, #radioFilterRibbon) {
 .adv-legend {
   margin: 10px 0;
 }
+.adv-legend i {
+  display: inline-block;
+  margin-right: 6px;
+  width: 0.8em;
+  height: 0.8em;
+  border: 1px solid currentColor;
+}
 [data-replay-time] {
   width: min(300px, 62vw);
 }

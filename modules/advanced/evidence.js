@@ -15,10 +15,41 @@ export function validSpots(state, log) {
     .sort((a, b) => a.ts - b.ts);
 }
 
-// One receiver, one band, one mode. Consume each reference observation once.
+// The archive can put spot classifications such as CQ in mode. Only
+// a transmission mode is evidence that two observations are comparable.
+const modes = new Set([
+  'CW',
+  'RTTY',
+  'FT4',
+  'FT8',
+  'PSK',
+  'PSK31',
+  'SSB',
+  'USB',
+  'LSB',
+  'AM',
+  'FM',
+  'JT65',
+  'JT9',
+  'WSPR'
+]);
+function transmissionMode(spot) {
+  for (const value of [spot?.txMode, spot?.mode]) {
+    const mode = String(value || '')
+      .trim()
+      .toUpperCase();
+    if (mode === 'RY') return 'RTTY';
+    if (modes.has(mode)) return mode;
+  }
+  return '';
+}
+
+// Both streams arrive sorted by validSpots. Match the first eligible pair:
+// skipping an earlier eligible report to take a closer one can lose the next
+// pair and yield a different sample when the primary and reference are swapped.
 export function matchSignals(left, right, location, minutes = 5) {
-  const valid = (spots) => spots.filter((s) => Number.isFinite(s.snr) && s.spotter);
-  const key = (s) => [s.spotterRaw || s.spotter, s.band, s.txMode || s.mode].join('|');
+  const valid = (spots) => spots.filter((s) => Number.isFinite(s.snr) && s.spotter && transmissionMode(s));
+  const key = (s) => [s.spotterRaw || s.spotter, s.band, transmissionMode(s)].join('|');
   const peers = group(valid(right), key);
   const pairs = [];
   for (const [k, observations] of group(valid(left), key)) {
@@ -27,11 +58,6 @@ export function matchSignals(left, right, location, minutes = 5) {
     let j = 0;
     for (const spot of observations) {
       while (j < matches.length && matches[j].ts < spot.ts - minutes * minute) j++;
-      while (
-        j + 1 < matches.length &&
-        Math.abs(matches[j + 1].ts - spot.ts) < Math.abs(matches[j].ts - spot.ts)
-      )
-        j++;
       if (j >= matches.length || Math.abs(matches[j].ts - spot.ts) > minutes * minute) continue;
       const peer = matches[j++];
       pairs.push({ spot, peer, delta: spot.snr - peer.snr, ...location(spot.spotter) });
@@ -69,7 +95,7 @@ export function openingWindows(primary, reference, rbn, cluster, locate) {
     list.sort((a, b) => a.ts - b.ts);
     let current;
     for (const e of list) {
-      if (!current || e.ts - current.end > 30 * minute) {
+      if (!current || e.ts - current.end >= 30 * minute) {
         current = {
           country: e.country,
           band: e.band,
@@ -92,6 +118,11 @@ export function openingWindows(primary, reference, rbn, cluster, locate) {
 export function predictionSamples(window, station, gridFor) {
   const contact = window.own[0] || window.peer[0];
   const remote = contact?.call || window.rbn[0]?.spotter || window.cluster[0]?.spotter;
+  // The scorer collapses digital modes to DIG. Recover the actual mode and
+  // grid without copying a reference log's station identity into the path.
+  const qso = contact?.qso;
+  const raw = qso?.raw;
+  const grid = qso?.grid || gridFor(remote);
   const samples = [];
   for (let offset = -60; offset <= 30; offset += 15) {
     const ts = window.start + offset * minute;
@@ -100,8 +131,16 @@ export function predictionSamples(window, station, gridFor) {
         ts,
         band: window.band,
         call: remote,
-        mode: contact?.mode || window.rbn[0]?.txMode,
-        grid: contact?.qso.grid || gridFor(remote)
+        mode: transmissionMode(qso) || contact?.mode || transmissionMode(window.rbn[0]),
+        grid,
+        myGrid: window.own.length ? qso?.myGrid : undefined,
+        raw: {
+          MODE: raw?.MODE,
+          SUBMODE: raw?.SUBMODE,
+          GRIDSQUARE: raw?.GRIDSQUARE,
+          RECEIVED_WWL: raw?.RECEIVED_WWL,
+          MY_GRIDSQUARE: window.own.length ? raw?.MY_GRIDSQUARE : undefined
+        }
       },
       station
     );
@@ -135,7 +174,16 @@ export function spotImpact(log, spots) {
         (_, i) => windowRows(contacts, t + i * minute, t + (i + 1) * minute).length
       );
       const peak = counts.indexOf(Math.max(...counts));
-      const decay = counts.findIndex((value, i) => i > peak && value <= before.length / 5);
+      // Never infer a return to baseline from silence outside log coverage.
+      const baseline = before.length / 5;
+      const decay = counts.findIndex(
+        (value, i) =>
+          i > peak &&
+          counts[peak] > baseline &&
+          value <= baseline &&
+          t - 5 * minute >= log.start &&
+          t + (i + 1) * minute <= log.end + minute
+      );
       const controls = [];
       for (let i = -6; i <= 6; i++) {
         const start = t + i * 10 * minute;

@@ -17,6 +17,7 @@ import {
   spotImpact,
   validSpots
 } from '../modules/advanced/evidence.js';
+import { reports } from '../modules/advanced/reports.js';
 import { arc, daylight } from '../modules/advanced/replay.js';
 
 const start = Date.UTC(2025, 10, 29);
@@ -177,4 +178,19 @@ test('great circle paths take opposite routes across the antimeridian', () => {
 test('daylight shading includes the summer pole at each solstice', () => {
   assert.match(daylight(Date.UTC(2025, 5, 21)), /points="0,-10 /);
   assert.match(daylight(Date.UTC(2025, 11, 21)), /points="0,350 /);
+});
+
+test('a band selection cannot turn interrupted contacts into a continuous run', () => {
+  const dated = [contact(0, 'A'), contact(1, 'B', '40M'), contact(2, 'C'), contact(3, 'D')];
+  const ui = {
+    table(headers, rows) {
+      assert.equal(rows.length, 0);
+      return '';
+    }
+  };
+  reports.runs({
+    a: { source: { dated }, rows: dated.filter((e) => e.band === '20M') },
+    settings: { band: '20M' },
+    ui
+  });
 });

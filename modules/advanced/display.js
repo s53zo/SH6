@@ -7,7 +7,9 @@ export const number = (value) =>
   Number.isFinite(value) ? value.toLocaleString('en-US', { maximumFractionDigits: 1 }) : '—';
 export const signed = (value) => (Number.isFinite(value) && value > 0 ? '+' + number(value) : number(value));
 export const utc = (ts) =>
-  Number.isFinite(ts) ? new Date(ts).toISOString().slice(5, 16).replace('T', ' ') : '—';
+  Number.isFinite(ts) && Math.abs(ts) <= 8640000000000000
+    ? new Date(ts).toISOString().slice(0, 16).replace('T', ' ')
+    : '—';
 export const radio = (value) => (value === '__MISSING__' ? 'Unknown' : 'R' + value);
 export const note = (text) => `<p class="adv-note">${escape(text)}</p>`;
 export const action = (name, label) =>
@@ -46,7 +48,7 @@ export const contactCells = (e) => [
   e.mode,
   e.qso.freq ? e.qso.freq * 1000 : null,
   e.qso.country,
-  e.qso.op,
+  e.operator ?? e.qso.op,
   e.style,
   e.points,
   e.credits.map((c) => c.entityLabel || c.entityKey).join(', ')
@@ -58,6 +60,7 @@ export const pageSize = 40;
 const collator = new Intl.Collator('en', { numeric: true });
 function sortValue(cell) {
   const value = cell?.open ? cell.label : cell;
+  if (value === '—' || value === '' || (cell?.open && value === 'Details')) return null;
   if (typeof value === 'string' && /^[+-]?[\d,.]+%?$/.test(value)) return Number(value.replace(/[,%]/g, ''));
   return value;
 }
@@ -82,6 +85,19 @@ export function createDisplay() {
     const id = tables.push({ headers, rows, cells, page: 0 }) - 1;
     return `<div class="adv-table" data-adv-table="${id}"></div>`;
   }
+  function reorder(model) {
+    model.ordered = model.rows
+      .map((row) => ({ row, value: sortValue(model.cells(row)[model.column]) }))
+      .sort((a, b) => {
+        if (a.value == null || b.value == null) return Number(a.value == null) - Number(b.value == null);
+        const cmp =
+          typeof a.value === 'number' && typeof b.value === 'number'
+            ? a.value - b.value
+            : collator.compare(String(a.value), String(b.value));
+        return model.direction * cmp;
+      })
+      .map((entry) => entry.row);
+  }
   function draw(target, model) {
     const details = [];
     const { headers, rows, cells, page } = model;
@@ -102,7 +118,7 @@ export function createDisplay() {
       `<div class="adv-scroll"><table class="mtc"><thead><tr class="thc">${headers
         .map((h, col) => {
           const order = model.column === col ? (model.direction === 1 ? 'ascending' : 'descending') : 'none';
-          return `<th aria-sort="${order}"><button type="button" class="adv-sort" data-sort="${col}">${escape(h)}${order === 'none' ? '' : order === 'ascending' ? ' ↑' : ' ↓'}</button></th>`;
+          return `<th scope="col"${order === 'none' ? '' : ' aria-sort="' + order + '"'}><button type="button" class="adv-sort" data-sort="${col}">${escape(h)}${order === 'none' ? '' : order === 'ascending' ? ' ↑' : ' ↓'}</button></th>`;
         })
         .join('')}</tr></thead><tbody>${model.visible
         .map(
@@ -126,23 +142,17 @@ export function createDisplay() {
         model.direction = model.column === col ? -model.direction : 1;
         model.column = col;
         model.page = 0;
-        model.ordered = rows
-          .map((row) => ({ row, value: sortValue(cells(row)[col]) }))
-          .sort((a, b) => {
-            if (a.value == null || b.value == null) return Number(a.value == null) - Number(b.value == null);
-            const cmp =
-              typeof a.value === 'number' && typeof b.value === 'number'
-                ? a.value - b.value
-                : collator.compare(String(a.value), String(b.value));
-            return model.direction * cmp;
-          })
-          .map((entry) => entry.row);
+        reorder(model);
         draw(target, model);
         target.querySelector('[data-sort="' + col + '"]').focus({ preventScroll: true });
       }
       if (button.dataset.step) {
         model.page += Number(button.dataset.step);
         draw(target, model);
+        const next =
+          target.querySelector('[data-step="' + button.dataset.step + '"]:enabled') ||
+          target.querySelector('[data-step]:enabled');
+        next?.focus({ preventScroll: true });
         target.scrollIntoView({ block: 'nearest' });
       }
       if (button.dataset.detail != null) open(details[Number(button.dataset.detail)]());
@@ -151,6 +161,7 @@ export function createDisplay() {
   function open(model) {
     const dialog = document.createElement('dialog');
     dialog.className = 'adv-dialog';
+    dialog.setAttribute('aria-label', model.title);
     dialog.innerHTML = `<form method="dialog"><button class="button">Close</button></form><h3>${escape(model.title)}</h3><div class="adv-table"></div>`;
     document.body.append(dialog);
     dialog.onclose = () => dialog.remove();
@@ -165,9 +176,12 @@ export function createDisplay() {
     return tables[0]?.visible || [];
   }
   function refreshTables(root) {
-    root
-      .querySelectorAll('[data-adv-table]')
-      .forEach((target) => draw(target, tables[Number(target.dataset.advTable)]));
+    root.querySelectorAll('[data-adv-table]').forEach((target) => {
+      const model = tables[Number(target.dataset.advTable)];
+      // SondaML can fill previously empty cells after the user sorted this column.
+      if (model.column != null) reorder(model);
+      draw(target, model);
+    });
   }
   return { table, count, link, mount, visibleRows, refreshTables };
 }

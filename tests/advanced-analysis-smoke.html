@@ -127,13 +127,51 @@
       }
       await show('overlap');
       check(view().querySelector('[data-adv-action="start"]'), 'Missing reference guidance');
+      view().querySelector('[data-adv-action="start"]').click();
+      await wait(() => !view() && one('#loadPanel').getClientRects().length > 0);
       one('[name=compareCount][value="2"]').click();
       await load('B', 'S51A');
+      async function countries() {
+        [...doc().querySelectorAll('#navList [data-index]')]
+          .find((el) => el.textContent.trim() === 'Countries')
+          .click();
+        await wait(
+          () =>
+            one('#viewTitle').textContent.trim() === 'Countries' &&
+            one('#viewContainer').getAttribute('aria-busy') === 'false'
+        );
+      }
+      const filtered = () =>
+        !one('#activeReportFilters').hidden && one('#activeFilterSummary').textContent.includes('20M');
+      await countries();
+      one('.band-pill[data-band="20M"]').click();
+      await wait(filtered);
+      await show('overlap');
+      check(one('#activeReportFilters').hidden, 'Unrelated global filter shown in Advanced');
+      await countries();
+      await wait(filtered);
+      one('.band-pill[data-band=""]').click();
+      await wait(() => !filtered());
       for (const key of keys) {
         await show(key);
         check(view().innerText.length > 20, 'Empty report ' + key);
         if (key === 'overlap') {
           check(view().querySelectorAll('.adv-metrics dd')[1].textContent === '10', 'Common calls incorrect');
+          const bandControl = () => view()?.querySelector('[data-adv-setting="band"]');
+          for (const band of ['15M', '']) {
+            const control = bandControl();
+            control.focus();
+            control.value = band;
+            control.dispatchEvent(new w.Event('change', { bubbles: true }));
+            await wait(
+              () => bandControl() && control !== bandControl() && doc().activeElement === bandControl()
+            );
+            check(bandControl().value === band, 'Lost local band selection');
+            check(
+              view().querySelectorAll('.adv-metrics dd')[1].textContent === (band ? '3' : '10'),
+              'Band count incorrect'
+            );
+          }
           const report = view();
           for (const design of ['classic', 'minimalistic', 'analytics']) {
             one('[data-design="' + design + '"]').click();

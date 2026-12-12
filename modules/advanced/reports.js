@@ -12,6 +12,7 @@ import {
   runSegments,
   operatorMatrix,
   survival,
+  eligibleRepeats,
   planHours
 } from './model.js?v=6.7.0';
 import { matchSignals, signalsByDirection, openingWindows, spotImpact } from './evidence.js?v=6.7.0';
@@ -31,7 +32,7 @@ function gap({ a, b, settings, ui }) {
   const unit = scored ? 'score' : 'QSOs';
   const worst = rows.reduce((x, y) => (x.change < y.change ? x : y));
   const best = rows.reduce((x, y) => (x.change > y.change ? x : y));
-  const peak = Math.max(1, ...rows.map((r) => Math.abs(r.change)));
+  const peak = Math.max(1, Math.abs(worst.change), Math.abs(best.change));
   const list = settings.order === 'loss' ? [...rows].sort((x, y) => x.change - y.change) : rows;
   return (
     metrics([
@@ -271,7 +272,7 @@ function signal({ a, b, ui, geo, settings }) {
   const bins = signalsByDirection(matches);
   return (
     note(
-      'One-to-one observations from the same receiver ID, band and mode. Positive dB favours the primary. Each receiver has equal weight in the sector median. Direction uses approximate locations from the primary station. Power, paths and antennas all affect reception.'
+      'Chronological one-to-one observations from the same receiver ID, band and mode. Positive dB favours the primary. Each receiver has equal weight in the sector median. Direction uses approximate locations from the primary station. Power, paths and antennas all affect reception.'
     ) +
     metrics([
       ['Matched pairs', number(matches.length)],
@@ -365,8 +366,9 @@ function changes({ a, b, ui, settings }) {
   );
 }
 
-function runs({ a, ui }) {
-  const segments = runSegments(a.rows);
+function runs({ a, ui, settings }) {
+  // A contact on a hidden band still interrupts a run on this transmitter.
+  const segments = runSegments(a.source.dated).filter((r) => !settings.band || r.band === settings.band);
   const list = segments
     .map((r) => ({ ...r, ...summarize(r.rows), minutes: 1 + duration(r.start, r.end) }))
     .sort((x, y) => y.count - x.count);
@@ -415,7 +417,7 @@ function runs({ a, ui }) {
 function operators({ a, ui }) {
   return (
     note(
-      'Active minutes contain at least one QSO. The peer index compares contacts per active minute with other operators on the same UTC hour, band and mode. 100 is parity. Unassigned contacts have no logged operator.'
+      'Active minutes contain at least one QSO. The peer index compares contacts per active minute with other operators on the same UTC hour, band and mode. 100 is parity. Only per-contact operators are compared. Cabrillo station calls and missing operator fields appear as Unassigned.'
     ) +
     ui.table(
       [
@@ -461,12 +463,7 @@ function survivalReport({ a, b, ui }) {
       ? b
       : null;
   const peerCredits = group(
-    peer
-      ? [
-          ...(peer.source.scoring.multiplierCredits || []),
-          ...(peer.source.scoring.multiplierRejections || []).filter((r) => r.reason === 'already_credited')
-        ]
-      : [],
+    peer ? [...(peer.source.scoring.multiplierCredits || []), ...eligibleRepeats(peer.source.scoring)] : [],
     (c) => JSON.stringify([c.group, c.countingScope, c.scopeKey, c.entityKey])
   );
   return (
@@ -564,7 +561,7 @@ function impact({ a, ui }) {
   const rows = spotImpact(a, a.cluster);
   return (
     note(
-      'Cluster spots on a band are grouped for ten minutes. Compare five minutes either side of the first spot. Peak and decay use one-minute bins through minute ten. Controls are nearby unspotted windows on that band with a similar starting rate. Minute precision and overlapping activity limit causal interpretation.'
+      'Cluster spots on a band are grouped for ten minutes. Compare five minutes either side of the first spot. Peak and decay use one-minute bins through minute ten. Decay requires a peak above the pre-spot rate and an observed return to that rate or lower. Controls are nearby unspotted windows on that band with a similar starting rate. Minute precision and overlapping activity limit causal interpretation.'
     ) +
     ui.table(
       [

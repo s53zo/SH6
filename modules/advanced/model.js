@@ -56,9 +56,17 @@ export function analyzeSlot(entry) {
     derived.contestMeta || {},
     data.events
   );
-  const hasPoints = Array.isArray(source.scoring.computedPointsByIndex) && source.identityComplete;
+  const computed = source.scoring.computedPointsByIndex;
+  const hasPoints =
+    source.identityComplete &&
+    Array.isArray(computed) &&
+    computed.length === source.scoringEvents.length &&
+    computed.length > 0;
   for (const event of source.events) {
     event.slot = id;
+    // Cabrillo's sent call and ADIF's station fallback identify the station, not an operator.
+    const stationOnly = data.type === 'CABRILLO' || (data.type === 'ADIF' && !event.qso.raw?.OPERATOR);
+    event.operator = stationOnly ? '' : event.qso.op || '';
     if (!hasPoints) event.points = Number(event.qso.points) || 0;
   }
   return {
@@ -99,13 +107,14 @@ export function scorePeriods(a, b, minutes) {
   function periods(log, history) {
     const buckets = group(log.rows, (e) => floorTime(e.ts, size));
     const totals = new Map();
-    for (const [ts, rows] of buckets) totals.set(ts, { ...summarize(rows), rows, gain: rows.length });
+    for (const [ts, rows] of buckets)
+      totals.set(ts, { ...summarize(rows), rows, gain: scored ? 0 : rows.length });
     if (scored) {
       let last = 0;
       for (const row of history.rows) {
         const ts = floorTime(row.ts, size);
-        if (!totals.has(ts)) totals.set(ts, { ...summarize([]), rows: [] });
-        totals.get(ts).gain = row.score - last;
+        if (!totals.has(ts)) totals.set(ts, { ...summarize([]), rows: [], gain: 0 });
+        totals.get(ts).gain += row.score - last;
         last = row.score;
       }
     }
@@ -219,36 +228,43 @@ export function runSegments(rows) {
 }
 
 export function operatorMatrix(rows) {
-  const name = (e) => e.qso.op || 'Unassigned';
+  const operator = (e) => e.operator ?? e.qso.op;
+  const name = (e) => operator(e) || 'Unassigned';
   const peers = group(rows, (e) => [floorTime(e.ts, hour), e.band, e.mode].join('|'));
   const cohorts = new Map();
-  for (const bucket of peers.values()) {
-    const known = bucket.filter((e) => e.qso.op);
-    const byOp = group(known, name);
-    if (byOp.size < 2) continue;
-    for (const [op, contacts] of byOp) {
-      if (!cohorts.has(op)) cohorts.set(op, []);
-      const others = known.filter((e) => name(e) !== op);
-      cohorts.get(op).push({ contacts, others });
-    }
-  }
   function minutesActive(list) {
     return new Set(list.map((e) => floorTime(e.ts, minute))).size;
+  }
+  for (const bucket of peers.values()) {
+    const known = bucket.filter(operator);
+    const byOp = group(known, name);
+    if (byOp.size < 2) continue;
+    // Peers transmitting in the same minute each contribute one operator-minute.
+    const active = new Map();
+    let totalMinutes = 0;
+    for (const [op, contacts] of byOp) {
+      const minutes = minutesActive(contacts);
+      active.set(op, minutes);
+      totalMinutes += minutes;
+    }
+    for (const [op, contacts] of byOp) {
+      const cohort = cohorts.get(op) || { matched: 0, actual: 0, expected: 0 };
+      const minutes = active.get(op);
+      cohort.matched++;
+      cohort.actual += contacts.length;
+      cohort.expected += (minutes * (known.length - contacts.length)) / (totalMinutes - minutes);
+      cohorts.set(op, cohort);
+    }
   }
   return [...group(rows, name)]
     .map(([op, events]) => {
       const minutes = minutesActive(events);
-      const matched = cohorts.get(op) || [];
-      const actual = matched.reduce((s, c) => s + c.contacts.length, 0);
-      const expected = matched.reduce(
-        (s, c) => s + (minutesActive(c.contacts) * c.others.length) / minutesActive(c.others),
-        0
-      );
+      const { matched = 0, actual, expected } = cohorts.get(op) || {};
       return {
         op,
         rows: events,
         minutes,
-        matched: matched.length,
+        matched,
         index: expected ? (100 * actual) / expected : null,
         run: events.filter((e) => e.style === 'RUN').length,
         dupes: events.filter((e) => e.qso.isDupe).length
@@ -259,17 +275,15 @@ export function operatorMatrix(rows) {
 
 const identity = (credit) =>
   JSON.stringify([credit.group, credit.countingScope, credit.scopeKey, credit.entityKey]);
-export function survival(log) {
-  const repeats = group(
-    (log.source.scoring.multiplierRejections || []).filter(
-      (r) =>
-        r.reason === 'already_credited' &&
-        !r.duplicate &&
-        r.validQso !== false &&
-        Number.isFinite(r.timestamp)
-    ),
-    identity
+export function eligibleRepeats(scoring) {
+  return (scoring.multiplierRejections || []).filter(
+    (r) =>
+      r.reason === 'already_credited' && !r.duplicate && r.validQso !== false && Number.isFinite(r.timestamp)
   );
+}
+
+export function survival(log) {
+  const repeats = group(eligibleRepeats(log.source.scoring), identity);
   return log.rows.flatMap((event) =>
     event.credits.map((credit) => {
       const later = (repeats.get(identity(credit)) || [])
@@ -284,10 +298,11 @@ export function planHours(logs, limit) {
   const periods = new Map();
   for (const log of logs) {
     const start = floorTime(log.start, day);
-    for (const [ts, rows] of group(log.rows, (e) => floorTime(e.ts, hour))) {
-      const index = (ts - start) / hour;
+    for (const row of log.rows) {
+      if (!row.band) continue;
+      const index = (floorTime(row.ts, hour) - start) / hour;
       if (!periods.has(index)) periods.set(index, []);
-      periods.get(index).push(...rows);
+      periods.get(index).push(row);
     }
   }
   const plan = [...periods].map(([index, rows]) => {

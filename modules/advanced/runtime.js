@@ -28,11 +28,19 @@ const bandReports = new Set([
 
 export function createAdvancedReports(api) {
   const cache = new WeakMap();
-  const client = createPropagationClient();
+  const identities = new WeakMap();
+  let client;
   const options = new Map();
-  let active, stopPlayback, primary, reference, pending;
+  let active, stopPlayback, primary, reference, pending, restoreFocus;
   let predictions = new Map();
-  let previousFiles = [];
+  let previousLogs = [];
+  // A file can be reloaded, or absent in a restored session. Track the parsed
+  // log identity without keeping replaced files and their contacts alive.
+  function logIdentity({ id, slot }) {
+    const data = slot.fullQsoData || slot.qsoData;
+    if (!identities.has(data)) identities.set(data, {});
+    return { id, token: identities.get(data) };
+  }
   const geo = {
     origin: (log) => log.origin,
     remote: (q) => api.deriveRemoteLatLon(q, api.lookupPrefix(q.call)),
@@ -47,13 +55,14 @@ export function createAdvancedReports(api) {
     let item = cache.get(data);
     if (!item || item.derived !== derived || item.id !== entry.id || item.version !== slot.logVersion) {
       const header = slot.rawLogText?.match(/^(?:HQ-)?GRID-LOCATOR:[ \t]*(\S+)/im)?.[1];
-      const origin = (header && api.gridToLatLon(header)) || api.deriveStation(data.qsos);
+      const location = header && api.gridToLatLon(header);
+      const origin = location || api.deriveStation(data.qsos);
       item = {
         ...analyzeSlot(entry),
         derived,
         origin,
         version: slot.logVersion,
-        grid: header || (['grid', 'lookup'].includes(origin?.source) ? origin.value : '')
+        grid: location ? header : ['grid', 'lookup'].includes(origin?.source) ? origin.value : ''
       };
       cache.set(data, item);
     }
@@ -103,12 +112,17 @@ export function createAdvancedReports(api) {
   function render(reportId, entries) {
     const key = reportId.slice('advanced_'.length);
     const available = entries.filter((e) => e.slot.derived);
-    const files = available.map((e) => e.slot.logFile);
-    if (files.length !== previousFiles.length || files.some((f, i) => f !== previousFiles[i])) {
+    const logs = available.map(logIdentity);
+    if (
+      logs.length !== previousLogs.length ||
+      logs.some(({ id, token }, i) => id !== previousLogs[i].id || token !== previousLogs[i].token)
+    ) {
       pending?.abort();
       pending = null;
       predictions = new Map();
-      previousFiles = files;
+      client = createPropagationClient();
+      previousLogs = logs;
+      restoreFocus = null;
       options.clear();
     }
     if (active && active.reportId !== reportId) {
@@ -132,7 +146,7 @@ export function createAdvancedReports(api) {
       });
     const settings = options.get(key);
     const ui = createDisplay();
-    const ctx = { key, settings, ui, geo, predictions, files, reportId };
+    const ctx = { key, settings, ui, geo, predictions, reportId };
     active = ctx;
     const wrap = (html) => `<section class="advanced-report" data-advanced="${key}">${html}</section>`;
     if (!available.length)
@@ -156,6 +170,7 @@ export function createAdvancedReports(api) {
     }
     const a = source(first);
     const b = canCompare && second && (needs || settings.include) ? source(second) : null;
+    if (b) reference = b.id;
     const controls = () => `<div class="adv-controls">${toolbar.join('')}</div>`;
     if (needs && !b)
       return wrap(
@@ -189,9 +204,13 @@ export function createAdvancedReports(api) {
     ctx.b = b ? project(b, settings.band) : null;
     ctx.logs = [ctx.a, ctx.b].filter(Boolean);
     ctx.evidenceLogs = ['signal', 'map'].includes(key) ? ctx.logs : [ctx.a];
-    ctx.keyFor = (w) =>
-      JSON.stringify([
+    ctx.keyFor = (w) => {
+      const remote = w.own[0]?.call || w.peer[0]?.call || w.rbn[0]?.spotter || w.cluster[0]?.spotter;
+      return JSON.stringify([
         a.id,
+        a.source.meta.stationCallsign,
+        a.grid,
+        api.getCallsignGrid(remote),
         b?.id,
         w.start,
         w.country,
@@ -201,6 +220,7 @@ export function createAdvancedReports(api) {
         w.rbn[0]?.spotter,
         w.cluster[0]?.spotter
       ]);
+    };
     const missing = ctx.logs.reduce((sum, l) => sum + l.source.undated.length, 0);
     const help = missing ? note(missing + ' undated contacts excluded.') : '';
     const scoreHelp = ['gap', 'changes', 'runs', 'operators', 'plan', 'impact'].includes(key)
@@ -224,8 +244,18 @@ export function createAdvancedReports(api) {
     const status = root.querySelector('[data-adv-predictions]');
     pending?.abort();
     const visible = ctx.ui.visibleRows();
-    const station = { stationCall: ctx.a.call, stationGrid: ctx.a.grid };
-    const jobs = visible.map((w) => ({ w, samples: predictionSamples(w, station, api.getCallsignGrid) }));
+    // Display labels may fall back to a filename or slot letter. Never send
+    // either of those identifiers to the propagation service.
+    const stationCall = ctx.a.source.meta.stationCallsign;
+    if (!stationCall) {
+      status.textContent = 'A primary station callsign is required for SondaML.';
+      return;
+    }
+    const station = { stationCall, stationGrid: ctx.a.grid };
+    const jobs = visible.map((w) => ({
+      key: ctx.keyFor(w),
+      samples: predictionSamples(w, station, api.getCallsignGrid)
+    }));
     const valid = jobs.flatMap((j) => j.samples).filter((s) => s.pair);
     const controller = new AbortController();
     pending = controller;
@@ -238,7 +268,7 @@ export function createAdvancedReports(api) {
       );
       if (controller.signal.aborted || pending !== controller) return;
       valid.forEach((s, i) => Object.assign(s, result[i]));
-      for (const job of jobs) ctx.predictions.set(ctx.keyFor(job.w), job.samples);
+      for (const job of jobs) ctx.predictions.set(job.key, job.samples);
       if (active?.reportId === ctx.reportId && active.a?.id === ctx.a.id && active.b?.id === ctx.b?.id) {
         ctx.settings.notice = valid.length
           ? valid.filter((s) => s.probability != null).length +
@@ -262,6 +292,8 @@ export function createAdvancedReports(api) {
   function bind(container, reportId) {
     stopPlayback?.();
     stopPlayback = null;
+    const focus = restoreFocus;
+    restoreFocus = null;
     const root = container.querySelector('[data-advanced]');
     if (!root || !active || active.reportId !== reportId) {
       pending?.abort();
@@ -272,10 +304,24 @@ export function createAdvancedReports(api) {
     const ctx = active;
     const settings = ctx.settings;
     ctx.ui.mount(root);
+    if (focus?.reportId === reportId && root.ownerDocument.activeElement === root.ownerDocument.body) {
+      const control = focus.name
+        ? [...root.querySelectorAll('[data-adv-setting]')].find((el) => el.dataset.advSetting === focus.name)
+        : root.querySelector('[data-adv-search] input');
+      control?.focus({ preventScroll: true });
+    }
     const status = root.querySelector('[data-adv-predictions]');
     if (status) status.textContent = settings.notice || '';
     if (root.querySelector('[data-replay]')) stopPlayback = mountReplay(root, ctx.logs, settings, geo);
     function refresh(changed) {
+      const focused = root.ownerDocument?.activeElement;
+      if (
+        focused &&
+        root.contains(focused) &&
+        (changed ? focused.dataset.advSetting === changed : focused.closest('[data-adv-search]'))
+      ) {
+        restoreFocus = { reportId, name: changed };
+      }
       settings.notice = '';
       if (!['speed', 'path'].includes(changed)) settings.position = 0;
       pending?.abort();
@@ -289,7 +335,7 @@ export function createAdvancedReports(api) {
         if (value === ctx.b?.id) reference = primary;
         primary = value;
       } else if (name === 'reference') {
-        reference = value;
+        if (value) reference = value;
         settings.include = Boolean(value);
       } else if (name === 'limit')
         settings.limit = Math.max(1, Math.min(168, Math.round(Number(value) || 1)));
@@ -304,7 +350,7 @@ export function createAdvancedReports(api) {
     };
     root.onclick = (event) => {
       const button = event.target.closest('[data-adv-action]');
-      if (!button) return;
+      if (!button || active !== ctx) return;
       const name = button.dataset.advAction;
       if (name === 'start') api.openStart();
       if (name === 'predict') predict(ctx, root, button);

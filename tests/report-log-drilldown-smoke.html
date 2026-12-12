@@ -26,17 +26,34 @@ const text = [
   'QSO: 14020 CW 2026-12-06 1425 TK0C 599 15 PZ5DX/P 599 09',
   'END-OF-LOG:'
 ].join('\n');
-async function load(id) {
+async function load(id, fixture = text) {
   const transfer = new win.DataTransfer();
-  const source = id === 'B' ? text.replace('2026-11-29 1425', '2026-11-30 1425') : text;
+  const source = id === 'B' ? fixture.replace('2026-11-29 1425', '2026-11-30 1425') : fixture;
+  const previous = win.SH6.getSlotById(id)?.derived;
   transfer.items.add(new win.File([source], 'TK0C-' + id + '.log'));
   const input = doc().getElementById(id === 'A' ? 'fileInput' : 'fileInputB');
   input.files = transfer.files;
   input.dispatchEvent(new win.Event('change', {bubbles:true}));
-  await wait(() => win.SH6.getSlotById(id)?.derived?.countrySummary?.length);
+  await wait(() => {
+    const derived = win.SH6.getSlotById(id)?.derived;
+    return derived !== previous && derived?.countrySummary?.length;
+  });
+}
+async function checkPeak(times, expected) {
+  const lines = times.map((time, i) => `QSO: 21015 CW 2026-11-28 ${time} TK0C 599 15 PZ5A${'ABCD'[i]} 599 09`);
+  await load('A', [...text.split('\n').slice(0, 4), ...lines, 'END-OF-LOG:'].join('\n'));
+  await report('Rates');
+  const peak = await wait(() => doc().querySelector('.rates-row .log-range'));
+  if (Number(peak.textContent) !== expected.length) throw Error('Wrong 10-minute peak');
+  peak.click();
+  await wait(() => doc().querySelector('[data-virtual-body="log"] .log-qso'));
+  const found = [...doc().querySelectorAll('[data-virtual-body="log"] .log-qso')].map(cell => Number(cell.textContent));
+  if (found.join() !== expected.join()) throw Error('Wrong peak contacts ' + found);
 }
 try {
   await wait(() => win.SH6 && doc().querySelector('#viewTitle')?.textContent.trim() === 'Start');
+  await checkPeak(['0201', '0200', '0001', '0202'], [1, 2, 4]);
+  await checkPeak(['0202', '0201', '0200', '0001'], [1, 2, 3]);
   await load('A');
   const selector = '.log-country-filter[data-country^="Surinam" i][data-band="15M"]';
   await report('Countries');

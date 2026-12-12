@@ -12353,10 +12353,8 @@
       const perHour = peak.count ? Math.round((peak.count * 60) / mins) : 0;
       const fromTime = peak.startTs ? formatDateSh6(peak.startTs) : 'N/A';
       const toTime = peak.endTs ? formatDateSh6(peak.endTs) : 'N/A';
-      const startAttr = escapeAttr(peak.startQso ?? '');
-      const endAttr = escapeAttr(peak.endQso ?? '');
       const rangeLink = (peak.startQso != null && peak.endQso != null)
-        ? `<a href="#" class="log-range" data-start="${startAttr}" data-end="${endAttr}" data-exclude-dupes="1">${formatNumberSh6(peak.count)}</a>`
+        ? `<a href="#" class="log-range" data-start="${peak.minQso}" data-end="${peak.maxQso}" data-start-ts="${peak.startTs}" data-end-ts="${peak.endTs}" data-exclude-dupes="1">${formatNumberSh6(peak.count)}</a>`
         : `${formatNumberSh6(peak.count)}`;
       return `
         <div class="rates-row ${idx % 2 === 0 ? 'td1' : 'td0'}">
@@ -12637,14 +12635,16 @@
   function computePeakWindow(qsos, windowMinutes) {
     const windowMs = windowMinutes * 60000;
     const data = (qsos || [])
-      .filter((q) => typeof q.ts === 'number' && !q.isDupe)
+      .filter((q) => Number.isFinite(q.ts) && !q.isDupe)
       .sort((a, b) => a.ts - b.ts);
     let best = { count: 0, startTs: null, endTs: null, startQso: null, endQso: null };
+    let bestStart = 0;
     let j = 0;
     for (let i = 0; i < data.length; i++) {
       while (data[i].ts - data[j].ts >= windowMs) j += 1;
       const count = i - j + 1;
       if (count > best.count) {
+        bestStart = j;
         best = {
           count,
           startTs: data[j].ts,
@@ -12652,6 +12652,15 @@
           startQso: data[j].qsoNumber,
           endQso: data[i].qsoNumber
         };
+      }
+    }
+    // The first and last contacts in time can be anywhere in the source log.
+    // Keep their display numbers and bound the drilldown by all winning rows.
+    if (best.count) {
+      best.minQso = best.maxQso = best.startQso;
+      for (let i = bestStart + 1; i < bestStart + best.count; i++) {
+        best.minQso = Math.min(best.minQso, data[i].qsoNumber);
+        best.maxQso = Math.max(best.maxQso, data[i].qsoNumber);
       }
     }
     return best;
@@ -17162,7 +17171,12 @@
       filters.timeRange = {startTs: Date.UTC(year, (month || 1) - 1),
         endTs: (month ? Date.UTC(year, month) : Date.UTC(year + 1, 0)) - 1};
     }
-    if (link.matches('.log-range')) filters.rangeFilter = {start: Number(d.start), end: Number(d.end), excludeDupes: d.excludeDupes === '1'};
+    if (link.matches('.log-range')) {
+      filters.rangeFilter = {start: Number(d.start), end: Number(d.end), excludeDupes: d.excludeDupes === '1'};
+      if (d.startTs != null && d.endTs != null) {
+        filters.timeRange = {startTs: Number(d.startTs), endTs: Number(d.endTs)};
+      }
+    }
     if (link.matches('.log-distance')) filters.distanceRange = {start: Number(d.start), end: Number(d.end)};
     if (link.matches('.log-station-qso')) filters.stationQsoRange = {min: Number(d.min), max: Number(d.max)};
     if (link.matches('.operating-style-drilldown')) {

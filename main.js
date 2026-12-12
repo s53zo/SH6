@@ -11293,79 +11293,28 @@
     return map;
   }
 
-  function renderCountryRowsFromList(list, derived, totalQsos) {
-    const bandCols = getDisplayBandList();
-    const summaryMap = buildCountrySummaryMap(derived);
-    const renderCount = (count, country, band, mode) => {
-      if (!count) return '<td></td>';
-      const countryAttr = escapeAttr(country || '');
-      const bandAttr = escapeAttr(band || '');
-      const modeAttr = escapeAttr(mode || '');
-      return `<td><a href="#" class="log-country-filter" data-country="${countryAttr}" data-band="${bandAttr}" data-mode="${modeAttr}">${formatNumberSh6(count)}</a></td>`;
+  function geographyContext(source, slot) {
+    return {
+      slot,
+      revision: source.logVersion,
+      bands: getDisplayBandList(),
+      total: source.qsoData?.qsos.length || 0,
+      filters: {
+        band: state.globalBandFilter,
+        radio: state.globalRadioFilter,
+        years: state.globalYearsFilter,
+        months: state.globalMonthsFilter
+      }
     };
-    return list.map((info, idx) => {
-      const c = summaryMap.get(info.country);
-      const continent = c?.continent || info.continent || '';
-      const prefixCode = c?.prefixCode || info.prefixCode || '';
-      const pct = c && totalQsos ? ((c.qsos / totalQsos) * 100).toFixed(1) : '';
-      const bandCount = c ? bandCols.filter((b) => c.bandCounts?.get(b)).length : 0;
-      const bandClass = `q${Math.min(6, Math.max(1, bandCount || 1))}`;
-      const bandCells = bandCols.map((b) => renderCount(c?.bandCounts?.get(b), info.country, b, ''));
-      const countryText = escapeHtml(info.country || '');
-      const countryAttr = escapeAttr(info.country || '');
-      const mapLink = c ? `<a href="#" class="map-link" data-scope="country" data-key="${countryAttr}">map</a>` : '';
-      const countryLabel = c ? `<a href="#" class="log-country" data-country="${countryAttr}">${countryText}</a>` : countryText;
-      const uniqueLabel = c?.uniques
-        ? `<a href="#" class="log-country-unique" data-country="${countryAttr}">${formatNumberSh6(c.uniques)}</a>`
-        : '';
-      const continentText = escapeHtml(continent);
-      const prefixText = escapeHtml(prefixCode);
-      return `
-      <tr class="${idx % 2 === 0 ? 'td1' : 'td0'}">
-        <td>${formatNumberSh6(idx + 1)}</td>
-        <td class="${continentClass(continent)}">${continentText}</td>
-        <td>${prefixText}</td>
-        <td class="tl">${countryLabel}</td>
-        <td>${c?.distanceAvg ? formatNumberSh6(c.distanceAvg.toFixed(0)) : ''}</td>
-        ${renderCount(c?.cw, info.country, '', 'CW')}
-        ${renderCount(c?.digital, info.country, '', 'Digital')}
-        ${renderCount(c?.phone, info.country, '', 'Phone')}
-        ${bandCells.join('')}
-        ${renderCount(c?.qsos, info.country, '', '')}
-        <td>${uniqueLabel}</td>
-        <td><i>${pct}</i></td>
-        <td class="${bandClass}">${bandCount || ''}</td>
-        <td class="tac">${mapLink}</td>
-      </tr>
-    `;
-    });
   }
 
-  function renderCountriesTable(rows) {
-    const bandCols = getDisplayBandList();
-    const qsoCols = 3 + bandCols.length + 3;
-    const bandHeaders = bandCols.map((b) => `<th>${escapeHtml(formatBandLabel(b))}</th>`).join('');
-    return `
-      <table class="mtc" style="margin-top:5px;margin-bottom:10px;text-align:right;">
-        <colgroup><col width="40px" span="3" align="center"/><col align="left"/><col span="${bandCols.length + 9}" width="40px" align="center"/></colgroup>
-        <tr class="thc">
-          <th rowspan="2">#</th>
-          <th rowspan="2">Cont.</th>
-          <th colspan="2" rowspan="2">Country</th>
-          <th rowspan="2">Distance, km</th>
-          <th colspan="${qsoCols}">QSOs</th>
-          <th rowspan="2">Bands</th>
-          <th rowspan="2">Map</th>
-        </tr>
-        <tr class="thc">
-          <th>CW</th><th>DIG</th><th>SSB</th>
-          ${bandHeaders}
-          <th>All</th><th>Unique</th><th>%</th>
-        </tr>
-        ${joinTableRows(rows)}
-        ${mapAllFooter(bandCols.length + 13)}
-      </table>
-    `;
+  const geographyFormat = { escapeHtml, escapeAttr, formatNumberSh6, formatBandLabel, continentClass, mapAllFooter };
+
+  function countriesTable(source, slot, countries) {
+    const model = globalThis.SH6Countries.render({
+      ...geographyContext(source, slot), countries, summaries: source.derived.countrySummary
+    }, geographyFormat);
+    return renderRetainedVirtualTable('countries', model);
   }
 
   function renderCountryBandSummaryRowsFromList(list, derived, totalQsos, options = {}) {
@@ -11422,45 +11371,11 @@
 
   function renderCountriesContent() {
     if (!state.derived) return renderPlaceholder({ id: 'countries', title: 'Countries' });
-    const totalQsos = state.qsoData?.qsos.length || 0;
-    const list = buildCountryListFromDerived(state.derived);
-    const rows = renderCountryRowsFromList(list, state.derived, totalQsos);
-    const bandCols = getDisplayBandList();
-    const qsoCols = 3 + bandCols.length + 3;
-    const bandHeaders = bandCols.map((b) => `<th>${escapeHtml(formatBandLabel(b))}</th>`).join('');
-    return renderRetainedVirtualTable('countries', {
-      rows,
-      rowHeight: 28,
-      overscan: 12,
-      columnCount: bandCols.length + 13,
-      emptyHtml: `<tr class="td1"><td colspan="${bandCols.length + 13}">No country data available.</td></tr>`,
-      colgroupHtml: `<colgroup><col width="40px" span="3" align="center"/><col align="left"/><col span="${bandCols.length + 9}" width="40px" align="center"/></colgroup>`,
-      headerHtml: `
-        <tr class="thc">
-          <th rowspan="2">#</th>
-          <th rowspan="2">Cont.</th>
-          <th colspan="2" rowspan="2">Country</th>
-          <th rowspan="2">Distance, km</th>
-          <th colspan="${qsoCols}">QSOs</th>
-          <th rowspan="2">Bands</th>
-          <th rowspan="2">Map</th>
-        </tr>
-        <tr class="thc">
-          <th>CW</th><th>DIG</th><th>SSB</th>
-          ${bandHeaders}
-          <th>All</th><th>Unique</th><th>%</th>
-        </tr>
-      `,
-      footerHtml: mapAllFooter(bandCols.length + 13)
-    });
-  }
-
-  function renderCountriesCompareContent() {
-    return renderCountriesCompareAligned();
+    return countriesTable(state, 'A', buildCountryListFromDerived(state.derived));
   }
 
   function renderCountriesReportContent() {
-    return state.compareEnabled ? renderCountriesCompareContent() : renderCountriesContent();
+    return state.compareEnabled ? renderCountriesCompareAligned() : renderCountriesContent();
   }
 
   function renderCountries() {
@@ -16487,7 +16402,7 @@
     const list = mergeListsMany(mergeCountryLists, lists);
     const htmlBlocks = slots.map((entry) => (
       entry.ready
-        ? renderCountriesTable(renderCountryRowsFromList(list, entry.snapshot.derived, entry.snapshot.qsoData?.qsos.length || 0))
+        ? withStaticVirtualTableRender(() => countriesTable(entry.snapshot, entry.id, list))
         : `<p>No ${entry.label} loaded.</p>`
     ));
     return renderComparePanels(slots, htmlBlocks, 'countries');

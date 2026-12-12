@@ -33,7 +33,9 @@ export function createScoreAdapter(scoring) {
   const id = rule.id;
   if (metadata.bundleFormula) {
     const variants = rule.id === 'arrl_family_bundle' ? (rule.subevents || []).map((entry) => entry.id) : rule.id === 'eu_vhf_bundle' ? (rule.subevent_models || []).map((entry) => entry.model_id) : [];
-    if (rule.bundle !== true || !variants.includes(metadata.bundleVariant) || !['product-min-one', 'points', 'points-unique-bonus'].includes(metadata.bundleFormula)) return unavailable('Bundled analytical metadata does not identify a supported rule variant and formula.');
+    const supportedFormula = ['product-min-one', 'points', 'points-unique-bonus'].includes(metadata.bundleFormula)
+      || (metadata.bundleVariant === 'arrl_dx' && metadata.bundleFormula === 'product');
+    if (rule.bundle !== true || !variants.includes(metadata.bundleVariant) || !supportedFormula) return unavailable('Bundled analytical metadata does not identify a supported rule variant and formula.');
   }
   const formula = String(rule.formula || '').replace(/\s+/g, ' ').trim();
   const mult = (state) => {
@@ -46,7 +48,9 @@ export function createScoreAdapter(scoring) {
   const bands = (s, fn) => sum(Array.from(new Set([...Object.keys(s.bandPoints), ...Object.keys(s.bandMults)])).map((band) => fn(n(s.bandPoints[band]), n(s.bandMults[band]), n(s.bandCounts[band]))));
   let score;
   let family;
-  if (metadata.bundleFormula === 'product-min-one') {
+  if (metadata.bundleFormula === 'product') {
+    family = 'product'; score = (s) => s.points * s.raw;
+  } else if (metadata.bundleFormula === 'product-min-one') {
     family = 'bundle-product'; score = (s) => s.points * Math.max(1, s.raw);
   } else if (metadata.bundleFormula === 'points-unique-bonus') {
     family = 'points-unique-bonus'; score = (s) => s.points + s.uniqueCallBonus;

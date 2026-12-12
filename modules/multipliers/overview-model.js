@@ -77,6 +77,7 @@ export function buildMultiplierOverviewSource(qsos = [], scoring = {}, meta = {}
   const supported = Boolean(scoring.multiplierModelSupported) && identityComplete && invalidCredits.length === 0;
   const scoringNote = scoring.ruleId === 'rda' && scoring.analyticalMetadata?.stationIsRu === false && (scoring.multiplierCredits || []).some((credit) => credit.group === 'country_for_ru_entries')
     ? 'Existing RDA scorer discrepancy: country credits are recorded for this non-Russian entrant, but its final-score formula uses only RDA districts. Recorded raw/weighted credit totals below retain those country entries; they do not all contribute to score. Historical score and scenarios use the existing district-only formula. No scoring rule has been changed.'
+    : scoring.analyticalMetadata?.bundleFormula === 'product' ? 'ARRL DX multiplies QSO points by total credits. Contacts with /AM and /MM stations are assumed to be outside US and Canadian territory and give W/VE entrants points only.'
     : scoring.analyticalMetadata?.bundleFormula ? 'Bundled contest analysis follows SH6’s existing heuristic scorer, not verified organizer adjudication. Product variants preserve points when no multiplier is recorded (P × max(1, M)); the first multiplier therefore has zero standalone value at M = 0. Compare only matching subevents and station perspectives.' : '';
   return {
     scoring, meta, scoringEvents, events, dated, undated, total, invalidCredits, scoringNote,

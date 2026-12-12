@@ -6475,7 +6475,7 @@
     const categoryMode = normalizeMode(header.CATEGORY_MODE);
     const eventKey = normalizeContestKey(contestMeta?.contestId || resolved.detectionValue);
     const dxMode = eventKey.includes('CW') ? 'CW' : /PHONE|SSB/.test(eventKey) ? 'SSB' : '';
-    const analytical = bundleAnalytics(resolved, qsos, station, group, scope, group ? 'product-min-one' : subeventId === 'arrl_10ghz_up' ? 'points-unique-bonus' : 'points');
+    const analytical = bundleAnalytics(resolved, qsos, station, group, scope, dx ? 'product' : group ? 'product-min-one' : subeventId === 'arrl_10ghz_up' ? 'points-unique-bonus' : 'points');
     let qsoPointsTotal = 0;
     let multiplierTotal = 0;
 
@@ -6487,18 +6487,26 @@
         return;
       }
       let location;
+      // ARRL DX OPRG.5.1. A mobile suffix overrides the call's land entity.
+      const mobile = dx && /\/(?:AM|MM)$/.test(facts.call);
       if (dx || tenMeter) {
         if (facts.modeKey === 'DIG') return;
         if (dx) {
           if (!ARRL_DX_BANDS.has(facts.bandNorm) || (dxMode && facts.modeKey !== dxMode)) return;
           if (ARRL_DX_BANDS.has(band) && band !== facts.bandNorm) return;
-          if (!station.stationCountry || station.stationIsWVe === ARRL_W_VE.has(facts.qCountryKey)) return;
+          if (!station.stationCountry) return;
+          if (mobile) {
+            assumptions.add('ARRL DX assumes /AM and /MM stations operate outside US and Canadian territory. W/VE entrants receive QSO points only.');
+            if (!station.stationIsWVe) return;
+          } else if (station.stationIsWVe === ARRL_W_VE.has(facts.qCountryKey)) return;
         } else {
           if (facts.bandNorm !== '10M' || (facts.modeKey === 'CW' && q.freq >= 28.3)) return;
           if ((categoryMode === 'CW' || MODE_PHONE.has(categoryMode)) && modeKeyForScoring(categoryMode) !== facts.modeKey) return;
         }
-        location = arrlLocation(facts, tenMeter);
-        if (!location) return;
+        if (!mobile) {
+          location = arrlLocation(facts, tenMeter);
+          if (!location) return;
+        }
         const key = `${facts.call}|${dx ? facts.bandNorm : facts.modeKey}`;
         if (worked.has(key)) return;
         worked.add(key);
@@ -6510,7 +6518,7 @@
       let points = 0;
       if (subeventId === 'arrl_dx') {
         points = 3;
-        analytical.add(multPerBand, `${facts.bandNorm}|${location}`, location, facts.bandNorm, facts, q, idx, false);
+        if (location) analytical.add(multPerBand, `${facts.bandNorm}|${location}`, location, facts.bandNorm, facts, q, idx, false);
       } else if (subeventId === 'arrl_sweepstakes') {
         points = 2;
         const multVal = facts.exchangeWVeQth || facts.exchangeRegion;
@@ -6561,7 +6569,7 @@
     } else if (subeventId === 'arrl_10ghz_up') {
       computedScore = qsoPointsTotal + (uniqueCalls.size * 100);
       assumptions.add('ARRL 10 GHz bonus uses heuristic +100 per unique call.');
-    } else if (multiplierTotal > 0) {
+    } else if (dx || multiplierTotal > 0) {
       computedScore = qsoPointsTotal * multiplierTotal;
     } else {
       computedScore = qsoPointsTotal;
@@ -6573,6 +6581,13 @@
 
   const IARU_145_MODES = new Set(['CW', 'SSB', 'USB', 'LSB', 'SSB/CW', 'CW/SSB', 'FM', 'PM', 'PH', 'PHONE']);
 
+  function iaru145EdiLocator(value) {
+    // REG1TEST has dedicated six-character fields. Substrings in malformed
+    // locators and unrelated exchange tokens cannot establish a distance.
+    const grid = String(value || '').trim().toUpperCase();
+    return grid.length === 6 && isMaidenheadGrid(grid) ? grid : '';
+  }
+
   function iaru145Call(call) {
     // GC 2023, Definitions. Strip both additions in e.g. DL/S51AAA/P
     // without changing the submitted identity in reports or other events.
@@ -6583,7 +6598,10 @@
     const modelId = String(resolved?.bundle?.subeventModelId || '');
     const iaru145 = modelId === 'distance_only' && isIaruVhf145(contestMeta?.contestId);
     // EDI stores the station header only on the first contact.
-    const stationGrid = iaru145 ? firstGrid6Token([qsos?.[0]?.raw?.MY_GRIDSQUARE]) : '';
+    const header = qsos?.[0]?.raw;
+    const edi145 = iaru145 && header?.EDI_LINE != null;
+    const stationGrid = edi145 ? iaru145EdiLocator(header.MY_GRIDSQUARE)
+      : iaru145 ? firstGrid6Token([header?.MY_GRIDSQUARE]) : '';
     const worked = new Set();
     const station = buildStationScoringProfile(qsos, contestMeta);
     const runtime = makeScoringRuntime(station);
@@ -6603,8 +6621,8 @@
         if (!facts.validQso || facts.bandNorm !== '2M' || q.sourceDuplicate || !IARU_145_MODES.has(normalizeMode(q.mode))) return;
         const stationCall = iaru145Call(facts.call);
         if (worked.has(stationCall)) return;
-        const sent = firstGrid6Token([q.myGrid, q.raw?.MY_GRIDSQUARE, ...facts.exchangeSentTokens, stationGrid]);
-        const received = firstGrid6Token([q.grid, ...facts.exchangeTokens]);
+        const sent = edi145 ? stationGrid : firstGrid6Token([q.myGrid, q.raw?.MY_GRIDSQUARE, ...facts.exchangeSentTokens, stationGrid]);
+        const received = edi145 ? iaru145EdiLocator(q.raw?.RECEIVED_WWL) : firstGrid6Token([q.grid, ...facts.exchangeTokens]);
         if (!sent || !received) {
           assumptions.add('Missing six-character IARU VHF locator. Contact scored zero.');
           return;

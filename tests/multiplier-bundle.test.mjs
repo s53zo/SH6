@@ -69,7 +69,12 @@ for (const variant of variants) {
     const initial = { ...emptyScoreState(), points: 100 };
     const credit = scoring.multiplierCredits[0] || { band: '20M', group: scoring.multiplierPerspective.groups[0], countingScope: scoring.multiplierPerspective.countingScope, scopeKey: 'ALL' };
     const marginal = multiplierMarginal(history.adapter, initial, { band: credit.band, group: credit.group, countingScope: credit.countingScope, scopeKey: credit.scopeKey });
-    assert.equal(marginal.multiplier, 0, 'first bundle multiplier preserves P×max(1,M) fallback');
+    if (variant.id === 'arrl_dx') {
+      // ARRL DX section 5.3. Mobile contacts can earn points before any multiplier.
+      assert.equal(marginal.multiplier, 100, 'first ARRL DX multiplier activates accumulated points');
+    } else {
+      assert.equal(marginal.multiplier, 0, 'first bundle multiplier preserves P×max(1,M) fallback');
+    }
   }
 }
 assert.equal(multiplierCompatibility(sources[0], sources[1]).compatible, false, 'different bundled subevents cannot share comparison scales');

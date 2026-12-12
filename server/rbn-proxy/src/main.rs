@@ -279,18 +279,21 @@ fn prune_cache(keep: Option<&Path>) {
 // the cache is pruned or replaced externally.
 fn verified_zip(path: &Path, day: &str, budget: &Budget) -> Result<bool, String> {
     lazy_static! {
-        static ref VERIFIED: Mutex<HashMap<String, (SystemTime, u64)>> = Mutex::new(HashMap::new());
+        static ref VERIFIED: Mutex<HashMap<String, (u64, u64, i64, i64, u64)>> = Mutex::new(HashMap::new());
     }
     let metadata = fs::metadata(path).map_err(|e| e.to_string())?;
     if metadata.len() == 0 || metadata.len() > MAX_CACHE_BYTES {
         return Ok(false);
     }
-    let stamp = (metadata.modified().map_err(|e| e.to_string())?, metadata.len());
+    // A replacement may preserve both size and mtime. The Unix change time
+    // also invalidates a successful check after in-place writes or rename.
+    use std::os::unix::fs::MetadataExt;
+    let stamp = (metadata.dev(), metadata.ino(), metadata.ctime(), metadata.ctime_nsec(), metadata.len());
     let mut verified = VERIFIED.lock().map_err(|_| "Archive verification lock poisoned")?;
     if verified.get(day) == Some(&stamp) {
         return Ok(true);
     }
-    if !archive::validate(path, day, budget)? {
+    if !archive::validate(path, day, budget, false)? {
         return Ok(false);
     }
     if verified.len() >= 256 { verified.clear(); }
@@ -964,15 +967,23 @@ fn maybe_finalize_yesterday_live() {
         Ok(guard) => guard,
         Err(_) => return,
     };
-    if fetch_zip(&day, &Budget::new(None, Instant::now())).is_err() {
-        return;
+    let budget = Budget::new(None, Instant::now());
+    let Ok(zip) = fetch_zip(&day, &budget) else { return };
+    match finalize_live(&live_path, &zip, &day, &budget) {
+        Ok(true) => eprintln!("rbn-live finalized {} and removed live shard", day),
+        Ok(false) => eprintln!("rbn-live retaining {} pending a verified row count", day),
+        Err(err) => eprintln!("rbn-live finalize failed for {}: {}", day, err),
     }
+}
 
-    if let Err(err) = fs::remove_file(&live_path) {
-        eprintln!("rbn-live finalize remove failed for {}: {}", day, err);
-    } else {
-        eprintln!("rbn-live finalized {} and removed live shard", day);
+// Destructive cleanup requires a fresh check and a matching upstream row count,
+// even when the file has already passed ordinary cache validation.
+fn finalize_live(live: &Path, zip: &Path, day: &str, budget: &Budget) -> Result<bool, String> {
+    if !archive::validate(zip, day, budget, true)? {
+        return Ok(false);
     }
+    fs::remove_file(live).map_err(|e| e.to_string())?;
+    Ok(true)
 }
 
 fn start_live_finalize_thread() {

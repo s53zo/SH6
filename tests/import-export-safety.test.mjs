@@ -58,7 +58,7 @@ for (const name of [
 ]) ctx[name] = () => {};
 for (const name of [
   'beginSlotLoad', 'isCurrentSlotLoad', 'checkTextCapacity', 'readSessionFile', 'migrateSessionPayload',
-  'prepareSessionSlots', 'applySessionPayload', 'applySessionFilters', 'trackEvent',
+  'discardUncommittedProjection', 'prepareSessionSlots', 'applySessionPayload', 'applySessionFilters', 'trackEvent',
   'normalizeSortText', 'makeTablesSortable'
 ]) vm.runInContext(controller(name), ctx);
 
@@ -82,6 +82,18 @@ for (const payload of [
   assert.deepEqual(ctx.state, initial);
   assert.deepEqual(commits, []);
 }
+// If B fails, release only the worker candidate prepared for A.
+const prepare = ctx.prepareSlotLog;
+const discarded = [];
+ctx.engineTaskWorker = {};
+ctx.runEngineTask = async (type, { slotId, stageId }) => discarded.push([type, slotId, stageId]);
+ctx.prepareSlotLog = async (id, text) => ({
+  ...await prepare(id, text), staged: true, stageId: 123, slotKey: id
+});
+await assert.rejects(ctx.applySessionPayload({ slots: [good, { id: 'B', rawText: 'bad' }] }), /parse failure/);
+assert.deepEqual(discarded, [['discardCompareLog', 'A', 123]]);
+assert.deepEqual(commits, []);
+ctx.prepareSlotLog = prepare;
 const block = new Uint8Array(4 * 1024 * 1024);
 await assert.rejects(ctx.readSessionFile({
   size: 512 * 1024 * 1024,

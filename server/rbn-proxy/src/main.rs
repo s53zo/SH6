@@ -670,6 +670,7 @@ fn append_live_spot(spot: &Spot) -> Result<(), String> {
         None => return Ok(()),
     };
     let day = utc_day_from_ts_ms(ts).ok_or_else(|| "Invalid UTC day".to_string())?;
+    let record = encode_live_record(spot, ts)?;
     let path = live_day_path(&day);
     let needs_header = match fs::metadata(&path) {
         Ok(meta) => meta.len() == 0,
@@ -686,11 +687,14 @@ fn append_live_spot(spot: &Spot) -> Result<(), String> {
         writeln!(file, "ts|spotterRaw|dxCall|freqKHz|band|mode|snr").map_err(|e| e.to_string())?;
     }
 
+    file.write_all(record.as_bytes()).map_err(|e| e.to_string())
+}
+
+fn encode_live_record(spot: &Spot, ts: i64) -> Result<String, String> {
     let freq = spot.freqKHz.map(|v| v.to_string()).unwrap_or_default();
     let snr = spot.snr.map(|v| v.to_string()).unwrap_or_default();
-    writeln!(
-        file,
-        "{}|{}|{}|{}|{}|{}|{}",
+    let record = format!(
+        "{}|{}|{}|{}|{}|{}|{}\n",
         ts,
         sanitize_live_field(&spot.spotterRaw),
         sanitize_live_field(&spot.dxCall),
@@ -698,10 +702,13 @@ fn append_live_spot(spot: &Spot) -> Result<(), String> {
         sanitize_live_field(&spot.band),
         sanitize_live_field(&spot.mode),
         sanitize_live_field(&snr),
-    )
-    .map_err(|e| e.to_string())?;
-
-    Ok(())
+    );
+    // The timestamp, inferred band and expanded numbers can make a stored
+    // row longer than its source. Never append a row our readers reject.
+    if record.len() > MAX_RECORD_BYTES {
+        return Err("Encoded live record exceeds size limit".into());
+    }
+    Ok(record)
 }
 
 fn parse_live_record(line: &str) -> Option<Spot> {
@@ -1841,6 +1848,30 @@ mod tests {
         assert_eq!(read_record(&mut reader, &mut line).unwrap_err().kind(), io::ErrorKind::InvalidData);
         assert_eq!(line.len(), MAX_RECORD_BYTES + 1);
         assert_eq!(records(&input[..MAX_RECORD_BYTES]).count(), 1);
+    }
+
+    #[test]
+    fn encoded_live_records_fit_the_reader_limit() {
+        let ts = 1_767_225_600_000;
+        let normal = "DX de RX1: 14025 DX1 CW 10 dB\n";
+        let spot = parse_telnet_spot_line(normal, ts).unwrap();
+        let record = encode_live_record(&spot, ts).unwrap();
+        assert_eq!(parse_live_record(&record).unwrap().dxCall, "DX1");
+        let spare = MAX_RECORD_BYTES - record.len();
+        for extra in [0, 1] {
+            let input = normal.replace("DX1", &format!("DX1{}", "A".repeat(spare + extra)));
+            let mut line = String::new();
+            read_record(&mut input.as_bytes(), &mut line).unwrap();
+            let spot = parse_telnet_spot_line(&line, ts).unwrap();
+            let encoded = encode_live_record(&spot, ts);
+            if extra == 0 {
+                let row = encoded.unwrap();
+                assert_eq!(read_record(&mut row.as_bytes(), &mut line).unwrap(), MAX_RECORD_BYTES);
+                assert_eq!(parse_live_record(&line).unwrap().dxCall, spot.dxCall);
+            } else {
+                assert!(encoded.is_err());
+            }
+        }
     }
 
     #[test]

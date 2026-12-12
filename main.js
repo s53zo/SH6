@@ -3948,7 +3948,26 @@
     return getLoadPanelRuntime().setSlotAction(slotId, action);
   }
 
+  // Track choices for this visit only. Repeated actions in a slot (such as
+  // choosing Upload and then opening the file picker) count just once.
+  const selectedSources = new Set();
+
+  function updateSourceGuide() {
+    const panel = dom.loadPanel;
+    if (!panel?.dataset.guide) return;
+    const arrow = panel.querySelector('.guide-source .guide-arrow');
+    const next = getActiveCompareSlots().find(({ id, slot }) =>
+      !selectedSources.has(id) && !slot?.qsoData && !slot?.skipped
+    );
+    arrow.hidden = !next;
+    if (next) {
+      const row = getSlotPanel(next.id).querySelector('.guide-source');
+      if (arrow.parentElement !== row) row.append(arrow);
+    }
+  }
+
   function updateLoadSummary() {
+    updateSourceGuide();
     return getLoadPanelRuntime().updateLoadSummary();
   }
 
@@ -17705,7 +17724,9 @@
       landingStart.forEach((link) => {
         link.addEventListener('click', (evt) => {
           evt.preventDefault();
+          selectedSources.clear();
           if (dom.loadPanel) dom.loadPanel.dataset.guide = 'count';
+          updateSourceGuide();
           revealLoadPanel();
           if (dom.loadPanel) {
             dom.loadPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -18315,11 +18336,11 @@
     const advanceGuide = (event) => {
       const panel = dom.loadPanel;
       if (!panel.dataset.guide) return;
-      if (event.target.matches('input[name="compareCount"]')) {
-        panel.dataset.guide = 'source';
-      } else if (event.target.closest('.slot-choice, .slot-panels button, .slot-panels input, .drop-zone')) {
-        delete panel.dataset.guide;
-      }
+      const choice = event.target.closest('.slot-choice, .slot-panels button, .slot-panels input, .drop-zone');
+      if (choice) selectedSources.add(choice.closest('.log-panel').dataset.slot);
+      else if (!event.target.matches('input[name="compareCount"]')) return;
+      panel.dataset.guide = 'source';
+      updateSourceGuide();
     };
     dom.loadPanel?.addEventListener('click', advanceGuide);
     dom.loadPanel?.addEventListener('change', advanceGuide);

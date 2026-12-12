@@ -16,13 +16,17 @@
       }
       throw Error('Timed out waiting for ' + test);
     }
-    async function guide(text) {
+    async function guide(text, slot) {
       await waitFor(() => {
         const visible = [...doc().querySelectorAll('.guide-arrow')].filter(
           (el) => el.getClientRects().length
         );
         if (!text) return !visible.length;
-        return visible.length === 1 && visible[0].textContent === text;
+        return (
+          visible.length === 1 &&
+          visible[0].textContent === text &&
+          (!slot || visible[0].closest('.log-panel')?.dataset.slot === slot)
+        );
       });
       const arrow = [...doc().querySelectorAll('.guide-arrow')].find((el) => el.getClientRects().length);
       if (!arrow) return;
@@ -49,8 +53,24 @@
         await guide('Choose number of logs');
         if (count) one('[name=compareCount][value="' + count + '"]').click();
         else one('[name=analysisModeLoad][value=dxer]').click();
-        await guide('Choose log source');
+        await guide('Choose log source', 'A');
         one('.log-a .slot-choice[data-action="' + source + '"]').click();
+        if (count === '4') {
+          await guide('Choose log source', 'B');
+          one('.log-a .slot-choice[data-action="upload"]').click();
+          await guide('Choose log source', 'B');
+          one('.log-b .slot-choice[data-action="demo"]').click();
+          await guide('Choose log source', 'C');
+          one('[name=compareCount][value="2"]').click();
+          await guide('');
+          one('[name=compareCount][value="3"]').click();
+          await guide('Choose log source', 'C');
+          one('.log-c .slot-choice[data-action="upload"]').click();
+          await guide('');
+          one('[name=compareCount][value="4"]').click();
+          await guide('Choose log source', 'D');
+          one('.log-d .slot-choice[data-action="archive"]').click();
+        }
         await guide('');
       }
       document.querySelector('#status').textContent = 'PASS';

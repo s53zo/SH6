@@ -297,8 +297,14 @@ async function fingerprint(page, slots) {
       const slot = SH6.getSlotById(id);
       const qsos = slot.qsoData.qsos;
       const parts = [];
+      const legacyParts = [];
       for (let i = 0; i < qsos.length; i += 1000) {
-        parts.push(await hash(JSON.stringify(qsos.slice(i, i + 1000))));
+        const batch = qsos.slice(i, i + 1000);
+        parts.push(await hash(JSON.stringify(batch)));
+        // Keep the full fingerprint for restore and pair comparisons. The earlier
+        // release did not store the derived field used by Fields Map.
+        const legacy = batch.map(({ maidenheadField, ...contact }) => contact);
+        legacyParts.push(await hash(JSON.stringify(legacy)));
       }
       const scoring = slot.derived.scoring;
       const series = [];
@@ -318,6 +324,7 @@ async function fingerprint(page, slots) {
       results.push({
         series: await hash(series.join('')),
         contacts: await hash(parts.join('')),
+        legacyContacts: await hash(legacyParts.join('')),
         credits: await hash(JSON.stringify(scoring?.multiplierCredits || [])),
         score: scoring?.computedScore,
         logHtml: await hash(SH6.withSlotState(slot, () => SH6.renderLogExport(), { slotId: id }))
@@ -490,6 +497,18 @@ function rampMemory() {
               profile: { setup, finish: (context) => finish(context, count) }
             });
             const parity = { inputs: result.inputs, outputs: result.outputs };
+            if (process.env.SH6_CHECK_REFERENCE === '1' && count <= sizes[0]) {
+              const expected = require('../docs/engineering/performance-pairs.json').fixtures[name];
+              assert.equal(result.outputs.length, expected.length);
+              for (const [index, actual] of result.outputs.entries()) {
+                const earlier = expected[index];
+                assert.equal(result.inputs[index], earlier.sha256, 'Source bytes changed');
+                assert.equal(actual.legacyContacts, earlier.contacts, 'Legacy contact fields changed');
+                for (const key of ['series', 'credits', 'score', 'logHtml']) {
+                  assert.equal(actual[key], earlier[key], 'Changed ' + key + ' for ' + earlier.name);
+                }
+              }
+            }
             reference ||= parity;
             assert.deepEqual(parity, reference, 'Input or output hash changed');
             const values = metrics(result);

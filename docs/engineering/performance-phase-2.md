@@ -114,3 +114,9 @@ Use `WORKER_HEAP=1` for separate live worker samples. Use `SETTLE_GRID=1` to wai
 | 4b3ef41 | For 50k or more contacts, send independent derived arrays in messages of at most 20k rows. Keep shared references between QSOs, events, dupes and errors together. Only the final success message exposes the reassembled result. | slot-worker, report-log-worker |
 
 Run `node --test tests/{archive-cache,import-export-safety,slot-worker,report-log-worker}.test.mjs`. Revert the affected commit for a single rollback. For full rollback use reverse order and keep the worker and page version aligned. No stored records need conversion.
+
+## Integrated 6.6.0 cross-check
+
+Run `SH6_CHECK_REFERENCE=1 node scripts/profile-browser.cjs http://127.0.0.1:18871/` with the release candidate served on that port and the same eight public files. The check compares all nine inputs with the reference SHA-256 values, then compares aggregate series, exact credit records, computed totals, ordered contact fields and static Log HTML. The integrated version adds maidenheadField to the contact objects for the Fields Map. The compatibility digest removes only that new property at the top level of each contact. The complete digest still participates in the session round trip and comparison between paired revisions.
+
+The integrated pass succeeded for 100k DXer, CQWW and CQWPX, covering nine log inputs. It ran concurrently with the clean checkout gate, so the timing observations are a contention check. The single DXer load took 4,319 ms, K1 took 110 ms and the longest task took 557 ms. The two comparison Log views took 365 and 461 ms. Use the five isolated pairs for attribution. Reassess targets on a quiet second machine before making a latency guarantee.

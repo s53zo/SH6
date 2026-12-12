@@ -14183,7 +14183,9 @@
       });
       list = Array.from(byCall.values()).sort((a, b) => a.call.localeCompare(b.call));
     }
-    const renderRow = (c, idx) => {
+    // Keep the original row numbers and derived list intact when a panel is sorted.
+    const renderRow = (idx, position) => {
+      const c = list[idx];
       const call = escapeHtml(c.call || '');
       const callAttr = escapeAttr(c.call || '');
       const renderBandCell = (band) => {
@@ -14193,7 +14195,7 @@
       };
       const bandCells = bandCols.map((band) => renderBandCell(band)).join('');
       return `
-      <tr class="${idx % 2 === 0 ? 'td1' : 'td0'}">
+      <tr class="${position % 2 === 0 ? 'td1' : 'td0'}">
         <td>${formatNumberSh6(idx + 1)}</td>
         <td><a href="#" class="log-call" data-call="${callAttr}" data-country="${escapeAttr(countryFilter)}">${call}</a></td>
         ${bandCells}
@@ -14211,7 +14213,13 @@
       ${note}
       ${renderRetainedVirtualTable('all_callsigns', {
         slotId,
-        rows: list,
+        rows: list.map((_, index) => index),
+        sortColumns: [
+          index => index,
+          index => list[index].call,
+          ...bandCols.map(band => index => list[index].bandCounts?.get(band) || 0),
+          index => list[index].qsos
+        ],
         renderRow,
         rowHeight: 28,
         overscan: 12,

@@ -131,6 +131,19 @@
       await wait(() => !view() && one('#loadPanel').getClientRects().length > 0);
       one('[name=compareCount][value="2"]').click();
       await load('B', 'S51A');
+      check(
+        !one('#navList').textContent.includes('Compare Insights'),
+        'Compare Insights leaked into the menu'
+      );
+      [...doc().querySelectorAll('#navList [data-index]')]
+        .find((el) => el.textContent.trim() === 'Main')
+        .click();
+      await wait(() => one('#viewTitle').textContent.trim() === 'Main');
+      one('#nextBtn').click();
+      await wait(() => one('#viewTitle').textContent.trim() !== 'Main');
+      check(one('#viewTitle').textContent.trim() !== 'Compare Insights', 'Next opened a hidden report');
+      one('#prevBtn').click();
+      await wait(() => one('#viewTitle').textContent.trim() === 'Main');
       async function countries() {
         [...doc().querySelectorAll('#navList [data-index]')]
           .find((el) => el.textContent.trim() === 'Countries')

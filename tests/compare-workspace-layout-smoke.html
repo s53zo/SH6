@@ -223,7 +223,7 @@
               && more.querySelectorAll('[data-compare-toggle]').length === 2
               && more.querySelectorAll('[data-compare-score-mode]').length === 3
               && more.querySelector('[data-compare-perspective-action="save"]')
-              && more.querySelector('[data-compare-jump="compare_insights"]')
+              && !more.querySelector('[data-compare-jump="compare_insights"]')
               && more.querySelector('[data-compare-jump="summary"]'));
           document.body.appendChild(root);
           more.querySelector('summary').click();

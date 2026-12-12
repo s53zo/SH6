@@ -40,7 +40,6 @@ export function createCompareWorkspaceRenderer(deps = {}) {
           ${lockCurrentButton}
           ${clearTimeLockButton}
           <button type="button" class="compare-ui-toggle" data-compare-perspective-action="save">Save perspective</button>
-          <button type="button" class="compare-ui-toggle" data-compare-jump="compare_insights">Compare Insights</button>
           <button type="button" class="compare-ui-toggle" data-compare-jump="summary">Scoring summary</button>
         </div>
       </details>

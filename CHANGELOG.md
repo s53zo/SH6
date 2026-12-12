@@ -2,6 +2,10 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.8.2 (2026-12-12)
+
+- Hide Compare Insights in the sidebar, report search, comparison More menu and Previous/Next navigation. Keep the report available for saved references and exports.
+
 ## v6.8.1 (2026-12-12)
 
 - Follow compact log selection prompts on the first ten page loads. The guide moves through up to four log sources. Keyboard users can explore the source tabs and open the file picker.

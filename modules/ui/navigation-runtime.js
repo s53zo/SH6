@@ -418,7 +418,7 @@ export function createNavigationRuntime(deps = {}) {
     dom.navList.innerHTML = '';
     const groups = new Map();
     reports.forEach((report, index) => {
-      if (!report?.parentId) return;
+      if (!report?.parentId || report.hideFromMenu) return;
       if (!groups.has(report.parentId)) groups.set(report.parentId, []);
       groups.get(report.parentId).push({ report, index });
     });
@@ -486,7 +486,7 @@ export function createNavigationRuntime(deps = {}) {
     };
 
     reports.forEach((report, index) => {
-      if (report?.parentId) return;
+      if (report?.parentId || report?.hideFromMenu) return;
       const sectionId = getSectionIdForReport(report);
       if (!sectionMap.has(sectionId)) {
         sectionMap.set(sectionId, { id: sectionId, title: sectionId, openByDefault: false, items: [] });

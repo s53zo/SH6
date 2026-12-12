@@ -1,10 +1,10 @@
-import { normalizeMultiplierSettings } from '../multipliers/settings.js?v=6.8.1';
+import { normalizeMultiplierSettings } from '../multipliers/settings.js?v=6.8.2';
 import {
   PERMALINK_V3_PREFIX,
   decodeV3State,
   encodeV3State,
   inspectV3Encoding
-} from './permalink-v3.js?v=6.8.1';
+} from './permalink-v3.js?v=6.8.2';
 
 export function createSessionCodec(deps = {}) {
   const historicalCompareLogWindowSize = 1000;

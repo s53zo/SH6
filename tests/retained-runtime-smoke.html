@@ -117,6 +117,17 @@
         scrollFixture.dispatchEvent(new Event('scroll'));
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
         add('Scrolling preserves focus on the same visible contact', document.activeElement.textContent === compactRows[5].textContent);
+        compactController.update({
+          rows: Array.from({length: 200}, (_, i) => `<tr><td>${i}<br>second line<br>third line</td></tr>`)
+        });
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        scrollFixture.scrollTop = scrollFixture.scrollHeight;
+        scrollFixture.dispatchEvent(new Event('scroll'));
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const finalRow = scrollFixture.querySelector('tbody tr:last-child');
+        add('Wrapped rows stay visible when scrolling to the last contact',
+          finalRow.textContent.startsWith('199') &&
+          finalRow.getBoundingClientRect().bottom <= scrollFixture.getBoundingClientRect().bottom + 1);
         compactController.destroy();
         scrollFixture.remove();
 

@@ -2,6 +2,10 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.6.1 (2026-12-12)
+
+- Size report columns to their contents, wrap long labels and keep sticky headings aligned when rows change height.
+
 ## v6.6.0 (2026-12-12, phase 2 release candidate)
 
 ### 6.4 engineering foundation

@@ -71,7 +71,7 @@
       overscan: 10,
       columnCount: bandCols.length + 9,
       emptyHtml: `<tr class="td1"><td colspan="${bandCols.length + 9}">No continent data available.</td></tr>`,
-      colgroupHtml: `<colgroup><col width="40px"/><col width="30px"/><col width="200px"/><col span="${qsoCols}" width="120px"/><col width="56px"/></colgroup>`,
+      colgroupHtml: `<colgroup><col/><col/><col/><col span="${qsoCols}"/><col/></colgroup>`,
       headerHtml: `
         <tr class="thc"><th rowspan="2">#</th><th colspan="2" rowspan="2">Continent</th><th colspan="${qsoCols}">QSOs</th><th rowspan="2">Map</th></tr>
         <tr class="thc">${bandHeaders}<th>All</th><th>%</th><th>CW</th><th>Digital</th><th>Phone</th></tr>

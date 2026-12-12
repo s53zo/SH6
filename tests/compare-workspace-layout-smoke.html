@@ -60,6 +60,32 @@
       }
 
       try {
+        if (document.readyState !== 'complete') {
+          await new Promise(resolve => window.addEventListener('load', resolve, {once: true}));
+        }
+        const report = document.createElement('div');
+        report.id = 'viewContainer';
+        report.style.width = '900px';
+        report.innerHTML = `<div class="virtual-table-shell"><table class="mtc">
+          <colgroup><col width="200"><col width="120"></colgroup>
+          <tr><th>Call</th><th>QSOs</th></tr>
+          <tr><td>TK/S53F</td><td>2</td></tr>
+        </table></div>`;
+        document.body.append(report);
+        const compact = report.querySelector('table');
+        const cell = compact.rows[1].cells[1];
+        add('Short columns shrink past legacy widths and avoid filling the viewport',
+          compact.offsetWidth < 200 && cell.offsetWidth < 70);
+        const singleLineHeight = cell.offsetHeight;
+        report.firstChild.className = 'compare-scroll';
+        report.style.width = '240px';
+        cell.textContent = 'This long description should stay inside the comparison panel and wrap at word boundaries.';
+        add('Long cell text wraps in the available comparison width',
+          compact.offsetWidth <= 240 && cell.offsetHeight > singleLineHeight && cell.scrollWidth <= cell.clientWidth + 1);
+        cell.textContent = 'longtoken'.repeat(30);
+        add('An unbroken value wraps within the cell', cell.scrollWidth <= cell.clientWidth + 1);
+        report.remove();
+
         const module = await import('../modules/compare/workspace-ui.js');
         let currentTimeLock = null;
         const renderer = module.createCompareWorkspaceRenderer({

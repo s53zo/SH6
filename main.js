@@ -181,7 +181,7 @@
 
   let reports = [];
 
-  const APP_VERSION = 'v6.6.0';
+  const APP_VERSION = 'v6.6.1';
   const EMPTY_ANALYSIS_RESOURCE_LIST = Object.freeze([]);
   const performanceTimeline = {
     events: [],
@@ -285,40 +285,40 @@
   ]);
   const COMPARE_PERSPECTIVE_STORAGE_KEY = 'sh6_compare_perspectives_v1';
   const COMPARE_PERSPECTIVE_LIMIT = 12;
-  const COMPARE_WORKSPACE_MODULE_URL = './modules/compare/workspace-ui.js?v=6.6.0';
-  const COMPARE_CONTROLLER_RUNTIME_MODULE_URL = './modules/compare/controller-runtime.js?v=6.6.0';
-  const COMPARE_INSIGHTS_MODEL_MODULE_URL = './modules/compare/insights-model.js?v=6.6.0';
-  const COMPARE_INSIGHTS_UI_MODULE_URL = './modules/compare/insights-ui.js?v=6.6.0';
-  const RETAINED_RUNTIME_MODULE_URL = './modules/reports/retained-runtime.js?v=6.6.0';
-  const NAVIGATION_RUNTIME_MODULE_URL = './modules/ui/navigation-runtime.js?v=6.6.0';
-  const STORAGE_RUNTIME_MODULE_URL = './modules/storage/runtime.js?v=6.6.0';
-  const ARCHIVE_CLIENT_MODULE_URL = './modules/archive/client.js?v=6.6.0';
-  const ARCHIVE_SEARCH_RUNTIME_MODULE_URL = './modules/archive/search-runtime.js?v=6.6.0';
-  const LOAD_PANEL_RUNTIME_MODULE_URL = './modules/ui/load-panel-runtime.js?v=6.6.0';
-  const ANALYSIS_CONTROLS_RUNTIME_MODULE_URL = './modules/ui/analysis-controls-runtime.js?v=6.6.0';
-  const COACH_RUNTIME_MODULE_URL = './modules/coach/runtime.js?v=6.6.0';
-  const CANVAS_ZOOM_RUNTIME_MODULE_URL = './modules/ui/canvas-zoom-runtime.js?v=6.6.0';
-  const RBN_SIGNAL_EXPORT_RUNTIME_MODULE_URL = './modules/spots/signal-export-runtime.js?v=6.6.0';
-  const SPOTS_COMPARE_RUNTIME_MODULE_URL = './modules/spots/compare-runtime.js?v=6.6.0';
-  const SPOTS_DRILLDOWN_RUNTIME_MODULE_URL = './modules/spots/drilldown-runtime.js?v=6.6.0';
-  const SPOTS_COACH_SUMMARY_RUNTIME_MODULE_URL = './modules/spots/coach-summary-runtime.js?v=6.6.0';
-  const SPOTS_DIAGNOSTICS_RUNTIME_MODULE_URL = './modules/spots/diagnostics-runtime.js?v=6.6.0';
-  const SPOTS_CHARTS_RUNTIME_MODULE_URL = './modules/spots/charts-runtime.js?v=6.6.0';
-  const SPOTS_DATA_RUNTIME_MODULE_URL = './modules/spots/data-runtime.js?v=6.6.0';
-  const SPOTS_ACTIONS_RUNTIME_MODULE_URL = './modules/spots/actions-runtime.js?v=6.6.0';
-  const RBN_COMPARE_CHART_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-chart-runtime.js?v=6.6.0';
-  const RBN_COMPARE_VIEW_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-view-runtime.js?v=6.6.0';
-  const RBN_COMPARE_MODEL_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-model-runtime.js?v=6.6.0';
-  const RBN_COMPARE_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-runtime.js?v=6.6.0';
-  const INVESTIGATION_ACTIONS_RUNTIME_MODULE_URL = './modules/ui/investigation-actions-runtime.js?v=6.6.0';
-  const INVESTIGATION_WORKSPACE_MODULE_URL = './modules/reports/investigation-workspace.js?v=6.6.0';
-  const SESSION_CODEC_MODULE_URL = './modules/session/codec.js?v=6.6.0';
-  const SESSION_PERSPECTIVES_MODULE_URL = './modules/session/perspectives.js?v=6.6.0';
-  const EXPORT_RUNTIME_MODULE_URL = './modules/export/runtime.js?v=6.6.0';
-  const QTC_RUNTIME_MODULE_URL = './modules/qtc/runtime.js?v=6.6.0';
-  const MULTIPLIER_OPPORTUNITIES_MODEL_MODULE_URL = './modules/multipliers/opportunities-model.js?v=6.6.0';
-  const MULTIPLIER_OPPORTUNITIES_VIEW_MODULE_URL = './modules/multipliers/opportunities-view.js?v=6.6.0';
-  const RADIO_RUNTIME_MODULE_URL = './modules/radio/runtime.js?v=6.6.0';
+  const COMPARE_WORKSPACE_MODULE_URL = './modules/compare/workspace-ui.js?v=6.6.1';
+  const COMPARE_CONTROLLER_RUNTIME_MODULE_URL = './modules/compare/controller-runtime.js?v=6.6.1';
+  const COMPARE_INSIGHTS_MODEL_MODULE_URL = './modules/compare/insights-model.js?v=6.6.1';
+  const COMPARE_INSIGHTS_UI_MODULE_URL = './modules/compare/insights-ui.js?v=6.6.1';
+  const RETAINED_RUNTIME_MODULE_URL = './modules/reports/retained-runtime.js?v=6.6.1';
+  const NAVIGATION_RUNTIME_MODULE_URL = './modules/ui/navigation-runtime.js?v=6.6.1';
+  const STORAGE_RUNTIME_MODULE_URL = './modules/storage/runtime.js?v=6.6.1';
+  const ARCHIVE_CLIENT_MODULE_URL = './modules/archive/client.js?v=6.6.1';
+  const ARCHIVE_SEARCH_RUNTIME_MODULE_URL = './modules/archive/search-runtime.js?v=6.6.1';
+  const LOAD_PANEL_RUNTIME_MODULE_URL = './modules/ui/load-panel-runtime.js?v=6.6.1';
+  const ANALYSIS_CONTROLS_RUNTIME_MODULE_URL = './modules/ui/analysis-controls-runtime.js?v=6.6.1';
+  const COACH_RUNTIME_MODULE_URL = './modules/coach/runtime.js?v=6.6.1';
+  const CANVAS_ZOOM_RUNTIME_MODULE_URL = './modules/ui/canvas-zoom-runtime.js?v=6.6.1';
+  const RBN_SIGNAL_EXPORT_RUNTIME_MODULE_URL = './modules/spots/signal-export-runtime.js?v=6.6.1';
+  const SPOTS_COMPARE_RUNTIME_MODULE_URL = './modules/spots/compare-runtime.js?v=6.6.1';
+  const SPOTS_DRILLDOWN_RUNTIME_MODULE_URL = './modules/spots/drilldown-runtime.js?v=6.6.1';
+  const SPOTS_COACH_SUMMARY_RUNTIME_MODULE_URL = './modules/spots/coach-summary-runtime.js?v=6.6.1';
+  const SPOTS_DIAGNOSTICS_RUNTIME_MODULE_URL = './modules/spots/diagnostics-runtime.js?v=6.6.1';
+  const SPOTS_CHARTS_RUNTIME_MODULE_URL = './modules/spots/charts-runtime.js?v=6.6.1';
+  const SPOTS_DATA_RUNTIME_MODULE_URL = './modules/spots/data-runtime.js?v=6.6.1';
+  const SPOTS_ACTIONS_RUNTIME_MODULE_URL = './modules/spots/actions-runtime.js?v=6.6.1';
+  const RBN_COMPARE_CHART_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-chart-runtime.js?v=6.6.1';
+  const RBN_COMPARE_VIEW_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-view-runtime.js?v=6.6.1';
+  const RBN_COMPARE_MODEL_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-model-runtime.js?v=6.6.1';
+  const RBN_COMPARE_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-runtime.js?v=6.6.1';
+  const INVESTIGATION_ACTIONS_RUNTIME_MODULE_URL = './modules/ui/investigation-actions-runtime.js?v=6.6.1';
+  const INVESTIGATION_WORKSPACE_MODULE_URL = './modules/reports/investigation-workspace.js?v=6.6.1';
+  const SESSION_CODEC_MODULE_URL = './modules/session/codec.js?v=6.6.1';
+  const SESSION_PERSPECTIVES_MODULE_URL = './modules/session/perspectives.js?v=6.6.1';
+  const EXPORT_RUNTIME_MODULE_URL = './modules/export/runtime.js?v=6.6.1';
+  const QTC_RUNTIME_MODULE_URL = './modules/qtc/runtime.js?v=6.6.1';
+  const MULTIPLIER_OPPORTUNITIES_MODEL_MODULE_URL = './modules/multipliers/opportunities-model.js?v=6.6.1';
+  const MULTIPLIER_OPPORTUNITIES_VIEW_MODULE_URL = './modules/multipliers/opportunities-view.js?v=6.6.1';
+  const RADIO_RUNTIME_MODULE_URL = './modules/radio/runtime.js?v=6.6.1';
   const SQLJS_BASE_URLS = [
     'https://cdn.jsdelivr.net/npm/sql.js@1.8.0/dist/',
     'https://unpkg.com/sql.js@1.8.0/dist/'
@@ -1935,7 +1935,7 @@
 
   function loadAgentRuntimeModule() {
     if (!agentRuntimeModulePromise) {
-      agentRuntimeModulePromise = import('./modules/agents/runtime.js?v=6.6.0')
+      agentRuntimeModulePromise = import('./modules/agents/runtime.js?v=6.6.1')
         .catch(() => null);
     }
     return agentRuntimeModulePromise;
@@ -2031,7 +2031,7 @@
 
   function loadDurableStorageModule() {
     if (!durableStorageModulePromise) {
-      durableStorageModulePromise = import('./modules/storage/persistence.js?v=6.6.0')
+      durableStorageModulePromise = import('./modules/storage/persistence.js?v=6.6.1')
         .catch(() => null);
     }
     return durableStorageModulePromise;
@@ -2182,8 +2182,8 @@
 
   async function loadMultiplierOverviewModule() {
     const [model, view] = await Promise.all([
-      import('./modules/multipliers/overview-model.js?v=6.6.0'),
-      import('./modules/multipliers/overview-view.js?v=6.6.0')
+      import('./modules/multipliers/overview-model.js?v=6.6.1'),
+      import('./modules/multipliers/overview-view.js?v=6.6.1')
     ]);
     multiplierOverviewRuntime = { ...model, ...view };
   }
@@ -5438,7 +5438,7 @@
     table.style.removeProperty('--sticky-header-total');
     for (let i = 1; i <= 4; i += 1) {
       table.style.removeProperty(`--sticky-col-${i}-left`);
-      table.style.removeProperty(`--sticky-col-${i}-width`);
+      table.style.removeProperty(`--header-top-${i - 1}`);
     }
     const cells = Array.from(table.querySelectorAll('.sticky-head-cell, .sticky-col-cell'));
     cells.forEach((cell) => {
@@ -5472,20 +5472,24 @@
   function applyStickyHeaders(table) {
     const headerRows = collectStickyHeaderRows(table);
     if (!headerRows.length) return;
-    let topOffset = 0;
     headerRows.forEach((row, idx) => {
-      const rowHeight = Math.max(20, Math.ceil(row.getBoundingClientRect().height || row.offsetHeight || 0));
-      const cells = Array.from(row.cells || []);
-      cells.forEach((cell) => {
-        if (!(cell instanceof HTMLTableCellElement)) return;
+      for (const cell of row.cells) {
         cell.classList.add('sticky-head-cell');
         cell.style.position = 'sticky';
-        cell.style.top = `${topOffset}px`;
+        cell.style.top = `var(--header-top-${idx}, 0px)`;
         cell.style.zIndex = String(20 - idx);
-      });
-      topOffset += rowHeight;
+      }
     });
-    table.style.setProperty('--sticky-header-total', `${topOffset}px`);
+    const alignHeaders = () => {
+      let top = 0;
+      headerRows.forEach((row, idx) => {
+        table.style.setProperty(`--header-top-${idx}`, `${top}px`);
+        top += row.getBoundingClientRect().height;
+      });
+      table.style.setProperty('--sticky-header-total', `${top}px`);
+    };
+    alignHeaders();
+    if (headerRows.length > 1) headerRows.forEach(row => observeTableSize(row, alignHeaders));
     table.classList.add('sticky-head');
   }
 
@@ -5514,39 +5518,27 @@
     return shouldStickyTable(table, baseId) ? 1 : 0;
   }
 
-  function resolveStickyColumnWidths(table, columnCount) {
-    const rows = Array.from(table.rows || []);
-    const headerCtx = resolveHeaderGridForTable(table);
-    const widths = [];
-    for (let col = 0; col < columnCount; col += 1) {
-      let width = 0;
-      const sampleRows = rows.slice(0, 60);
-      sampleRows.forEach((row) => {
-        const cell = getCellByColumnWithHeaderGrid(row, col, headerCtx);
-        if (!(cell instanceof HTMLTableCellElement)) return;
-        // Ignore spanning cells (footer/separator rows) when sizing sticky columns.
-        if ((cell.colSpan || 1) !== 1) return;
-        const measured = Math.ceil(cell.getBoundingClientRect().width || cell.offsetWidth || 0);
-        if (measured > width) width = measured;
+  // Wrapped headings and late-mounted virtual rows change table geometry.
+  // Observe only the cells that determine offsets for the current report.
+  let reportTableObserver;
+  const tableSizeCallbacks = new WeakMap();
+  function observeTableSize(element, callback) {
+    if (typeof ResizeObserver !== 'function') return;
+    if (!reportTableObserver) {
+      reportTableObserver = new ResizeObserver(entries => {
+        const callbacks = new Set(entries.map(entry => tableSizeCallbacks.get(entry.target)));
+        callbacks.forEach(update => update?.());
       });
-      widths.push(Math.max(34, width || 0));
     }
-    return widths;
+    tableSizeCallbacks.set(element, callback);
+    reportTableObserver.observe(element);
   }
 
   function applyStickyColumns(table, columnCount) {
     const count = Math.max(0, Math.min(4, columnCount || 0));
     if (!count) return;
-    const widths = resolveStickyColumnWidths(table, count);
     const headerCtx = resolveHeaderGridForTable(table);
-    const offsets = [];
-    let left = 0;
-    for (let i = 0; i < widths.length; i += 1) {
-      offsets.push(left);
-      table.style.setProperty(`--sticky-col-${i + 1}-left`, `${left}px`);
-      table.style.setProperty(`--sticky-col-${i + 1}-width`, `${widths[i]}px`);
-      left += widths[i];
-    }
+    const samples = [];
     const rows = Array.from(table.rows || []);
     rows.forEach((row) => {
       const seen = new Set();
@@ -5559,11 +5551,21 @@
         const stickyClass = `sticky-col-${col + 1}`;
         cell.classList.add('sticky-col-cell', stickyClass);
         cell.style.position = 'sticky';
-        cell.style.left = `${offsets[col]}px`;
+        cell.style.left = `var(--sticky-col-${col + 1}-left, 0px)`;
+        samples[col] ??= cell;
         const isHeaderCell = cell.classList.contains('sticky-head-cell') || row.classList.contains('thc');
         cell.style.zIndex = String(isHeaderCell ? (40 - col) : (8 - col));
       }
     });
+    const alignColumns = () => {
+      let left = 0;
+      samples.forEach((cell, index) => {
+        table.style.setProperty(`--sticky-col-${index + 1}-left`, `${left}px`);
+        left += cell.getBoundingClientRect().width;
+      });
+    };
+    alignColumns();
+    samples.slice(0, -1).forEach(cell => observeTableSize(cell, alignColumns));
     table.classList.add(`sticky-cols-${count}`);
     if (count >= 1) table.classList.add('sticky-first');
   }
@@ -5683,6 +5685,7 @@
   function wrapWideTables(container, reportId) {
     if (!container) return;
     const baseId = getBaseReportId(reportId);
+    reportTableObserver?.disconnect();
     const stickyAllowed = !state.compareEnabled || state.compareStickyEnabled;
     const tables = Array.from(container.querySelectorAll('table.mtc, table.log-table, table.fields-map'));
     tables.forEach((table) => {
@@ -9380,7 +9383,7 @@
     button.disabled = true;
     try {
       if (!propagationUI) {
-        const module = await import('./modules/propagation-ui.js?v=6.6.0');
+        const module = await import('./modules/propagation-ui.js?v=6.6.1');
         propagationUI ??= module.createPropagationUI(updatePropagationStatus);
       }
       // An enrichment refresh can replace the button while the lazy module loads.
@@ -13132,7 +13135,7 @@
   function renderPrefixesTable(rows) {
     return `
       <table class="mtc" style="margin-top:5px;margin-bottom:10px;">
-        <colgroup><col width="40px" span="3" align="center"/><col width="200px" align="left"/><col span="2" width="40px" align="center"/></colgroup>
+        <colgroup><col span="3" align="center"/><col align="left"/><col span="2" align="center"/></colgroup>
         <tr class="thc"><th>#</th><th>Cont.</th><th>ID</th><th>Country</th><th>Count</th><th>% of pfx</th><th>Worked pfx</th></tr>
         ${joinTableRows(rows)}
       </table>
@@ -13152,7 +13155,7 @@
       overscan: 10,
       columnCount: 7,
       emptyHtml: '<tr class="td1"><td colspan="7">No prefix data available.</td></tr>',
-      colgroupHtml: '<colgroup><col width="40px" span="3" align="center"/><col width="200px" align="left"/><col span="2" width="40px" align="center"/></colgroup>',
+      colgroupHtml: '<colgroup><col span="3" align="center"/><col align="left"/><col span="2" align="center"/></colgroup>',
       headerHtml: '<tr class="thc"><th>#</th><th>Cont.</th><th>ID</th><th>Country</th><th>Count</th><th>% of pfx</th><th>Worked pfx</th></tr>'
     });
   }
@@ -13839,7 +13842,7 @@
     const bandHeaders = bands.map((b) => `<th>${escapeHtml(formatBandLabel(b))}</th>`).join('');
     return `
       <table class="mtc" style="margin-top:5px;margin-bottom:10px;text-align:right;">
-        <colgroup><col width="100px" align="center"/><col span="${bands.length + 1}" width="60px"/><col width="56px"/></colgroup>
+        <colgroup><col align="center"/><col span="${bands.length + 1}"/><col/></colgroup>
         <tr class="thc"><th rowspan="2">Heading, &#176;</th><th colspan="${qsoCols}">QSOs</th><th colspan="2" rowspan="2">%</th><th rowspan="2">Map</th></tr>
         <tr class="thc">${bandHeaders}<th>All</th></tr>
         ${joinTableRows(rows)}
@@ -13873,7 +13876,7 @@
       overscan: 10,
       columnCount: bands.length + 5,
       emptyHtml: `<tr class="td1"><td colspan="${bands.length + 5}">No heading data available.</td></tr>`,
-      colgroupHtml: `<colgroup><col width="100px" align="center"/><col span="${bands.length + 1}" width="60px"/><col width="56px"/></colgroup>`,
+      colgroupHtml: `<colgroup><col align="center"/><col span="${bands.length + 1}"/><col/></colgroup>`,
       headerHtml: `
         <tr class="thc"><th rowspan="2">Heading, &#176;</th><th colspan="${qsoCols}">QSOs</th><th colspan="2" rowspan="2">%</th><th rowspan="2">Map</th></tr>
         <tr class="thc">${bandHeaders}<th>All</th></tr>
@@ -15980,8 +15983,8 @@
     refreshOpportunityReport();
     try {
       const [service, transport] = await Promise.all([
-        import('./modules/multipliers/opportunity-propagation.js?v=6.6.0'),
-        import('./modules/propagation.js?v=6.6.0')
+        import('./modules/multipliers/opportunity-propagation.js?v=6.6.1'),
+        import('./modules/propagation.js?v=6.6.1')
       ]);
       if (opportunityPropagation !== job) return;
       opportunityPropagationClient ??= transport.createPropagationClient();
@@ -17053,12 +17056,12 @@
     if(!integrityModules) {
       if(integrityLoadError) return `<p class="state-warning">Log integrity review unavailable: ${escapeHtml(integrityLoadError)}. Reload to retry.</p>`;
       if(!integrityLoading) integrityLoading=Promise.all([
-        import('./modules/integrity/model.js?v=6.6.0'),
-        import('./modules/integrity/view.js?v=6.6.0'),
-        import('./modules/integrity/evidence.js?v=6.6.0'),
-        import('./modules/integrity/impact.js?v=6.6.0'),
-        import('./modules/integrity/spots.js?v=6.6.0'),
-        import('./modules/integrity/spot-view.js?v=6.6.0')
+        import('./modules/integrity/model.js?v=6.6.1'),
+        import('./modules/integrity/view.js?v=6.6.1'),
+        import('./modules/integrity/evidence.js?v=6.6.1'),
+        import('./modules/integrity/impact.js?v=6.6.1'),
+        import('./modules/integrity/spots.js?v=6.6.1'),
+        import('./modules/integrity/spot-view.js?v=6.6.1')
       ]).then(([model,view,evidence,impact,spots,spotView])=>{integrityModules={...model,...view,...evidence,...impact,...spots,...spotView};renderActiveReport();})
         .catch(error=>{integrityLoading=null;integrityLoadError=error.message;renderActiveReport();});
       return '<p>Loading log integrity review…</p>';

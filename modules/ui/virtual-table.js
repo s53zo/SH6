@@ -128,7 +128,45 @@ function appendRenderedRow(target, output, documentRef, fallbackColumnCount) {
   target.append(row);
 }
 
-function resolveRange(scrollTop, viewportHeight, rowHeight, totalRows, overscan) {
+// Keep the fixed-height fast path until a cell wraps. Store only the extra
+// height of measured rows so scrolling never has to mount offscreen records.
+function createRowLayout(state) {
+  const extras = new Map();
+
+  function offset(index) {
+    let top = index * state.rowHeight;
+    for (const [row, extra] of extras) {
+      if (row < index) top += extra;
+    }
+    return top;
+  }
+
+  function indexAt(top) {
+    if (!extras.size) return Math.floor(top / state.rowHeight);
+    let low = 0;
+    let high = state.rows.length;
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2);
+      if (offset(mid + 1) <= top) low = mid + 1;
+      else high = mid;
+    }
+    return low;
+  }
+
+  function measure(rows, start) {
+    for (const row of rows) {
+      if (row.classList.contains('virtual-spacer-row')) continue;
+      const extra = row.getBoundingClientRect().height - state.rowHeight;
+      if (extra > 0) extras.set(start, extra);
+      else extras.delete(start);
+      start++;
+    }
+  }
+
+  return { offset, indexAt, measure, reset: () => extras.clear() };
+}
+
+function resolveRange(scrollTop, viewportHeight, layout, totalRows, overscan) {
   if (!totalRows) {
     return {
       start: 0,
@@ -141,9 +179,8 @@ function resolveRange(scrollTop, viewportHeight, rowHeight, totalRows, overscan)
   }
 
   const maxIndex = totalRows - 1;
-  const visibleStart = clamp(Math.floor(Math.max(0, scrollTop) / rowHeight), 0, maxIndex);
-  const visibleCount = Math.max(1, Math.ceil(Math.max(viewportHeight, rowHeight) / rowHeight));
-  const visibleEnd = clamp(visibleStart + visibleCount, visibleStart + 1, totalRows);
+  const visibleStart = clamp(layout.indexAt(Math.max(0, scrollTop)), 0, maxIndex);
+  const visibleEnd = clamp(layout.indexAt(scrollTop + viewportHeight - 1) + 1, visibleStart + 1, totalRows);
   const start = clamp(visibleStart - overscan, 0, maxIndex);
   const end = clamp(visibleEnd + overscan, start + 1, totalRows);
 
@@ -152,8 +189,8 @@ function resolveRange(scrollTop, viewportHeight, rowHeight, totalRows, overscan)
     end,
     visibleStart,
     visibleEnd,
-    topHeight: start * rowHeight,
-    bottomHeight: Math.max(0, (totalRows - end) * rowHeight)
+    topHeight: layout.offset(start),
+    bottomHeight: layout.offset(totalRows) - layout.offset(end)
   };
 }
 
@@ -196,7 +233,9 @@ export function mountVirtualTable(config = {}) {
   let destroyed = false;
   let rafId = 0;
   let lastRenderKey = '';
-  let lastRange = resolveRange(0, 0, state.rowHeight, state.rows.length, state.overscan);
+  const layout = createRowLayout(state);
+  let measuredWidth = 0;
+  let lastRange = resolveRange(0, 0, layout, state.rows.length, state.overscan);
   let resizeObserver = null;
 
   function emitRangeChange(range) {
@@ -245,6 +284,7 @@ export function mountVirtualTable(config = {}) {
         row.style.height = `${state.rowHeight}px`;
       }
     });
+    layout.measure(tableBody.children, range.start);
     if (focusedRow && controlIndex >= 0) {
       const row = tableBody.querySelector(`tr[aria-rowindex="${focusedRow}"]`);
       const replacement = row?.cells[focusedCell.cellIndex]?.querySelectorAll('a, button')[controlIndex];
@@ -276,16 +316,20 @@ export function mountVirtualTable(config = {}) {
           tableBody.replaceChildren();
         }
         lastRenderKey = emptyKey;
-        lastRange = resolveRange(0, 0, state.rowHeight, 0, state.overscan);
+        lastRange = resolveRange(0, 0, layout, 0, state.overscan);
         emitRangeChange(lastRange);
       }
       return;
     }
 
+    if (scrollHost.clientWidth !== measuredWidth) {
+      measuredWidth = scrollHost.clientWidth;
+      layout.reset();
+    }
     const nextRange = resolveRange(
       scrollHost.scrollTop,
       Math.max(scrollHost.clientHeight || 0, state.rowHeight),
-      state.rowHeight,
+      layout,
       totalRows,
       state.overscan
     );
@@ -301,7 +345,11 @@ export function mountVirtualTable(config = {}) {
 
     if (!force && nextKey === lastRenderKey) return;
 
+    // Mounting wrapped rows at the end can extend the estimated scroll area.
+    const atBottom = nextRange.end === totalRows && scrollHost.scrollTop > 0
+      && scrollHost.scrollTop + scrollHost.clientHeight >= scrollHost.scrollHeight - 1;
     renderRows(nextRange, leadingRows);
+    if (atBottom) scrollHost.scrollTop = scrollHost.scrollHeight;
     lastRenderKey = nextKey;
     lastRange = nextRange;
     emitRangeChange(nextRange);
@@ -335,6 +383,7 @@ export function mountVirtualTable(config = {}) {
   return {
     update(next = {}) {
       if (destroyed) return;
+      layout.reset();
       if (Array.isArray(next.rows)) state.rows = next.rows.slice();
       if (next.rowHeight != null) {
         state.rowHeight = Math.max(MIN_ROW_HEIGHT, toFiniteNumber(next.rowHeight, state.rowHeight));
@@ -384,14 +433,14 @@ export function mountVirtualTable(config = {}) {
       );
       const align = normalizeAlign(typeof options === 'string' ? options : options.align);
       const viewportHeight = Math.max(scrollHost.clientHeight || 0, state.rowHeight);
-      const rowTop = safeIndex * state.rowHeight;
-      const rowBottom = rowTop + state.rowHeight;
+      const rowTop = layout.offset(safeIndex);
+      const rowBottom = layout.offset(safeIndex + 1);
       const viewportTop = scrollHost.scrollTop;
       const viewportBottom = viewportTop + viewportHeight;
       let nextTop = rowTop;
 
       if (align === 'center') {
-        nextTop = Math.max(0, rowTop - Math.floor((viewportHeight - state.rowHeight) / 2));
+        nextTop = Math.max(0, rowTop - Math.floor((viewportHeight - (rowBottom - rowTop)) / 2));
       } else if (align === 'end') {
         nextTop = Math.max(0, rowBottom - viewportHeight);
       } else if (align === 'auto') {

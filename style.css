@@ -1817,15 +1817,15 @@ body.analysis-mode-dxer .load-tip-badge {
 
 @media (min-width: 768px) {
   .compare-grid.compare-narrow.compare-count-2 {
-    grid-template-columns: max-content max-content;
+    grid-template-columns: repeat(2, fit-content(calc(50% - 6px)));
   }
 
   .compare-grid.compare-narrow.compare-count-3 {
-    grid-template-columns: repeat(3, max-content);
+    grid-template-columns: repeat(3, fit-content(calc(33.333% - 8px)));
   }
 
   .compare-grid.compare-narrow.compare-count-4 {
-    grid-template-columns: repeat(4, max-content);
+    grid-template-columns: repeat(4, fit-content(calc(25% - 9px)));
   }
 
   .compare-grid.compare-stack.compare-narrow.compare-count-2,
@@ -1865,11 +1865,6 @@ body.analysis-mode-dxer .load-tip-badge {
 .compare-scroll table {
   width: auto !important;
   display: inline-table;
-}
-
-.compare-scroll table.mtc {
-  max-width: none;
-  min-width: max-content;
 }
 
 .compare-scroll.compare-scroll-wrap table {
@@ -2074,10 +2069,6 @@ body.analysis-mode-dxer .load-tip-badge {
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable both-edges;
-}
-
-.virtual-table-shell table {
-  min-width: 100%;
 }
 
 .virtual-spacer-row td {
@@ -3482,6 +3473,8 @@ body.analysis-mode-dxer .load-tip-badge {
 }
 
 .log-search input[type="text"] {
+  max-width: 100%;
+  box-sizing: border-box;
   text-transform: uppercase;
   font-family: "Courier New", Courier, monospace;
   font-weight: bold;
@@ -3588,22 +3581,6 @@ th, td {
   background-clip: padding-box;
 }
 
-.sticky-cols-1 .sticky-col-1 {
-  min-width: var(--sticky-col-1-width, auto);
-}
-
-.sticky-cols-2 .sticky-col-2 {
-  min-width: var(--sticky-col-2-width, auto);
-}
-
-.sticky-cols-3 .sticky-col-3 {
-  min-width: var(--sticky-col-3-width, auto);
-}
-
-.sticky-cols-4 .sticky-col-4 {
-  min-width: var(--sticky-col-4-width, auto);
-}
-
 .report-jumpbar {
   display: flex;
   flex-wrap: wrap;
@@ -3662,47 +3639,6 @@ table.mtc {
   width: max-content;
   max-width: 100%;
   table-layout: auto;
-}
-
-table.mtc.countries-month-heatmap-table {
-  width: max-content;
-  max-width: none;
-  min-width: max-content;
-  table-layout: fixed;
-}
-
-/* In compare panels, keep wide Spots/RBN matrices wider than the viewport so horizontal panning works. */
-.compare-scroll table.mtc {
-  width: max-content !important;
-  max-width: none !important;
-  min-width: max-content;
-}
-
-.compare-scroll table.mtc.countries-month-heatmap-table {
-  width: max-content !important;
-  max-width: none !important;
-  min-width: max-content !important;
-  table-layout: fixed;
-}
-
-.countries-month-heatmap-table col.countries-month-col-index {
-  width: 34px;
-}
-
-.countries-month-heatmap-table col.countries-month-col-prefix {
-  width: 55px;
-}
-
-.countries-month-heatmap-table col.countries-month-col-country {
-  width: 150px;
-}
-
-.countries-month-heatmap-table col.countries-month-col-total {
-  width: 118px;
-}
-
-.countries-month-heatmap-table col.countries-month-col-month {
-  width: 58px;
 }
 
 .countries-month-heatmap-table .countries-month-index-cell,
@@ -7243,4 +7179,64 @@ sh6-propagation button {
 
 .log-propagation-dialog details {
   margin-bottom: 1rem;
+}
+
+/* Let report data determine column widths, even in narrow comparison panels. */
+@media screen {
+  #viewContainer .virtual-table-shell {
+    width: fit-content;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  :is(#viewContainer, .site-pages) table {
+    width: auto !important;
+    min-width: 0;
+    max-width: 100%;
+    table-layout: auto;
+  }
+
+  :is(#viewContainer, .site-pages) :is(col, colgroup) {
+    width: auto;
+  }
+
+  :is(#viewContainer, .site-pages) :is(td, th) {
+    padding: 2px 4px;
+    width: auto;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  :is(#viewContainer, .site-pages) :is(td, th):not([colspan]) {
+    max-width: min(44ch, 50vw);
+  }
+
+  #viewContainer [data-virtual-body="log"] td:nth-child(2) {
+    min-width: 12ch;
+  }
+
+  #viewContainer :is(.minute-grid-table, .fields-map) :is(td, th) {
+    padding-inline: 2px;
+  }
+
+  #viewContainer td:has(> .sum) {
+    min-width: 6em;
+  }
+
+  #viewContainer :is(.wrap-cell, .minute-list) {
+    overflow-wrap: anywhere;
+    min-width: 10ch;
+  }
+
+  #viewContainer .sort-link {
+    max-width: 100%;
+    gap: 3px;
+    white-space: normal;
+    overflow-wrap: inherit;
+  }
+
+  #viewContainer .sort-indicator {
+    flex-shrink: 0;
+  }
 }

@@ -66,7 +66,7 @@
       rowHeight: 28,
       overscan: 12,
       emptyHtml: `<tr class="td1"><td colspan="${columns}">No country data available.</td></tr>`,
-      colgroupHtml: `<colgroup><col width="40px" span="3" align="center"/><col align="left"/><col span="${columns - 4}" width="40px" align="center"/></colgroup>`,
+      colgroupHtml: `<colgroup><col span="3" align="center"/><col align="left"/><col span="${columns - 4}" align="center"/></colgroup>`,
       footerHtml: mapAllFooter(columns)
     };
   }

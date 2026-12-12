@@ -33,7 +33,7 @@ const modes = new Set([
   'JT9',
   'WSPR'
 ]);
-function transmissionMode(spot) {
+export function transmissionMode(spot) {
   for (const value of [spot?.txMode, spot?.mode]) {
     const mode = String(value || '')
       .trim()

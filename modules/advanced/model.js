@@ -206,6 +206,10 @@ export function runSegments(rows) {
     let run;
     for (const e of stream) {
       const khz = e.qso.freq * 1000;
+      // Scoring groups distinct digital modes as DIG. A mode change breaks a RUN.
+      const mode = String(e.qso.raw?.SUBMODE || e.qso.mode || e.mode || '')
+        .trim()
+        .toUpperCase();
       if (e.style !== 'RUN' || !Number.isFinite(khz) || khz <= 0) {
         run = null;
         continue;
@@ -213,11 +217,11 @@ export function runSegments(rows) {
       if (
         !run ||
         e.band !== run.band ||
-        e.mode !== run.mode ||
+        mode !== run.mode ||
         Math.abs(khz - run.khz) > 1 ||
         e.ts - run.end > 5 * minute
       ) {
-        run = { start: e.ts, end: e.ts, band: e.band, radio: e.radio, mode: e.mode, khz, rows: [] };
+        run = { start: e.ts, end: e.ts, band: e.band, radio: e.radio, mode, khz, rows: [] };
         runs.push(run);
       }
       run.rows.push(e);

@@ -1,5 +1,6 @@
 import {
   minute,
+  floorTime,
   hour,
   day,
   group,
@@ -15,7 +16,13 @@ import {
   eligibleRepeats,
   planHours
 } from './model.js?v=6.8.0';
-import { matchSignals, signalsByDirection, openingWindows, spotImpact } from './evidence.js?v=6.8.0';
+import {
+  transmissionMode,
+  matchSignals,
+  signalsByDirection,
+  openingWindows,
+  spotImpact
+} from './evidence.js?v=6.8.0';
 import { escape, utc, radio, signed, number, metrics, note, select, action } from './display.js?v=6.8.0';
 
 const pct = (n) => (Number.isFinite(n) ? number(100 * n) + '%' : '—');
@@ -178,7 +185,7 @@ function openings(ctx) {
     (w) => w.own.length + w.peer.length + w.rbn.length + w.cluster.length >= settings.minimum
   );
 
-  const delay = (w) => (w.own.length ? duration(w.start, w.own[0].ts) : null);
+  const delay = (w) => (w.own.length ? Math.floor((w.own[0].ts - w.start) / minute) : null);
   const signals = (spots, title) =>
     spots.length
       ? ui.link(spots.length, spots, title, ['UTC', 'Spotter', 'kHz', 'SNR'], (s) => [
@@ -370,11 +377,15 @@ function runs({ a, ui, settings }) {
   // A contact on a hidden band still interrupts a run on this transmitter.
   const segments = runSegments(a.source.dated).filter((r) => !settings.band || r.band === settings.band);
   const list = segments
-    .map((r) => ({ ...r, ...summarize(r.rows), minutes: 1 + duration(r.start, r.end) }))
+    .map((r) => {
+      const from = floorTime(r.start, minute);
+      const until = floorTime(r.end, minute) + minute;
+      return { ...r, ...summarize(r.rows), from, until, minutes: (until - from) / minute };
+    })
     .sort((x, y) => y.count - x.count);
   return (
     note(
-      'At least three consecutive inferred RUN contacts per radio within 1 kHz of the starting frequency and gaps up to five minutes. Rates use inclusive logged minutes. Rounded band-only frequencies limit precision.'
+      'At least three consecutive inferred RUN contacts per radio within 1 kHz of the starting frequency and gaps up to five minutes. Rates and matching RBN samples use inclusive UTC minutes. RBN medians require a matching transmission mode. Rounded band-only frequencies limit precision.'
     ) +
     ui.table(
       [
@@ -392,8 +403,9 @@ function runs({ a, ui, settings }) {
       ],
       list,
       (r) => {
-        const heard = windowRows(a.rbn, r.start, r.end + minute).filter(
-          (s) => s.band === r.band && Math.abs(s.freqKHz - r.khz) <= 1
+        const mode = transmissionMode(r);
+        const heard = windowRows(a.rbn, r.from, r.until).filter(
+          (s) => mode && s.band === r.band && Math.abs(s.freqKHz - r.khz) <= 1 && transmissionMode(s) === mode
         );
         return [
           utc(r.start),

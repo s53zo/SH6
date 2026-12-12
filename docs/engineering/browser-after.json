@@ -1,0 +1,1212 @@
+{
+  "chrome": "159.0.8154.58",
+  "cases": [
+    {
+      "name": "CQWW",
+      "calls": [
+        "cn3a",
+        "cr3a",
+        "m6t",
+        "cr3w"
+      ],
+      "samples": [
+        {
+          "step": "startup",
+          "start": 0,
+          "now": 424,
+          "nodes": 533,
+          "rows": 0,
+          "requests": 64,
+          "transferBytes": 4357476,
+          "ms": 424,
+          "heapBytes": 15357816
+        },
+        {
+          "step": "A",
+          "start": 468.40000009536743,
+          "now": 2357,
+          "nodes": 564,
+          "rows": 0,
+          "requests": 69,
+          "transferBytes": 4822309,
+          "ms": 1888.5999999046326,
+          "heapBytes": 63669880
+        },
+        {
+          "step": "B",
+          "start": 2370.9000000953674,
+          "now": 4040.2000000476837,
+          "nodes": 571,
+          "rows": 0,
+          "requests": 69,
+          "transferBytes": 4822309,
+          "ms": 1669.2999999523163,
+          "heapBytes": 122629520
+        },
+        {
+          "step": "C",
+          "start": 4051.5,
+          "now": 5223.900000095367,
+          "nodes": 571,
+          "rows": 0,
+          "requests": 69,
+          "transferBytes": 4822309,
+          "ms": 1172.4000000953674,
+          "heapBytes": 159377856
+        },
+        {
+          "step": "D",
+          "start": 5231.700000047684,
+          "now": 6390.900000095367,
+          "nodes": 571,
+          "rows": 0,
+          "requests": 69,
+          "transferBytes": 4822309,
+          "ms": 1159.2000000476837,
+          "heapBytes": 209501288
+        },
+        {
+          "step": "main",
+          "start": 6394,
+          "now": 7173.600000143051,
+          "nodes": 1345,
+          "rows": 169,
+          "requests": 69,
+          "transferBytes": 4822309,
+          "ms": 779.6000001430511,
+          "heapBytes": 207598280
+        },
+        {
+          "step": "log",
+          "start": 7190.600000143051,
+          "now": 7457,
+          "nodes": 3577,
+          "rows": 104,
+          "requests": 69,
+          "transferBytes": 4822309,
+          "ms": 266.39999985694885,
+          "heapBytes": 186516096
+        },
+        {
+          "step": "filter",
+          "start": 7463.400000095367,
+          "now": 7690.700000047684,
+          "nodes": 3620,
+          "rows": 124,
+          "requests": 69,
+          "transferBytes": 4822309,
+          "ms": 227.29999995231628,
+          "heapBytes": 204972180
+        },
+        {
+          "step": "clear",
+          "start": 7703.600000143051,
+          "now": 7957.100000143051,
+          "nodes": 3577,
+          "rows": 104,
+          "requests": 69,
+          "transferBytes": 4822309,
+          "ms": 253.5,
+          "heapBytes": 189978568
+        },
+        {
+          "step": "all_callsigns",
+          "start": 7963.700000047684,
+          "now": 8073.400000095367,
+          "nodes": 2766,
+          "rows": 152,
+          "requests": 70,
+          "transferBytes": 4835712,
+          "ms": 109.70000004768372,
+          "heapBytes": 191856488
+        },
+        {
+          "step": "revisit",
+          "start": 8085.600000143051,
+          "now": 8273.5,
+          "nodes": 3577,
+          "rows": 104,
+          "requests": 70,
+          "transferBytes": 4835712,
+          "ms": 187.89999985694885,
+          "heapBytes": 199035996
+        }
+      ],
+      "appVersion": "v6.3.76",
+      "scriptStartMs": 96.60000014305115,
+      "navigation": {
+        "domContentLoadedMs": 102.90000009536743,
+        "loadEventMs": 105.20000004768372,
+        "transferSize": 25685,
+        "decodedBodySize": 25385
+      },
+      "events": [
+        {
+          "name": "script_start",
+          "atMs": 96.90000009536743
+        },
+        {
+          "name": "init_start",
+          "atMs": 100.70000004768372
+        },
+        {
+          "name": "init_complete",
+          "atMs": 217.5,
+          "warningCount": 0
+        },
+        {
+          "name": "report_ready",
+          "atMs": 401.80000019073486,
+          "reportId": "load_logs",
+          "durationMs": 184.40000009536743
+        },
+        {
+          "name": "start_interactive",
+          "atMs": 401.80000019073486
+        },
+        {
+          "name": "file_load_start",
+          "atMs": 468.40000009536743,
+          "inputBytes": 1679047,
+          "slotId": "A"
+        },
+        {
+          "name": "report_ready",
+          "atMs": 473.60000014305115,
+          "reportId": "load_logs",
+          "durationMs": 43.90000009536743
+        },
+        {
+          "name": "file_read_ready",
+          "atMs": 511.90000009536743,
+          "durationMs": 43.700000047683716,
+          "inputBytes": 1679047,
+          "slotId": "A"
+        },
+        {
+          "name": "worker_startup_ready",
+          "atMs": 555.4000000953674,
+          "durationMs": 30
+        },
+        {
+          "name": "worker_resources_ready",
+          "atMs": 567.9000000953674,
+          "durationMs": 42.59999990463257
+        },
+        {
+          "name": "worker_analysis_ready",
+          "atMs": 2213.4000000953674,
+          "durationMs": 1688.0999999046326,
+          "inputBytes": 1679047,
+          "qsoCount": 18446
+        },
+        {
+          "name": "log_ready",
+          "atMs": 2244.2000000476837,
+          "durationMs": 1719.3999998569489,
+          "inputBytes": 1679047,
+          "qsoCount": 18446,
+          "slotId": "A"
+        },
+        {
+          "name": "report_ready",
+          "atMs": 2350.9000000953674,
+          "reportId": "load_logs",
+          "durationMs": 23.799999952316284
+        },
+        {
+          "name": "file_load_start",
+          "atMs": 2370.9000000953674,
+          "inputBytes": 1437947,
+          "slotId": "B"
+        },
+        {
+          "name": "file_read_ready",
+          "atMs": 2770.4000000953674,
+          "durationMs": 399.59999990463257,
+          "inputBytes": 1437947,
+          "slotId": "B"
+        },
+        {
+          "name": "worker_analysis_ready",
+          "atMs": 3906.800000190735,
+          "durationMs": 1136.3000001907349,
+          "inputBytes": 1437947,
+          "qsoCount": 15796
+        },
+        {
+          "name": "log_ready",
+          "atMs": 3949,
+          "durationMs": 1178.5,
+          "inputBytes": 1437947,
+          "qsoCount": 15796,
+          "slotId": "B"
+        },
+        {
+          "name": "file_load_start",
+          "atMs": 4051.5,
+          "inputBytes": 1384179,
+          "slotId": "C"
+        },
+        {
+          "name": "report_ready",
+          "atMs": 4057.9000000953674,
+          "reportId": "load_logs",
+          "durationMs": 37.30000019073486
+        },
+        {
+          "name": "file_read_ready",
+          "atMs": 4092,
+          "durationMs": 40.59999990463257,
+          "inputBytes": 1384179,
+          "slotId": "C"
+        },
+        {
+          "name": "worker_analysis_ready",
+          "atMs": 5091.100000143051,
+          "durationMs": 999.1000001430511,
+          "inputBytes": 1384179,
+          "qsoCount": 15206
+        },
+        {
+          "name": "log_ready",
+          "atMs": 5127.800000190735,
+          "durationMs": 1035.7000000476837,
+          "inputBytes": 1384179,
+          "qsoCount": 15206,
+          "slotId": "C"
+        },
+        {
+          "name": "report_ready",
+          "atMs": 5207.300000190735,
+          "reportId": "load_logs",
+          "durationMs": 22.100000143051147
+        },
+        {
+          "name": "file_load_start",
+          "atMs": 5231.700000047684,
+          "inputBytes": 1379307,
+          "slotId": "D"
+        },
+        {
+          "name": "file_read_ready",
+          "atMs": 5273.800000190735,
+          "durationMs": 42.30000019073486,
+          "inputBytes": 1379307,
+          "slotId": "D"
+        },
+        {
+          "name": "worker_analysis_ready",
+          "atMs": 6270.200000047684,
+          "durationMs": 996.2999999523163,
+          "inputBytes": 1379307,
+          "qsoCount": 15152
+        },
+        {
+          "name": "log_ready",
+          "atMs": 6305.900000095367,
+          "durationMs": 1032,
+          "inputBytes": 1379307,
+          "qsoCount": 15152,
+          "slotId": "D"
+        },
+        {
+          "name": "report_ready",
+          "atMs": 6374.300000190735,
+          "reportId": "load_logs",
+          "durationMs": 14
+        },
+        {
+          "name": "report_ready",
+          "atMs": 7110.5,
+          "reportId": "main",
+          "durationMs": 715.9000000953674
+        },
+        {
+          "name": "report_ready",
+          "atMs": 7190,
+          "reportId": "main",
+          "durationMs": 37.69999980926514
+        },
+        {
+          "name": "worker_compare_ready",
+          "atMs": 7258.400000095367,
+          "durationMs": 23.200000047683716,
+          "qsoCount": 64600,
+          "slotCount": 4
+        },
+        {
+          "name": "report_ready",
+          "atMs": 7405.700000047684,
+          "reportId": "log",
+          "durationMs": 147.29999995231628
+        },
+        {
+          "name": "worker_compare_ready",
+          "atMs": 7529.100000143051,
+          "durationMs": 14.799999952316284,
+          "qsoCount": 64600,
+          "slotCount": 4
+        },
+        {
+          "name": "report_ready",
+          "atMs": 7656.700000047684,
+          "reportId": "log",
+          "durationMs": 127.59999990463257
+        },
+        {
+          "name": "worker_compare_ready",
+          "atMs": 7780.800000190735,
+          "durationMs": 14.100000143051147,
+          "qsoCount": 64600,
+          "slotCount": 4
+        },
+        {
+          "name": "report_ready",
+          "atMs": 7916.300000190735,
+          "reportId": "log",
+          "durationMs": 135.5
+        },
+        {
+          "name": "report_ready",
+          "atMs": 8009.5,
+          "reportId": "all_callsigns",
+          "durationMs": 45.5
+        },
+        {
+          "name": "report_ready",
+          "atMs": 8233,
+          "reportId": "log",
+          "durationMs": 147.19999980926514
+        }
+      ],
+      "longTasks": [
+        {
+          "startMs": 261.40000009536743,
+          "durationMs": 140
+        },
+        {
+          "startMs": 1930.9000000953674,
+          "durationMs": 397
+        },
+        {
+          "startMs": 2477.4000000953674,
+          "durationMs": 199
+        },
+        {
+          "startMs": 2682,
+          "durationMs": 85
+        },
+        {
+          "startMs": 3735.2000000476837,
+          "durationMs": 275
+        },
+        {
+          "startMs": 4167.400000095367,
+          "durationMs": 193
+        },
+        {
+          "startMs": 4924.700000047684,
+          "durationMs": 264
+        },
+        {
+          "startMs": 5354.5,
+          "durationMs": 203
+        },
+        {
+          "startMs": 6123.400000095367,
+          "durationMs": 240
+        },
+        {
+          "startMs": 6410.200000047684,
+          "durationMs": 475
+        },
+        {
+          "startMs": 6905.900000095367,
+          "durationMs": 203
+        },
+        {
+          "startMs": 7261.200000047684,
+          "durationMs": 100
+        },
+        {
+          "startMs": 7531.900000095367,
+          "durationMs": 83
+        },
+        {
+          "startMs": 7783.700000047684,
+          "durationMs": 90
+        },
+        {
+          "startMs": 8094,
+          "durationMs": 92
+        }
+      ],
+      "render": {
+        "last": {
+          "reportId": "log",
+          "ms": 30,
+          "htmlSize": 53951,
+          "at": 1797052728468
+        },
+        "hotspotId": "main",
+        "hotspot": {
+          "count": 2,
+          "totalMs": 472.7999999523163,
+          "avgMs": 236.39999997615814,
+          "maxMs": 470.7999999523163,
+          "lastMs": 2,
+          "lastHtmlSize": 22881
+        }
+      },
+      "compareLogWindow": {
+        "requestedSize": 1000,
+        "renderedSize": 100
+      }
+    },
+    {
+      "name": "CQWPX",
+      "calls": [
+        "cn3a",
+        "yt5a",
+        "lz9w",
+        "9a1a"
+      ],
+      "samples": [
+        {
+          "step": "startup",
+          "start": 0,
+          "now": 412.5,
+          "nodes": 533,
+          "rows": 0,
+          "requests": 64,
+          "transferBytes": 4357476,
+          "ms": 412.5,
+          "heapBytes": 15366436
+        },
+        {
+          "step": "A",
+          "start": 448.2999999523163,
+          "now": 1495.5,
+          "nodes": 568,
+          "rows": 0,
+          "requests": 69,
+          "transferBytes": 4822309,
+          "ms": 1047.2000000476837,
+          "heapBytes": 37766944
+        },
+        {
+          "step": "B",
+          "start": 1503.5999999046326,
+          "now": 2270.0999999046326,
+          "nodes": 571,
+          "rows": 0,
+          "requests": 69,
+          "transferBytes": 4822309,
+          "ms": 766.5,
+          "heapBytes": 79201048
+        },
+        {
+          "step": "C",
+          "start": 2277.399999856949,
+          "now": 2945.399999856949,
+          "nodes": 571,
+          "rows": 0,
+          "requests": 69,
+          "transferBytes": 4822309,
+          "ms": 668,
+          "heapBytes": 98763300
+        },
+        {
+          "step": "D",
+          "start": 2953.899999856949,
+          "now": 3645.399999856949,
+          "nodes": 571,
+          "rows": 0,
+          "requests": 69,
+          "transferBytes": 4822309,
+          "ms": 691.5,
+          "heapBytes": 113119536
+        },
+        {
+          "step": "main",
+          "start": 3648,
+          "now": 4162.699999809265,
+          "nodes": 1227,
+          "rows": 163,
+          "requests": 69,
+          "transferBytes": 4822309,
+          "ms": 514.6999998092651,
+          "heapBytes": 103652572
+        },
+        {
+          "step": "log",
+          "start": 4167.599999904633,
+          "now": 4378.699999809265,
+          "nodes": 3165,
+          "rows": 104,
+          "requests": 69,
+          "transferBytes": 4822309,
+          "ms": 211.09999990463257,
+          "heapBytes": 107899516
+        },
+        {
+          "step": "filter",
+          "start": 4384.299999952316,
+          "now": 4565.099999904633,
+          "nodes": 3242,
+          "rows": 141,
+          "requests": 69,
+          "transferBytes": 4822309,
+          "ms": 180.79999995231628,
+          "heapBytes": 99525548
+        },
+        {
+          "step": "clear",
+          "start": 4575.099999904633,
+          "now": 4728.799999952316,
+          "nodes": 3165,
+          "rows": 104,
+          "requests": 69,
+          "transferBytes": 4822309,
+          "ms": 153.70000004768372,
+          "heapBytes": 105366984
+        },
+        {
+          "step": "all_callsigns",
+          "start": 4735.299999952316,
+          "now": 4829,
+          "nodes": 2708,
+          "rows": 152,
+          "requests": 70,
+          "transferBytes": 4835712,
+          "ms": 93.70000004768372,
+          "heapBytes": 106996052
+        },
+        {
+          "step": "revisit",
+          "start": 4840.799999952316,
+          "now": 4979.5,
+          "nodes": 3165,
+          "rows": 104,
+          "requests": 70,
+          "transferBytes": 4835712,
+          "ms": 138.70000004768372,
+          "heapBytes": 109687120
+        }
+      ],
+      "appVersion": "v6.3.76",
+      "scriptStartMs": 79.89999985694885,
+      "navigation": {
+        "domContentLoadedMs": 86.09999990463257,
+        "loadEventMs": 88.5,
+        "transferSize": 25685,
+        "decodedBodySize": 25385
+      },
+      "events": [
+        {
+          "name": "script_start",
+          "atMs": 80.09999990463257
+        },
+        {
+          "name": "init_start",
+          "atMs": 83.79999995231628
+        },
+        {
+          "name": "init_complete",
+          "atMs": 194.5,
+          "warningCount": 0
+        },
+        {
+          "name": "report_ready",
+          "atMs": 380.2999999523163,
+          "reportId": "load_logs",
+          "durationMs": 185.79999995231628
+        },
+        {
+          "name": "start_interactive",
+          "atMs": 380.2999999523163
+        },
+        {
+          "name": "file_load_start",
+          "atMs": 448.2999999523163,
+          "inputBytes": 978041,
+          "slotId": "A"
+        },
+        {
+          "name": "report_ready",
+          "atMs": 462.19999980926514,
+          "reportId": "load_logs",
+          "durationMs": 44.89999985694885
+        },
+        {
+          "name": "file_read_ready",
+          "atMs": 481.5,
+          "durationMs": 33.60000014305115,
+          "inputBytes": 978041,
+          "slotId": "A"
+        },
+        {
+          "name": "worker_startup_ready",
+          "atMs": 526,
+          "durationMs": 30.90000009536743
+        },
+        {
+          "name": "worker_resources_ready",
+          "atMs": 538.6999998092651,
+          "durationMs": 43.799999952316284
+        },
+        {
+          "name": "worker_analysis_ready",
+          "atMs": 1406.2999999523163,
+          "durationMs": 911.4000000953674,
+          "inputBytes": 978041,
+          "qsoCount": 10742
+        },
+        {
+          "name": "log_ready",
+          "atMs": 1420.1999998092651,
+          "durationMs": 925.7999999523163,
+          "inputBytes": 978041,
+          "qsoCount": 10742,
+          "slotId": "A"
+        },
+        {
+          "name": "report_ready",
+          "atMs": 1484.2999999523163,
+          "reportId": "load_logs",
+          "durationMs": 17.40000009536743
+        },
+        {
+          "name": "file_load_start",
+          "atMs": 1503.5999999046326,
+          "inputBytes": 860054,
+          "slotId": "B"
+        },
+        {
+          "name": "file_read_ready",
+          "atMs": 1535.5999999046326,
+          "durationMs": 32.200000047683716,
+          "inputBytes": 860054,
+          "slotId": "B"
+        },
+        {
+          "name": "worker_analysis_ready",
+          "atMs": 2147.899999856949,
+          "durationMs": 612.2000000476837,
+          "inputBytes": 860054,
+          "qsoCount": 9446
+        },
+        {
+          "name": "log_ready",
+          "atMs": 2166.199999809265,
+          "durationMs": 630.5,
+          "inputBytes": 860054,
+          "qsoCount": 9446,
+          "slotId": "B"
+        },
+        {
+          "name": "report_ready",
+          "atMs": 2229,
+          "reportId": "load_logs",
+          "durationMs": 24.90000009536743
+        },
+        {
+          "name": "file_load_start",
+          "atMs": 2277.399999856949,
+          "inputBytes": 844411,
+          "slotId": "C"
+        },
+        {
+          "name": "file_read_ready",
+          "atMs": 2300.7999999523163,
+          "durationMs": 23.700000047683716,
+          "inputBytes": 844411,
+          "slotId": "C"
+        },
+        {
+          "name": "worker_analysis_ready",
+          "atMs": 2862.5,
+          "durationMs": 561.7000000476837,
+          "inputBytes": 844411,
+          "qsoCount": 9274
+        },
+        {
+          "name": "log_ready",
+          "atMs": 2881.2999999523163,
+          "durationMs": 580.5,
+          "inputBytes": 844411,
+          "qsoCount": 9274,
+          "slotId": "C"
+        },
+        {
+          "name": "report_ready",
+          "atMs": 2930.5999999046326,
+          "reportId": "load_logs",
+          "durationMs": 11.299999952316284
+        },
+        {
+          "name": "file_load_start",
+          "atMs": 2953.899999856949,
+          "inputBytes": 841197,
+          "slotId": "D"
+        },
+        {
+          "name": "file_read_ready",
+          "atMs": 3012.7999999523163,
+          "durationMs": 59.10000014305115,
+          "inputBytes": 841197,
+          "slotId": "D"
+        },
+        {
+          "name": "report_ready",
+          "atMs": 3288.0999999046326,
+          "reportId": "load_logs",
+          "durationMs": 207.60000014305115
+        },
+        {
+          "name": "worker_analysis_ready",
+          "atMs": 3560.7999999523163,
+          "durationMs": 547.7999999523163,
+          "inputBytes": 841197,
+          "qsoCount": 9239
+        },
+        {
+          "name": "log_ready",
+          "atMs": 3576.5,
+          "durationMs": 563.6000001430511,
+          "inputBytes": 841197,
+          "qsoCount": 9239,
+          "slotId": "D"
+        },
+        {
+          "name": "report_ready",
+          "atMs": 3630.899999856949,
+          "reportId": "load_logs",
+          "durationMs": 11.200000047683716
+        },
+        {
+          "name": "report_ready",
+          "atMs": 4133.899999856949,
+          "reportId": "main",
+          "durationMs": 485.2999999523163
+        },
+        {
+          "name": "worker_compare_ready",
+          "atMs": 4206.099999904633,
+          "durationMs": 18.40000009536743,
+          "qsoCount": 38701,
+          "slotCount": 4
+        },
+        {
+          "name": "report_ready",
+          "atMs": 4324.899999856949,
+          "reportId": "log",
+          "durationMs": 118.79999995231628
+        },
+        {
+          "name": "worker_compare_ready",
+          "atMs": 4413.199999809265,
+          "durationMs": 9.699999809265137,
+          "qsoCount": 38701,
+          "slotCount": 4
+        },
+        {
+          "name": "report_ready",
+          "atMs": 4513.699999809265,
+          "reportId": "log",
+          "durationMs": 100.29999995231628
+        },
+        {
+          "name": "worker_compare_ready",
+          "atMs": 4601.099999904633,
+          "durationMs": 10.299999952316284,
+          "qsoCount": 38701,
+          "slotCount": 4
+        },
+        {
+          "name": "report_ready",
+          "atMs": 4693.599999904633,
+          "reportId": "log",
+          "durationMs": 92.5
+        },
+        {
+          "name": "report_ready",
+          "atMs": 4778.799999952316,
+          "reportId": "all_callsigns",
+          "durationMs": 43.10000014305115
+        },
+        {
+          "name": "report_ready",
+          "atMs": 4939.399999856949,
+          "reportId": "log",
+          "durationMs": 98.29999995231628
+        }
+      ],
+      "longTasks": [
+        {
+          "startMs": 237.19999980926514,
+          "durationMs": 142
+        },
+        {
+          "startMs": 1299.3999998569489,
+          "durationMs": 168
+        },
+        {
+          "startMs": 1664,
+          "durationMs": 218
+        },
+        {
+          "startMs": 2071.5999999046326,
+          "durationMs": 135
+        },
+        {
+          "startMs": 2410.399999856949,
+          "durationMs": 169
+        },
+        {
+          "startMs": 2788.699999809265,
+          "durationMs": 133
+        },
+        {
+          "startMs": 3123.7999999523163,
+          "durationMs": 163
+        },
+        {
+          "startMs": 3488.699999809265,
+          "durationMs": 133
+        },
+        {
+          "startMs": 3665.2999999523163,
+          "durationMs": 258
+        },
+        {
+          "startMs": 3939.5999999046326,
+          "durationMs": 193
+        },
+        {
+          "startMs": 4215.399999856949,
+          "durationMs": 68
+        },
+        {
+          "startMs": 4415.899999856949,
+          "durationMs": 58
+        },
+        {
+          "startMs": 4849.099999904633,
+          "durationMs": 52
+        }
+      ],
+      "render": {
+        "last": {
+          "reportId": "log",
+          "ms": 7,
+          "htmlSize": 52818,
+          "at": 1797052733711
+        },
+        "hotspotId": "main",
+        "hotspot": {
+          "count": 1,
+          "totalMs": 253.79999995231628,
+          "avgMs": 253.79999995231628,
+          "maxMs": 253.79999995231628,
+          "lastMs": 253.79999995231628,
+          "lastHtmlSize": 20132
+        }
+      },
+      "compareLogWindow": {
+        "requestedSize": 1000,
+        "renderedSize": 100
+      }
+    },
+    {
+      "name": "DXer",
+      "calls": null,
+      "samples": [
+        {
+          "step": "startup",
+          "start": 0,
+          "now": 405.80000019073486,
+          "nodes": 533,
+          "rows": 0,
+          "requests": 64,
+          "transferBytes": 4357476,
+          "ms": 405.80000019073486,
+          "heapBytes": 23750656
+        },
+        {
+          "step": "A",
+          "start": 1956.5,
+          "now": 5954.600000143051,
+          "nodes": 533,
+          "rows": 0,
+          "requests": 69,
+          "transferBytes": 4822309,
+          "ms": 3998.100000143051,
+          "heapBytes": 204818500
+        },
+        {
+          "step": "log",
+          "start": 5959.800000190735,
+          "now": 6472.200000047684,
+          "nodes": 1214,
+          "rows": 36,
+          "requests": 70,
+          "transferBytes": 4835712,
+          "ms": 512.3999998569489,
+          "heapBytes": 127265840
+        },
+        {
+          "step": "filter",
+          "start": 6523,
+          "now": 6872.400000095367,
+          "nodes": 1040,
+          "rows": 36,
+          "requests": 70,
+          "transferBytes": 4835712,
+          "ms": 349.40000009536743,
+          "heapBytes": 154284296
+        },
+        {
+          "step": "clear",
+          "start": 6879.700000047684,
+          "now": 7222.200000047684,
+          "nodes": 1214,
+          "rows": 36,
+          "requests": 70,
+          "transferBytes": 4835712,
+          "ms": 342.5,
+          "heapBytes": 145936908
+        },
+        {
+          "step": "all_callsigns",
+          "start": 7227.5,
+          "now": 7522.400000095367,
+          "nodes": 997,
+          "rows": 38,
+          "requests": 70,
+          "transferBytes": 4835712,
+          "ms": 294.90000009536743,
+          "heapBytes": 156536748
+        },
+        {
+          "step": "revisit",
+          "start": 7529,
+          "now": 7855.900000095367,
+          "nodes": 1214,
+          "rows": 36,
+          "requests": 70,
+          "transferBytes": 4835712,
+          "ms": 326.90000009536743,
+          "heapBytes": 148529920
+        }
+      ],
+      "appVersion": "v6.3.76",
+      "scriptStartMs": 72.60000014305115,
+      "navigation": {
+        "domContentLoadedMs": 78.30000019073486,
+        "loadEventMs": 80.5,
+        "transferSize": 25685,
+        "decodedBodySize": 25385
+      },
+      "events": [
+        {
+          "name": "script_start",
+          "atMs": 72.70000004768372
+        },
+        {
+          "name": "init_start",
+          "atMs": 76.10000014305115
+        },
+        {
+          "name": "init_complete",
+          "atMs": 194.90000009536743,
+          "warningCount": 0
+        },
+        {
+          "name": "report_ready",
+          "atMs": 371.7000000476837,
+          "reportId": "load_logs",
+          "durationMs": 176.79999995231628
+        },
+        {
+          "name": "start_interactive",
+          "atMs": 371.80000019073486
+        },
+        {
+          "name": "report_ready",
+          "atMs": 722.3000001907349,
+          "reportId": "load_logs",
+          "durationMs": 28.59999990463257
+        },
+        {
+          "name": "file_load_start",
+          "atMs": 1956.5,
+          "inputBytes": 7841688,
+          "slotId": "A"
+        },
+        {
+          "name": "file_read_ready",
+          "atMs": 1986.5,
+          "durationMs": 30,
+          "inputBytes": 7841688,
+          "slotId": "A"
+        },
+        {
+          "name": "worker_startup_ready",
+          "atMs": 2027.1000001430511,
+          "durationMs": 27.299999952316284
+        },
+        {
+          "name": "worker_resources_ready",
+          "atMs": 2037.4000000953674,
+          "durationMs": 37.700000047683716
+        },
+        {
+          "name": "worker_analysis_ready",
+          "atMs": 5093.700000047684,
+          "durationMs": 3094.0999999046326,
+          "inputBytes": 7841688,
+          "qsoCount": 100000
+        },
+        {
+          "name": "log_ready",
+          "atMs": 5179.300000190735,
+          "durationMs": 3180.100000143051,
+          "inputBytes": 7841688,
+          "qsoCount": 100000,
+          "slotId": "A"
+        },
+        {
+          "name": "report_ready",
+          "atMs": 5895.100000143051,
+          "reportId": "load_logs",
+          "durationMs": 377.90000009536743
+        },
+        {
+          "name": "report_ready",
+          "atMs": 5958.400000095367,
+          "reportId": "load_logs",
+          "durationMs": 62.59999990463257
+        },
+        {
+          "name": "report_ready",
+          "atMs": 6294.800000190735,
+          "reportId": "log",
+          "durationMs": 334.39999985694885
+        },
+        {
+          "name": "report_ready",
+          "atMs": 6685.600000143051,
+          "reportId": "log",
+          "durationMs": 156.79999995231628
+        },
+        {
+          "name": "report_ready",
+          "atMs": 7034.100000143051,
+          "reportId": "log",
+          "durationMs": 149.5
+        },
+        {
+          "name": "report_ready",
+          "atMs": 7350.800000190735,
+          "reportId": "all_callsigns",
+          "durationMs": 123
+        },
+        {
+          "name": "report_ready",
+          "atMs": 7679.200000047684,
+          "reportId": "log",
+          "durationMs": 149.89999985694885
+        }
+      ],
+      "longTasks": [
+        {
+          "startMs": 229.70000004768372,
+          "durationMs": 141
+        },
+        {
+          "startMs": 930.8000001907349,
+          "durationMs": 1031
+        },
+        {
+          "startMs": 4466.300000190735,
+          "durationMs": 1056
+        },
+        {
+          "startMs": 5524.700000047684,
+          "durationMs": 159
+        },
+        {
+          "startMs": 5739.700000047684,
+          "durationMs": 155
+        },
+        {
+          "startMs": 5986.600000143051,
+          "durationMs": 145
+        },
+        {
+          "startMs": 6139.5,
+          "durationMs": 154
+        },
+        {
+          "startMs": 6299.400000095367,
+          "durationMs": 151
+        },
+        {
+          "startMs": 6542.100000143051,
+          "durationMs": 137
+        },
+        {
+          "startMs": 6694.100000143051,
+          "durationMs": 152
+        },
+        {
+          "startMs": 6891.800000190735,
+          "durationMs": 135
+        },
+        {
+          "startMs": 7044,
+          "durationMs": 155
+        },
+        {
+          "startMs": 7242.900000095367,
+          "durationMs": 101
+        },
+        {
+          "startMs": 7359.400000095367,
+          "durationMs": 152
+        },
+        {
+          "startMs": 7541.900000095367,
+          "durationMs": 130
+        },
+        {
+          "startMs": 7688.600000143051,
+          "durationMs": 155
+        }
+      ],
+      "render": {
+        "last": {
+          "reportId": "log",
+          "ms": 76.29999995231628,
+          "htmlSize": 18826,
+          "at": 1797052741663
+        },
+        "hotspotId": "log",
+        "hotspot": {
+          "count": 4,
+          "totalMs": 326.9999997615814,
+          "avgMs": 81.74999994039536,
+          "maxMs": 86,
+          "lastMs": 76.29999995231628,
+          "lastHtmlSize": 18826
+        }
+      },
+      "compareLogWindow": {
+        "requestedSize": 1000,
+        "renderedSize": null
+      }
+    }
+  ]
+}

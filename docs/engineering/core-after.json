@@ -1,0 +1,209 @@
+{
+  "generatedAt": "2026-12-12T05:15:33.009Z",
+  "node": "v24.14.0",
+  "platform": "darwin-x64",
+  "methodology": {
+    "nodeTiming": "Repeated operations in one warm Node.js process; reported timing objects are medians.",
+    "coldStart": "Not measured by this script. Use run-browser-performance-benchmark.sh in a fresh browser session for startup timing.",
+    "cacheState": "Shared immutable resource indexes may be warm after their first use; do not label derive/analyze medians as cold-cache timings."
+  },
+  "resourceParseMs": 348.77,
+  "resourceCounts": {
+    "cty": 7330,
+    "master": 50802
+  },
+  "workerResourceConfigureClone": {
+    "medianMs": 28.12,
+    "minMs": 24.17,
+    "maxMs": 38.58
+  },
+  "synthetic": {
+    "100": {
+      "bytes": 5664,
+      "qsos": 100,
+      "parse": {
+        "medianMs": 1.27,
+        "minMs": 1.09,
+        "maxMs": 5.66
+      },
+      "derive": {
+        "medianMs": 19.38,
+        "minMs": 14.22,
+        "maxMs": 269.34
+      },
+      "analyze": {
+        "medianMs": 29.56,
+        "minMs": 12.2,
+        "maxMs": 72.69
+      }
+    },
+    "2000": {
+      "bytes": 110639,
+      "qsos": 2000,
+      "parse": {
+        "medianMs": 63.58,
+        "minMs": 40.76,
+        "maxMs": 91.16
+      },
+      "derive": {
+        "medianMs": 128.73,
+        "minMs": 85.82,
+        "maxMs": 162.93
+      },
+      "analyze": {
+        "medianMs": 130.91,
+        "minMs": 116.36,
+        "maxMs": 258.5
+      }
+    },
+    "20000": {
+      "bytes": 1105139,
+      "qsos": 20000,
+      "parse": {
+        "medianMs": 179.93,
+        "minMs": 162.17,
+        "maxMs": 181.58
+      },
+      "derive": {
+        "medianMs": 630.38,
+        "minMs": 526.25,
+        "maxMs": 632.42
+      },
+      "analyze": {
+        "medianMs": 685,
+        "minMs": 670.21,
+        "maxMs": 748.78
+      }
+    }
+  },
+  "syntheticHighCardinality": {
+    "2000": {
+      "bytes": 110139,
+      "qsos": 2000,
+      "uniqueCalls": 2000,
+      "derive": {
+        "medianMs": 78.66,
+        "minMs": 73.93,
+        "maxMs": 90.16
+      }
+    },
+    "20000": {
+      "bytes": 1100139,
+      "qsos": 20000,
+      "uniqueCalls": 20000,
+      "derive": {
+        "medianMs": 896.75,
+        "minMs": 829.82,
+        "maxMs": 1031.72
+      }
+    }
+  },
+  "fourLog": {
+    "2000": {
+      "totalQsos": 8000,
+      "legacyCombinedPayloadClone": {
+        "medianMs": 118.59,
+        "minMs": 113.59,
+        "maxMs": 125.54
+      },
+      "cachedTaskPayloadClone": {
+        "medianMs": 99.74,
+        "minMs": 93.69,
+        "maxMs": 106.6
+      },
+      "derive": {
+        "medianMs": 221.87,
+        "minMs": 214.27,
+        "maxMs": 230.55
+      },
+      "compareProjection": {
+        "medianMs": 1.41,
+        "minMs": 0.9,
+        "maxMs": 2.74
+      },
+      "legacyCompareTransfer": {
+        "medianMs": 22.26,
+        "minMs": 21.61,
+        "maxMs": 25.89
+      },
+      "residentCompareFilterTransfer": {
+        "medianMs": 0,
+        "minMs": 0,
+        "maxMs": 0.11
+      },
+      "compareBuckets": {
+        "medianMs": 1.33,
+        "minMs": 0.95,
+        "maxMs": 4.14
+      },
+      "compareRows": 8000
+    },
+    "20000": {
+      "totalQsos": 80000,
+      "legacyCombinedPayloadClone": {
+        "medianMs": 1740.97,
+        "minMs": 910.31,
+        "maxMs": 1873.45
+      },
+      "cachedTaskPayloadClone": {
+        "medianMs": 1500.96,
+        "minMs": 875.53,
+        "maxMs": 1577.84
+      },
+      "derive": {
+        "medianMs": 2700.06,
+        "minMs": 2323.84,
+        "maxMs": 3370.48
+      },
+      "compareProjection": {
+        "medianMs": 9.54,
+        "minMs": 9.24,
+        "maxMs": 14.57
+      },
+      "legacyCompareTransfer": {
+        "medianMs": 280.67,
+        "minMs": 262.41,
+        "maxMs": 307.39
+      },
+      "residentCompareFilterTransfer": {
+        "medianMs": 0.01,
+        "minMs": 0,
+        "maxMs": 0.06
+      },
+      "compareBuckets": {
+        "medianMs": 9.71,
+        "minMs": 9.39,
+        "maxMs": 21.74
+      },
+      "compareRows": 21825
+    }
+  },
+  "realLog": {
+    "basename": "tk0c.log",
+    "bytes": 708418,
+    "qsos": 7775,
+    "parseMs": 66.13,
+    "deriveMs": 427.45,
+    "compareProjectionMs": 0.86,
+    "compareBucketsMs": 0.78,
+    "compareRows": 7775,
+    "fourCopyCompareBucketsMs": 3.25,
+    "fourCopyCompareCounts": [
+      7775,
+      7775,
+      7775,
+      7775
+    ]
+  },
+  "comparisonScaleGuard": {
+    "totalQsos": 160000,
+    "durationMs": 24.52,
+    "counts": [
+      40000,
+      40000,
+      40000,
+      40000
+    ],
+    "firstBucketKey": "6-143"
+  }
+}

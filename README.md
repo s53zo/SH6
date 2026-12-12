@@ -82,12 +82,18 @@ bash scripts/run-browser-performance-benchmark.sh --four-log 20000
 
 In the browser, `window.SH6.getPerformance()` returns startup, worker, report-ready, render, and long-task timings. The v6.3.20 baseline and results are documented in [`docs/performance/SH6-v6.3.20-performance.md`](docs/performance/SH6-v6.3.20-performance.md).
 
+## Engineering and release checks
+
+The [engineering review](docs/engineering/README.md) includes the component inventory, regression commands, score comparisons, browser and archive benchmarks and service rollout notes.
+
 ## Privacy / network
 - Log parsing happens locally in your browser (files are not uploaded by default)
-- Optional network fetches are used for:
+- Loading a log can queue callsigns missing grid information, including the station call, for the configured grid lookup service. External services can see the identifiers sent to them.
+- HTTP(S) pages load the Google tag. SH6 limits event parameters to categories and counts and strips the query and referrer from page configuration. Session JSON can include raw logs and original bytes. Treat these downloads as copies of your logs.
+- Other network requests include
   - `cty.dat`
   - `MASTER.DTA`
   - archive search/load
   - CQ API enrichment
-  - optional lookup/spot services
+  - cluster files and RBN callsign/day lookups
   - SondaML predictions when enabled in the Log or Multiplier Opportunities report. SH6 sends station pairs, available grids, UTC times, frequencies or bands, and supported modes to the [prediction service](https://github.com/s53zo/SondaML_client/blob/main/API.md). The percentage estimates reception at the log owner's station under quiet conditions. When comparing two logs, the second percentage estimates reception at the other entrant’s station for the same worked callsign, UTC minute, frequency and mode.

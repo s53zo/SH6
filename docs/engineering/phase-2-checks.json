@@ -500,5 +500,127 @@
         "operating-time-reference.test.mjs"
       ]
     }
+  },
+  "finalSelectionMatrix": {
+    "commit": "371d430",
+    "checks": [
+      {
+        "check": "fixtures",
+        "seconds": 0.07,
+        "exit": 0,
+        "incomplete": []
+      },
+      {
+        "check": "asset versions",
+        "seconds": 0.82,
+        "exit": 0
+      },
+      {
+        "check": "entry syntax",
+        "seconds": 0.07,
+        "exit": 0
+      },
+      {
+        "check": "quality",
+        "seconds": 1.85,
+        "exit": 0
+      },
+      {
+        "check": "dependency tree",
+        "seconds": 0.43,
+        "exit": 0
+      },
+      {
+        "check": "unit",
+        "seconds": 3.75,
+        "exit": 0,
+        "counts": {
+          "tests": 111,
+          "failed": 0,
+          "passed": 111,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "topLevel": 111,
+          "suites": 0
+        },
+        "failures": []
+      },
+      {
+        "check": "analysis-core",
+        "seconds": 0.22,
+        "exit": 0
+      },
+      {
+        "check": "compare-core",
+        "seconds": 0.17,
+        "exit": 0
+      },
+      {
+        "check": "competitor-coach",
+        "seconds": 0.11,
+        "exit": 0
+      },
+      {
+        "check": "edi",
+        "seconds": 0.1,
+        "exit": 0
+      },
+      {
+        "check": "multiplier-opportunities",
+        "seconds": 0.11,
+        "exit": 0
+      },
+      {
+        "check": "operating-style",
+        "seconds": 0.13,
+        "exit": 0
+      },
+      {
+        "check": "qtc",
+        "seconds": 0.17,
+        "exit": 0
+      },
+      {
+        "check": "radio",
+        "seconds": 0.26,
+        "exit": 0
+      },
+      {
+        "check": "session",
+        "seconds": 0.16,
+        "exit": 0
+      },
+      {
+        "check": "resolver",
+        "seconds": 0.4,
+        "exit": 0
+      },
+      {
+        "check": "check-protected-scoring-baseline",
+        "seconds": 0.08,
+        "exit": 0
+      },
+      {
+        "check": "run-archive-callsign-regression",
+        "seconds": 0.07,
+        "exit": 0
+      },
+      {
+        "check": "run-log-exchange-columns-regression",
+        "seconds": 0.1,
+        "exit": 0
+      },
+      {
+        "check": "run-permalink-size-diagnostics",
+        "seconds": 0.12,
+        "exit": 0
+      },
+      {
+        "check": "benchmark-history",
+        "seconds": 1.69,
+        "exit": 0
+      }
+    ]
   }
 }

@@ -24,6 +24,8 @@ export function createCoachRuntime(deps = {}) {
     trackEvent,
     setCompareCount,
     setSlotAction,
+    beginSlotLoad,
+    isCurrentSlotLoad = () => true,
     applyLoadedLogToSlot,
     getStatusElBySlot
   } = deps;
@@ -963,7 +965,6 @@ export function createCoachRuntime(deps = {}) {
     if (typeof loadArchiveClientModule !== 'function') {
       throw new Error('Archive client unavailable');
     }
-    const client = await loadArchiveClientModule();
     const slotId = String(request?.slotId || '').toUpperCase();
     if (!compareSlotIds.includes(slotId)) throw new Error('Invalid target compare slot');
     const callsign = normalizeCallSafe(request?.callsign || '');
@@ -974,13 +975,17 @@ export function createCoachRuntime(deps = {}) {
       throw new Error('Missing callsign, contest, mode, or year');
     }
 
+    const loadToken = beginSlotLoad?.(slotId);
+    const client = await loadArchiveClientModule();
     const rows = await client.queryRowsByCallsign(callsign);
+    if (!isCurrentSlotLoad(slotId, loadToken)) return null;
     const match = client.pickHistoryMatch(rows, { callsign, contestId, mode, year });
     if (!match?.path) {
       throw new Error(`No archive log found for ${callsign} ${contestId} ${year}`);
     }
 
     const downloaded = await client.fetchArchiveLogText(match.path);
+    if (!isCurrentSlotLoad(slotId, loadToken)) return null;
     if (!downloaded?.text) throw new Error(`Failed to download archive log ${match.path}`);
 
     ensureCompareCountForSlot(slotId);
@@ -996,8 +1001,10 @@ export function createCoachRuntime(deps = {}) {
       downloaded.text.length,
       'Archive',
       typeof getStatusElBySlot === 'function' ? getStatusElBySlot(slotId) : null,
-      match.path
+      match.path,
+      { loadToken }
     );
+    if (!isCurrentSlotLoad(slotId, loadToken)) return null;
     return {
       slotId,
       path: match.path,

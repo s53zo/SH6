@@ -3,6 +3,8 @@ import '../compare/compare-core.js?v=6.3.75';
 
 let analysisResources = {};
 const compareLogsBySlot = new Map();
+// Keep at most one candidate per slot until the UI accepts the parsed log.
+const stagedCompareLogs = new Map();
 
 function normalizeBandToken(value) {
   return String(value || '').trim().toUpperCase();
@@ -175,9 +177,20 @@ self.onmessage = async (event) => {
     }
     if (payload.type === 'clearCompareSlots') {
       (Array.isArray(payload.slotIds) ? payload.slotIds : []).forEach((slotId) => {
-        compareLogsBySlot.delete(String(slotId || '').trim().toUpperCase());
+        const id = String(slotId || '').trim().toUpperCase();
+        compareLogsBySlot.delete(id);
+        stagedCompareLogs.delete(id);
       });
       self.postMessage({ type: 'taskResult', key, data: { cleared: true } });
+      return;
+    }
+    if (payload.type === 'commitCompareLog') {
+      const { slotId, stageId, slotLogVersion } = payload;
+      const candidate = stagedCompareLogs.get(slotId);
+      if (!candidate || candidate.stageId !== stageId) throw new Error('Comparison candidate unavailable.');
+      setCompareLogSlot(slotId, candidate.log, slotLogVersion);
+      stagedCompareLogs.delete(slotId);
+      self.postMessage({ type: 'taskResult', key, data: { committed: true } });
       return;
     }
     if (payload.type === 'compareBuckets') {
@@ -223,7 +236,14 @@ self.onmessage = async (event) => {
         payload.analysis || analysisResources
       );
       self.postMessage({ type: 'taskResult', key, data });
-      retainCompareLog(payload.slotId, data.qsoData, payload.slotLogVersion);
+      const stageId = payload.context?.stageId;
+      if (stageId != null) {
+        if (data.qsoData?.qsos?.length && data.qsoData.type !== 'unknown') {
+          stagedCompareLogs.set(payload.slotId, { stageId, log: buildCompareLog(data.qsoData.qsos) });
+        }
+      } else {
+        retainCompareLog(payload.slotId, data.qsoData, payload.slotLogVersion);
+      }
       return;
     }
     if (payload.type === 'deriveSlots') {
@@ -242,7 +262,11 @@ self.onmessage = async (event) => {
       self.postMessage({ type: 'taskResult', key, data });
       derivedSlots.forEach((entry) => {
         const match = slots.find((slot) => String(slot?.slotId || '').toUpperCase() === entry.slotId);
-        retainCompareLog(entry.slotId, entry.qsoData, match?.slotLogVersion);
+        // A re-derive may have been queued before a replacement or reset.
+        const current = compareLogsBySlot.get(entry.slotId);
+        if (current && current.slotLogVersion === match?.slotLogVersion) {
+          retainCompareLog(entry.slotId, entry.qsoData, match.slotLogVersion);
+        }
       });
       return;
     }

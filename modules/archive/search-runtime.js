@@ -7,6 +7,8 @@ export function createArchiveSearchRuntime(deps = {}) {
     trackEvent,
     queryArchiveRowsByCallsign,
     fetchArchiveLogText,
+    beginSlotLoad,
+    isCurrentSlotLoad = () => true,
     applyLoadedLogToSlot,
     searchDebounceMs = 900,
     minInputAgeMs = 800
@@ -346,6 +348,7 @@ export function createArchiveSearchRuntime(deps = {}) {
 
     const fetchFromArchive = async (path) => {
       if (!path) return;
+      const loadToken = beginSlotLoad?.(slotKey);
       const name = String(path).split('/').pop() || '';
       trackEvent?.('archive_log_select', {
         slot: slotKey,
@@ -353,11 +356,9 @@ export function createArchiveSearchRuntime(deps = {}) {
         name
       });
       statusEl.textContent = `Downloading ${name}...`;
-      resultsEl.querySelectorAll('button').forEach((btn) => {
-        btn.disabled = true;
-      });
       try {
         const result = await fetchArchiveLogText?.(path);
+        if (!isCurrentSlotLoad(slotKey, loadToken)) return;
         if (!result || typeof result.text !== 'string') {
           statusEl.textContent = 'Download failed.';
           statusEl.title = '';
@@ -370,18 +371,17 @@ export function createArchiveSearchRuntime(deps = {}) {
           result.text.length,
           'Archive',
           statusTarget || null,
-          path
+          path,
+          { loadToken }
         );
+        if (!isCurrentSlotLoad(slotKey, loadToken)) return;
         statusEl.textContent = `Loaded ${name} from archive.`;
         statusEl.title = result.source || '';
       } catch (err) {
+        if (!isCurrentSlotLoad(slotKey, loadToken)) return;
         statusEl.textContent = 'Failed to parse archive log.';
         statusEl.title = '';
         console.error('Archive parse failed:', err);
-      } finally {
-        resultsEl.querySelectorAll('button').forEach((btn) => {
-          btn.disabled = false;
-        });
       }
     };
 

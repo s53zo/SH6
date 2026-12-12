@@ -144,7 +144,11 @@
           { path: 'RECONSTRUCTED_LOGS/CQWW/cw/2023/S53M.log', contest: 'CQWW', year: 2023, mode: 'CW', season: '' }
         ];
 
+        let currentLoad = 0;
+        let delayDownload;
         const runtime = searchModule.createArchiveSearchRuntime({
+          beginSlotLoad: () => ++currentLoad,
+          isCurrentSlotLoad: (_, token) => token === currentLoad,
           getSlotElements: () => dom,
           normalizeCall: (value) => String(value == null ? '' : value).trim().toUpperCase(),
           escapeAttr: (value) => String(value == null ? '' : value)
@@ -163,6 +167,7 @@
           },
           fetchArchiveLogText: async (path) => {
             fetchCalls.push(path);
+            if (delayDownload && path === 'CQWW/cw/2025/S53M.log') await delayDownload;
             return {
               text: 'START-OF-LOG: 3.0\nCALLSIGN: S53M\nEND-OF-LOG:',
               source: `https://archive.example/${path}`
@@ -321,6 +326,18 @@
           fetchCalls.at(-1) === 'EU_VHF_CONTESTS/ZRS_November_2018/144MHz/S57Q.log'
             && applyCalls.at(-1)?.[2] === 'S57Q.log'
             && applyCalls.at(-1)?.[6] === fetchCalls.at(-1));
+
+        const before = applyCalls.length;
+        let release;
+        delayDownload = new Promise(resolve => { release = resolve; });
+        leaf.click();
+        zrsLeaf.click();
+        await wait(20);
+        release();
+        await wait(20);
+        add('A slow archive download cannot replace a newer selection or status',
+          applyCalls.length === before + 1 && applyCalls.at(-1)?.[2] === 'S57Q.log'
+            && dom.statusEl.textContent === 'Loaded S57Q.log from archive.');
 
         const failed = checks.filter((entry) => !entry.ok);
         setResult(failed.length === 0, {

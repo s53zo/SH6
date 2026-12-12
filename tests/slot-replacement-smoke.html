@@ -1,0 +1,76 @@
+<!doctype html>
+<meta charset="utf-8"><title>Slot replacement</title>
+<div id="status">RUNNING</div><pre id="result"></pre>
+<iframe id="app" src="../index.html" style="width:1200px;height:850px"></iframe>
+<script>
+(async () => {
+  const wait = async predicate => {
+    for (let i = 0; i < 300; i++) {
+      if (predicate()) return;
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    throw Error('Timed out waiting for ' + predicate);
+  };
+  const check = (condition, message) => { if (!condition) throw Error(message); };
+  try {
+    const frame = document.getElementById('app');
+    const w = frame.contentWindow;
+    await wait(() => w.SH6?.getPerformance().events.some(e => e.name === 'start_interactive'));
+    const d = w.document;
+    const slot = id => w.SH6.getSlotById(id);
+    const alerts = [];
+    w.alert = text => alerts.push(text);
+    const log = await (await fetch('./fixtures/radio-m2.log')).text();
+    function transfer(name, text = log) {
+      const dt = new w.DataTransfer();
+      dt.items.add(new w.File([text], name));
+      return dt;
+    }
+    function upload(id, name, text) {
+      const input = d.getElementById(id === 'A' ? 'fileInput' : 'fileInput' + id);
+      input.files = transfer(name, text).files;
+      input.dispatchEvent(new w.Event('change', { bubbles: true }));
+    }
+    const original = w.File.prototype.arrayBuffer;
+    let release, resolved;
+    const gate = new Promise(resolve => { release = resolve; });
+    const read = new Promise(resolve => { resolved = resolve; });
+    w.File.prototype.arrayBuffer = async function () {
+      if (this.name !== 'slow.log') return original.call(this);
+      await gate;
+      const bytes = await original.call(this);
+      resolved();
+      return bytes;
+    };
+    d.querySelector('input[name="compareCount"][value="2"]').click();
+    upload('A', 'slow.log');
+    upload('A', 'latest.log');
+    upload('B', 'independent.log');
+    await wait(() => slot('A').logFile?.name === 'latest.log' && slot('B').logFile?.name === 'independent.log');
+    const version = slot('A').logVersion;
+    release();
+    await read;
+    await new Promise(resolve => setTimeout(resolve, 0));
+    check(!d.querySelector('#fileStatus').textContent.includes('slow.log'), 'stale file started analysis');
+    upload('A', 'bad.log', 'no contacts');
+    await wait(() => alerts.length);
+    check(slot('A').logVersion === version && slot('A').rawLogText === log && slot('A').logFile.name === 'latest.log',
+      'invalid replacement modified the committed log');
+    const drop = name => d.dispatchEvent(new w.DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer(name) }));
+    drop('cancel.log');
+    d.querySelector('#dropReplaceCancel').click();
+    check(slot('A').logVersion === version, 'cancel replaced A');
+    for (const id of ['B', 'A']) {
+      const name = 'replacement-' + id + '.log';
+      drop(name);
+      d.querySelector('#dropReplaceActions [data-slot="' + id + '"]').click();
+      await wait(() => slot(id).logFile?.name === name);
+    }
+    check(slot('B').logFile.name === 'replacement-B.log', 'replacing A modified B');
+    document.getElementById('status').textContent = 'PASS';
+  } catch (error) {
+    document.getElementById('result').textContent = error.stack;
+    document.getElementById('status').textContent = 'FAIL';
+  }
+})();
+</script>

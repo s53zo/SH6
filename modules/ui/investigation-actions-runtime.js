@@ -198,6 +198,12 @@ export function createInvestigationActionsRuntime(deps = {}) {
             mode,
             year
           });
+          if (result === null) {
+            btn.classList.remove('is-loading');
+            btn.textContent = originalText;
+            btn.disabled = false;
+            return;
+          }
           if (btn.classList.contains('coach-load-btn')) {
             const rowKey = String(btn.dataset.rowKey || '').trim()
               || (typeof buildCoachRowKey === 'function' ? buildCoachRowKey({ callsign, year, contestId, mode }) : '');

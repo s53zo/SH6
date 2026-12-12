@@ -117,6 +117,10 @@ export function createRetainedReportRuntime(deps = {}) {
     setRetainedReportModel(tableKey, {
       rows,
       renderRow,
+      sortColumns: options.sortColumns,
+      // Background refreshes can replace a report while the user is sorting it.
+      sort: retainedReportModels[tableKey]?.sort,
+      slotId: options.slotId,
       rowHeight: Math.max(20, Number(options.rowHeight) || 28),
       overscan: Math.max(4, Number(options.overscan) || 10),
       colspan: columnCount,
@@ -150,6 +154,46 @@ export function createRetainedReportRuntime(deps = {}) {
     return Promise.all(shells.map(shell => bindTableShell(shell, viewContainer)));
   }
 
+  function bindModelSort(shell, model, controller) {
+    if (!model.sortColumns || model.rows.length < 2) return;
+    const headers = shell.querySelectorAll('th');
+    headers.forEach((header, column) => {
+      const getValue = model.sortColumns[column];
+      if (!getValue) return;
+      const label = header.textContent.trim();
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'sort-link';
+      button.setAttribute('aria-label', `Sort by ${label === '#' ? 'row number' : label}${model.slotId ? ' in Log ' + model.slotId : ''}`);
+      button.textContent = label;
+      const indicator = document.createElement('span');
+      indicator.className = 'sort-indicator';
+      button.append(indicator);
+      header.classList.add('sortable');
+      header.replaceChildren(button);
+      const sort = ascending => {
+        model.sort = { label, ascending };
+        headers.forEach(cell => {
+          cell.removeAttribute('aria-sort');
+          cell.classList.remove('sorted-asc', 'sorted-desc');
+        });
+        header.setAttribute('aria-sort', ascending ? 'ascending' : 'descending');
+        header.classList.add(ascending ? 'sorted-asc' : 'sorted-desc');
+        // Compare raw counts, including blank bands as zero, before windowing.
+        const sorted = model.rows.slice().sort((a, b) => {
+          const left = getValue(a);
+          const right = getValue(b);
+          const result = typeof left === 'number' ? left - right : left.localeCompare(right);
+          return ascending ? result : -result;
+        });
+        shell.scrollTop = 0;
+        controller.update({ rows: sorted });
+      };
+      button.addEventListener('click', () => sort(header.getAttribute('aria-sort') !== 'ascending'));
+      if (model.sort?.label === label) sort(model.sort.ascending);
+    });
+  }
+
   function bindTableShell(shell, viewContainer) {
     const key = shell.dataset.virtualTable;
     const tbody = shell.querySelector('[data-virtual-body]');
@@ -177,6 +221,7 @@ export function createRetainedReportRuntime(deps = {}) {
           emptyHtml: model.emptyHtml
         });
         virtualTableControllers.set(key, controller);
+        bindModelSort(shell, model, controller);
       })
       .catch(() => {
         if (viewContainer.contains(shell) && retainedReportModels[key] === model) {

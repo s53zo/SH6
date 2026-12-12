@@ -159,9 +159,12 @@ function resolveRange(scrollTop, viewportHeight, rowHeight, totalRows, overscan)
 
 function applyTableMetrics(tableBody, totalRows) {
   const table = tableBody.closest('table');
-  if (table) {
-    table.setAttribute('aria-rowcount', String(totalRows));
-  }
+  if (!table) return 0;
+  // A bare header <tr> can be wrapped in an implicit tbody by the browser.
+  const header = table.tHead || table.tBodies[0];
+  const leadingRows = header && header !== tableBody ? header.rows.length : 0;
+  table.setAttribute('aria-rowcount', String(leadingRows + totalRows + (table.tFoot?.rows.length || 0)));
+  return leadingRows;
 }
 
 function createNormalizedState(config) {
@@ -210,7 +213,7 @@ export function mountVirtualTable(config = {}) {
     }
   }
 
-  function renderRows(range) {
+  function renderRows(range, leadingRows) {
     const fragment = documentRef.createDocumentFragment();
     const topSpacer = createSpacerRow(documentRef, range.topHeight, state.columnCount);
     const bottomSpacer = createSpacerRow(documentRef, range.bottomHeight, state.columnCount);
@@ -231,8 +234,10 @@ export function mountVirtualTable(config = {}) {
     tableBody.replaceChildren(fragment);
     // Spacer arithmetic assumes this minimum height. Compact theme cells must
     // not shrink real rows below it, leaving unrendered gaps in the viewport.
+    let rowIndex = leadingRows + range.start;
     Array.from(tableBody.children).forEach((row) => {
       if (!row.classList.contains('virtual-spacer-row')) {
+        row.setAttribute('aria-rowindex', String(++rowIndex));
         row.style.height = `${state.rowHeight}px`;
       }
     });
@@ -242,7 +247,7 @@ export function mountVirtualTable(config = {}) {
     if (destroyed) return;
 
     const totalRows = state.rows.length;
-    applyTableMetrics(tableBody, totalRows);
+    const leadingRows = applyTableMetrics(tableBody, totalRows);
 
     if (!totalRows) {
       const emptyKey = `empty:${state.emptyHtml}`;
@@ -281,7 +286,7 @@ export function mountVirtualTable(config = {}) {
 
     if (!force && nextKey === lastRenderKey) return;
 
-    renderRows(nextRange);
+    renderRows(nextRange, leadingRows);
     lastRenderKey = nextKey;
     lastRange = nextRange;
     emitRangeChange(nextRange);

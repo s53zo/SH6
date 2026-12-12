@@ -19,7 +19,7 @@ async function report(title) {
   await wait(() => doc().querySelector('#viewTitle')?.textContent.trim() === title);
 }
 const text = [
-  'START-OF-LOG: 3.0', 'CONTEST: CQ-WW-CW', 'CALLSIGN: TK0C',
+  'START-OF-LOG: 3.0', 'CONTEST: CQ-WW-CW', 'CALLSIGN: TK0C', 'CATEGORY-OPERATOR: SINGLE-OP',
   'QSO: 21015 CW 2026-11-28 1530 TK0C 599 15 PZ5DX 599 09',
   'QSO: 21020 CW 2026-11-29 1420 TK0C 599 15 PZ5TW 599 09',
   'QSO: 14020 CW 2026-11-29 1425 TK0C 599 15 PZ5DX 599 09',
@@ -59,8 +59,17 @@ try {
   await report('Countries');
   (await wait(() => doc().querySelector('.log-country-unique[data-country^="Surinam" i]'))).click();
   const exactCall = await wait(() => [...doc().querySelectorAll('a.log-call[data-call="PZ5DX"]')].find(el => el.textContent === '2'));
-  if (exactCall.closest('table').querySelector('.sort-link')) throw Error('Virtual table advertises unsupported DOM sorting');
-  exactCall.click();
+  const calls = exactCall.closest('table');
+  const total = calls.querySelector('[aria-label="Sort by All"]');
+  total.focus();
+  total.click();
+  await wait(() => calls.querySelector('a.log-call')?.dataset.call !== 'PZ5DX');
+  total.click();
+  await wait(() => calls.querySelector('a.log-call')?.dataset.call === 'PZ5DX');
+  if (doc().activeElement !== total || total.closest('th').getAttribute('aria-sort') !== 'descending') {
+    throw Error('Virtual sort lost focus or did not announce the total order');
+  }
+  calls.querySelector('a.log-call[data-call="PZ5DX"]').click();
   await wait(() => doc().querySelector('#viewContainer').innerText.includes('of 2 QSOs'));
   if (doc().querySelector('[data-virtual-body="log"]').textContent.includes('PZ5DX/P')) throw Error('Exact call included portable station');
   doc().querySelector('[name="analysisModeNav"][value="contester"]').click();
@@ -99,6 +108,17 @@ try {
   pair.click();
   await wait(() => /Log A: 0 QSOs.*Log B: 2 QSOs/.test(view()));
   if (view().includes('PZ5DX/P') || view().includes('PZ5TW')) throw Error('Wrong two-contact station');
+  doc().querySelector('#logClearFilters').click();
+  await wait(() => /Log A: 4 QSOs.*Log B: 4 QSOs/.test(view()));
+  await report('All callsigns');
+  const panel = id => doc().querySelector(`[data-virtual-table="all_callsigns::${id}"]`);
+  const firstCall = id => panel(id)?.querySelector('a.log-call')?.dataset.call;
+  const sortBand = await wait(() => panel('B')?.querySelector('[aria-label="Sort by 15m in Log B"]'));
+  sortBand.click();
+  await wait(() => firstCall('B') === 'PZ5DX/P');
+  if (firstCall('A') !== 'PZ5DX') throw Error('Band sort changed the other slot');
+  panel('B').querySelector('[aria-label="Sort by row number in Log B"]').click();
+  await wait(() => firstCall('B') === 'PZ5DX');
   document.querySelector('#status').textContent = 'PASS';
 } catch (error) {
   document.querySelector('#status').textContent = 'FAIL';

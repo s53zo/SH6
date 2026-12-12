@@ -239,9 +239,11 @@
         });
         const slotTable = slotId => compare.renderRetainedVirtualTable('all_callsigns', {
           slotId,
-          rows: Array.from({ length: 1000 }, (_, i) => ({ call: slotId + i })),
-          renderRow: row => `<tr><td>${row.call}</td></tr>`,
-          columnCount: 1
+          rows: Array.from({ length: 1000 }, (_, i) => ({ call: slotId + i, qsos: i + 1 })),
+          headerHtml: '<tr><th>Callsign</th><th>All</th></tr>',
+          sortColumns: [row => row.call, row => row.qsos],
+          renderRow: row => `<tr><td>${row.call}</td><td>${row.qsos}</td></tr>`,
+          columnCount: 2
         });
         viewContainer.innerHTML = ['A', 'B', 'C', 'D'].map(slotTable).join('');
         const shells = [...viewContainer.querySelectorAll('[data-virtual-table]')];
@@ -258,10 +260,36 @@
         add('Scrolling one comparison slot reaches its last row without updating peers',
           shells[1].textContent.includes('B999') && !shells[1].textContent.includes('B0')
           && shells[0].textContent.includes('A0') && shells[2].textContent.includes('C0'));
+        const shell = shells[2];
+        const total = shell.querySelector('[aria-label="Sort by All in Log C"]');
+        total.click();
+        total.click();
+        await nextFrames();
+        const firstCall = () => shell.querySelector('tr:not(.virtual-spacer-row) td')?.textContent;
+        add('Numeric sort includes offscreen rows and leaves neighboring slots unchanged',
+          firstCall() === 'C999' && shells[0].textContent.includes('A0') && shells[1].textContent.includes('B999')
+          && total.closest('th').getAttribute('aria-sort') === 'descending');
+        shell.scrollTop = shell.scrollHeight;
+        shell.dispatchEvent(new Event('scroll'));
+        await nextFrames();
+        add('The last sorted window reaches the smallest value with its absolute row index',
+          shell.querySelector('tr[aria-rowindex="1001"] td')?.textContent === 'C0'
+          && shell.querySelector('table').getAttribute('aria-rowcount') === '1001');
+        shell.querySelector('[aria-label="Sort by Callsign in Log C"]').click();
+        await nextFrames();
+        add('Changing sort columns resets scrolling and updates only one header',
+          firstCall() === 'C0' && shell.scrollTop === 0 && shell.querySelectorAll('th[aria-sort]').length === 1
+          && !total.closest('th').hasAttribute('aria-sort'));
+        compare.destroyVirtualTableControllers();
+        viewContainer.innerHTML = slotTable('C');
+        await compare.bindVirtualTable('all_callsigns');
+        await nextFrames();
+        add('A background refresh preserves the sorted column in the active panel',
+          viewContainer.querySelector('th[aria-sort="ascending"]')?.textContent === 'Callsign');
         const exported = compare.withStaticVirtualTableRender(() => slotTable('C'));
         add('Static export includes the entire lazily rendered table',
           !exported.includes('data-virtual-body') && exported.includes('C999')
-          && (exported.match(/<tr>/g) || []).length === 1000);
+          && !exported.includes('sort-link') && (exported.match(/<tr>/g) || []).length === 1001);
         compare.destroyVirtualTableControllers();
         viewContainer.remove();
 

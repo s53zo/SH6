@@ -6,7 +6,7 @@ const wait=async fn=>{const end=Date.now()+30000;while(Date.now()<end){if(fn())r
 try {
  const frame=document.getElementById('app');await new Promise(r=>frame.addEventListener('load',r,{once:true}));
  const w=frame.contentWindow,d=frame.contentDocument;
- await wait(()=>w.SH6 && d.querySelector('#navList [data-index]') && d.getElementById('viewTitle').textContent==='Start' && d.getElementById('viewContainer').getAttribute('aria-busy')!=='true');
+ await wait(()=>w.SH6?.getPerformance().events.some(event => event.name === 'start_interactive') && d.querySelector('#navList [data-index]') && d.getElementById('viewTitle').textContent==='Start' && d.getElementById('viewContainer').getAttribute('aria-busy')!=='true');
  const nav=()=>[...d.querySelectorAll('#navList [data-index]')].find(el=>el.textContent.trim()==='Operating rules audit');
  check('audit hidden before loading',!nav());
  const text=(op='MULTI-OP',tx='ONE',contest='CQ-WW-SSB',year=2026)=>[
@@ -14,7 +14,21 @@ try {
  `QSO: 14020 PH ${year}-10-24 0000 S53TEST 59 15 K1AA 59 05 0`,
  `QSO: 21020 PH ${year}-10-24 0009 S53TEST 59 15 K2BB 59 05 0`,'END-OF-LOG:'].join('\n');
  let seq=0;
- const upload=async(content,id='A')=>{const slot=w.SH6.getSlotById(id),version=slot?.logVersion;const count=(content.match(/^QSO:/gm)||[]).length;const dt=new w.DataTransfer();dt.items.add(new w.File([content],`audit-${seq++}.log`));const el=d.getElementById(id==='A'?'fileInput':'fileInput'+id);el.files=dt.files;el.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(()=>w.SH6.getSlotById(id)?.qsoData?.qsos?.length===count && w.SH6.getSlotById(id).logVersion!==version && d.getElementById('viewContainer').getAttribute('aria-busy')!=='true');};
+ const upload = async (content, id = 'A') => {
+   const count = (content.match(/^QSO:/gm) || []).length;
+   const name = `audit-${seq++}.log`;
+   const transfer = new w.DataTransfer();
+   transfer.items.add(new w.File([content], name));
+   const input = d.getElementById(id === 'A' ? 'fileInput' : 'fileInput' + id);
+   input.files = transfer.files;
+   input.dispatchEvent(new w.Event('change', { bubbles:true }));
+   // A concurrent metadata refresh also changes logVersion, often with the same count.
+   await wait(() => {
+     const slot = w.SH6.getSlotById(id);
+     return slot?.logFile?.name === name && slot.qsoData?.qsos?.length === count
+       && d.getElementById('viewContainer').getAttribute('aria-busy') !== 'true';
+   });
+ };
  const open=async()=>{await wait(()=>nav());nav().click();await wait(()=>d.getElementById('viewTitle').textContent==='Operating rules audit' && d.getElementById('viewContainer').getAttribute('aria-busy')==='false');};
  await upload(text('SINGLE-OP'));check('hidden for single-op',!nav());
  await upload(text('MULTI-OP','TWO'));check('available for multi-two',!!nav());

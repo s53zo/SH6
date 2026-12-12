@@ -35,14 +35,23 @@ for (const variant of variants) {
   const original = run(baseline, oldResources).derived.scoring;
   const scoring = derived.scoring;
   assert.equal(scoring.bundle?.subeventId || scoring.bundle?.subeventModelId, variant.id);
-  assert.equal(scoring.computedScore, original.computedScore, `${variant.id}: original final score preserved`);
-  assert.equal(scoring.computedMultiplierTotal, original.computedMultiplierTotal, `${variant.id}: original multiplier count preserved`);
-  assert.equal(JSON.stringify(scoring.computedPointsByIndex), JSON.stringify(original.computedPointsByIndex), `${variant.id}: original per-event points preserved`);
+  if (['arrl_dx', 'arrl_10m'].includes(variant.id)) {
+    // See docs/engineering/scoring-arrl.md for the two reviewed differences.
+    const dx = variant.id === 'arrl_dx';
+    assert.equal(original.computedScore, dx ? 48 : 64);
+    assert.deepEqual(scoring.computedPointsByIndex, [0, 0, 0, 0, dx ? 0 : 4]);
+    assert.equal(scoring.computedMultiplierTotal, dx ? 0 : 1);
+    assert.equal(scoring.computedScore, dx ? 0 : 4);
+  } else {
+    assert.equal(scoring.computedScore, original.computedScore, `${variant.id}: original final score preserved`);
+    assert.equal(scoring.computedMultiplierTotal, original.computedMultiplierTotal, `${variant.id}: original multiplier count preserved`);
+    assert.equal(JSON.stringify(scoring.computedPointsByIndex), JSON.stringify(original.computedPointsByIndex), `${variant.id}: original per-event points preserved`);
+  }
   const source = buildMultiplierOverviewSource(parsed.qsos, scoring, derived.contestMeta, parsed.events);
   const history = buildScoreHistory(source);
   assert.equal(history.supported, true, `${variant.id}: ${history.reason}`);
   if (variant.id === 'arrl_10ghz_up') assert.equal(history.finalState.uniqueCallBonus, 300, 'unique-call bonus is attributed once even when a call returns on another band');
-  if (variant.id === 'arrl_10m') assert.ok(source.events.some((event) => event.credits.length > 1), 'mixed bundle can award multiple distinct entities on one QSO');
+  if (variant.id === 'arrl_10m') assert.ok(source.events.every((event) => event.credits.length <= 1), 'one multiplier class per contact');
   for (const ts of new Set(parsed.events.map((q) => q.ts))) {
     const prefix = parsed.events.filter((q) => q.ts <= ts);
     const rescored = core.computeContestScoringSummary(prefix, derived.contestMeta, context, resources);

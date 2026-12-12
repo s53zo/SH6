@@ -3053,7 +3053,10 @@
     let bundle = null;
     const assumptions = [];
     if (rule.bundle === true && rule.id === 'arrl_family_bundle') {
-      const subevent = resolveArrlSubevent(rule, bundleHint);
+      // Match complete Cabrillo IDs separately so ARRL-10 cannot select 10 GHz.
+      const id = normalizeContestKey(contestRaw);
+      const event = id === 'ARRL10' ? 'arrl_10m' : /^ARRLDX(CW|SSB)$/.test(id) ? 'arrl_dx' : '';
+      const subevent = rule.subevents?.find(sub => sub.id === event) || resolveArrlSubevent(rule, bundleHint);
       if (subevent) {
         bundle = { type: 'arrl', subeventId: subevent.id, subevent };
       } else {
@@ -6415,6 +6418,24 @@
     };
   }
 
+  // ARRL DX and 10-Meter v2.0, special rules 2–5. Keep these lists local
+  // to the contests that split Labrador from Newfoundland.
+  const ARRL_DX_BANDS = new Set(['160M', '80M', '40M', '20M', '15M', '10M']);
+  const ARRL_XE_STATES = new Set('AGS BAC BCS CAM CHI CHH CMX COA COL DGO EMX GTO GRO HGO JAL MIC MOR NAY NLE OAX PUE QRO QUI SLP SIN SON TAB TAM TLX VER YUC ZAC'.split(' '));
+
+  function arrlLocation(facts, tenMeter) {
+    const { qCountryKey: country, exchangePrimary: token } = facts;
+    if (tenMeter && facts.call.endsWith('/MM')) {
+      return /^R?[123]$/.test(token) ? 'R' + token.slice(-1) : '';
+    }
+    if (tenMeter && country === 'MEXICO') return ARRL_XE_STATES.has(token) ? token : '';
+    if (tenMeter && country === 'HAWAII') return token === 'HI' ? token : '';
+    if (tenMeter && country === 'ALASKA') return token === 'AK' ? token : '';
+    if (country === 'CANADA') return VE_AREA_CODES.has(token) || token === 'NF' || token === 'LB' ? token : '';
+    if (facts.qIsWVe) return US_STATE_CODES.has(token) && token !== 'HI' && token !== 'AK' ? token : '';
+    return country;
+  }
+
   function scoreArrlBundle(resolved, qsos, contestMeta, assumptions) {
     const subeventId = String(resolved?.bundle?.subeventId || '');
     const station = buildStationScoringProfile(qsos, contestMeta);
@@ -6428,6 +6449,15 @@
     const uniqueCalls = new Set();
     const group = ({ arrl_dx: 'arrl_dx_station_dependent_entity', arrl_sweepstakes: 'arrl_section', arrl_10m: 'arrl_10m_mixed_entity', arrl_160m: 'arrl_160m_station_dependent_entity', arrl_rtty_roundup: 'arrl_roundup_entity', arrl_vhf_jan_jun_sep: 'arrl_grid4', arrl_eme: 'arrl_grid4' })[subeventId] || '';
     const scope = ['arrl_dx', 'arrl_vhf_jan_jun_sep', 'arrl_eme'].includes(subeventId) ? 'per_band' : subeventId === 'arrl_10m' ? 'per_mode' : 'once_total';
+    const dx = subeventId === 'arrl_dx';
+    const tenMeter = subeventId === 'arrl_10m';
+    // Derived meta may infer a category from the first ADIF contact.
+    // Only explicit category declarations restrict the rest of the log.
+    const header = qsos?.[0]?.raw || {};
+    const band = normalizeBandToken(header.CATEGORY_BAND);
+    const categoryMode = normalizeMode(header.CATEGORY_MODE);
+    const eventKey = normalizeContestKey(contestMeta?.contestId || resolved.detectionValue);
+    const dxMode = eventKey.includes('CW') ? 'CW' : /PHONE|SSB/.test(eventKey) ? 'SSB' : '';
     const analytical = bundleAnalytics(resolved, qsos, station, group, scope, group ? 'product-min-one' : subeventId === 'arrl_10ghz_up' ? 'points-unique-bonus' : 'points');
     let qsoPointsTotal = 0;
     let multiplierTotal = 0;
@@ -6439,6 +6469,20 @@
         markScoringRuntime(facts, runtime);
         return;
       }
+      let location;
+      if (dx || tenMeter) {
+        if (facts.modeKey === 'DIG') return;
+        if (dx) {
+          if (!ARRL_DX_BANDS.has(facts.bandNorm) || (dxMode && facts.modeKey !== dxMode)) return;
+          if (ARRL_DX_BANDS.has(band) && band !== facts.bandNorm) return;
+          if (!station.stationCountry || station.stationIsWVe === facts.qIsWVe) return;
+        } else {
+          if (facts.bandNorm !== '10M' || (facts.modeKey === 'CW' && q.freq >= 28.3)) return;
+          if ((categoryMode === 'CW' || MODE_PHONE.has(categoryMode)) && modeKeyForScoring(categoryMode) !== facts.modeKey) return;
+        }
+        location = arrlLocation(facts, tenMeter);
+        if (!location) return;
+      }
       const uniqueCallBonus = uniqueCalls.has(facts.call) ? 0 : 100;
       uniqueCalls.add(facts.call);
       analytical.contribution(idx, facts, { uniqueCallBonus: subeventId === 'arrl_10ghz_up' ? uniqueCallBonus : 0 });
@@ -6446,16 +6490,14 @@
       let points = 0;
       if (subeventId === 'arrl_dx') {
         points = 3;
-        const multVal = station.stationIsWVe ? facts.qCountryKey : (facts.exchangeWVeQth || facts.qCountryKey);
-        if (multVal) analytical.add(multPerBand, `${facts.bandNorm}|${multVal}`, multVal, facts.bandNorm, facts, q, idx);
+        analytical.add(multPerBand, `${facts.bandNorm}|${location}`, location, facts.bandNorm, facts, q, idx);
       } else if (subeventId === 'arrl_sweepstakes') {
         points = 2;
         const multVal = facts.exchangeWVeQth || facts.exchangeRegion;
         if (multVal) analytical.add(multOnce, multVal, multVal, 'ALL', facts, q, idx);
       } else if (subeventId === 'arrl_10m') {
         points = facts.modeKey === 'CW' ? 4 : 2;
-        const baseVals = [facts.exchangeWVeQth, facts.qCountryKey, facts.qItuZone != null ? String(facts.qItuZone) : ''].filter(Boolean);
-        baseVals.forEach((value) => analytical.add(multPerMode[facts.modeKey], value, value, facts.modeKey, facts, q, idx));
+        analytical.add(multPerMode[facts.modeKey], location, location, facts.modeKey, facts, q, idx);
       } else if (subeventId === 'arrl_160m') {
         points = (station.stationIsWVe && facts.qIsWVe) ? 2 : 5;
         const multVal = station.stationIsWVe ? (facts.exchangeWVeQth || facts.qCountryKey) : (facts.exchangeWVeQth || '');

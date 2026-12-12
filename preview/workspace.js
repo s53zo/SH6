@@ -161,7 +161,12 @@ function map(m) {
 
 export function createPreview(api) {
   const { state, escapeHtml: esc, setActiveReportById: go } = api;
-  let concept = api.concept,
+  const requested = api.concept?.toLowerCase();
+  let concept = ['current', 'classic'].includes(requested)
+      ? 'classic'
+      : ['c', 'nordic', 'minimalistic'].includes(requested)
+        ? 'minimalistic'
+        : 'analytics',
     dark = new URLSearchParams(location.search).get('theme') === 'dark',
     cumulative = false;
   const body = document.body;
@@ -172,7 +177,7 @@ export function createPreview(api) {
   const label = select('.nav-search-label');
   const originalLabel = label.textContent;
   const originalPlaceholder = search.placeholder;
-  const usesDashboard = () => concept !== 'current';
+  const usesDashboard = () => concept !== 'classic';
   let active = [];
   function appearance() {
     const styled = usesDashboard();
@@ -217,6 +222,11 @@ export function createPreview(api) {
   }
 
   async function start(demo) {
+    if (demo) {
+      const url = new URL(location.href);
+      url.searchParams.set('demo', '1');
+      history.replaceState(null, '', url);
+    }
     const sheet = document.createElement('link');
     sheet.rel = 'stylesheet';
     sheet.href = './preview/design.css';
@@ -226,7 +236,7 @@ export function createPreview(api) {
       `
       <header class="studio-bar"><button id="drawer" aria-label="Menu">${icon('menu', 20)}</button>
       <span class="event-label">${icon('radio', 19)}<strong id="contest-name"></strong></span>
-      <div id="design-choices" class="switcher" role="group" aria-label="Page design"><button data-design="current">Current</button><button data-design="A">A <span>Analytics</span></button><button data-design="C">C <span>Nordic</span></button></div>
+      <div id="design-choices" class="switcher" role="group" aria-label="Page design"><button data-design="classic">Classic</button><button data-design="analytics">Analytics</button><button data-design="minimalistic">Minimalistic</button></div>
       <button id="shade" aria-label="Toggle light and dark themes"></button>
       <button id="load-now" aria-label="Load log">${icon('file-up')} Load log</button></header>
       <div class="studio-scrim"></div>`
@@ -329,7 +339,7 @@ export function createPreview(api) {
       <div class="dashboard">
         <section class="pane rate-pane"><div class="pane-head"><h2>QSO activity</h2><div class="switcher"><button data-chart="rate" aria-pressed="${!cumulative}">Rate</button><button data-chart="total" aria-pressed="${cumulative}">Cumulative</button></div></div>
           <div class="meta">${cumulative ? 'Running total' : m.interval === 1 ? 'QSOs per hour' : 'QSOs per ' + m.interval + ' hours'} · UTC</div>
-          ${chart(active, cumulative, concept === 'C')}</section>
+          ${chart(active, cumulative, concept === 'minimalistic')}</section>
         <section class="pane band-pane"><div class="pane-head"><h2>QSOs by band</h2><button class="go" data-report="summary" aria-label="Band summary">${icon('arrow-up-right', 19)}</button></div>
           <div class="band-list">${bars}</div></section>
         <section class="pane map-pane"><div class="pane-head"><h2>Contact map</h2><button class="go" data-report="countries" aria-label="All worked countries">${icon('arrow-up-right', 19)}</button></div>

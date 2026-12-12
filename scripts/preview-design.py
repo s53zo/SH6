@@ -10,6 +10,14 @@ SAMPLES = {f'/preview/{name}.log': ARCHIVE / f'CQWW/cw/2026/{name}.log' for name
 
 
 class Preview(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == '/':
+            self.send_response(302)
+            self.send_header('Location', '/?demo=1')
+            self.end_headers()
+            return
+        super().do_GET()
+
     def translate_path(self, path):
         return str(SAMPLES.get(urlsplit(path).path, super().translate_path(path)))
 
@@ -20,5 +28,5 @@ class Preview(SimpleHTTPRequestHandler):
 
 if __name__ == '__main__':
     os.chdir(ROOT)
-    print('http://127.0.0.1:18882/?design=A', flush=True)
+    print('http://127.0.0.1:18882/', flush=True)
     ThreadingHTTPServer(('127.0.0.1', 18882), Preview).serve_forever()

@@ -42,6 +42,12 @@ for (const variant of variants) {
     assert.deepEqual(scoring.computedPointsByIndex, [0, 0, 0, 0, dx ? 0 : 4]);
     assert.equal(scoring.computedMultiplierTotal, dx ? 0 : 1);
     assert.equal(scoring.computedScore, dx ? 0 : 4);
+  } else if (variant.id === 'distance_only') {
+    // All five contacts are HF. None is eligible for IARU Region 1 145 MHz.
+    assert.equal(original.computedScore, 664);
+    assert.deepEqual(scoring.computedPointsByIndex, [0, 0, 0, 0, 0]);
+    assert.equal(scoring.computedMultiplierTotal, 0);
+    assert.equal(scoring.computedScore, 0);
   } else {
     assert.equal(scoring.computedScore, original.computedScore, `${variant.id}: original final score preserved`);
     assert.equal(scoring.computedMultiplierTotal, original.computedMultiplierTotal, `${variant.id}: original multiplier count preserved`);

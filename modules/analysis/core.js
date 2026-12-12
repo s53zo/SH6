@@ -2927,6 +2927,10 @@
     return { byId, byFolder, aliasMap };
   }
 
+  function isIaruVhf145(contestId) {
+    return /^(?:20\d{2})?IARU(?:(?:REGION|REG|R)1)?(?:14[45]MHZ|VHF)(?:CONTEST)?(?:20\d{2})?$/.test(normalizeContestKey(contestId));
+  }
+
   function resolveRuleIdByContestName(contestIdRaw) {
     const key = normalizeContestKey(contestIdRaw);
     if (!key) return null;
@@ -3031,7 +3035,7 @@
     const folderKey = normalizeContestKey(folder);
     let ruleId = folderKey ? byFolder.get(folderKey) : null;
     let detectionMethod = ruleId ? 'archive_folder' : 'contest_id_alias';
-    if (!ruleId) ruleId = resolveRuleIdByContestName(contestRaw);
+    if (!ruleId) ruleId = isIaruVhf145(contestRaw) ? 'eu_vhf_bundle' : resolveRuleIdByContestName(contestRaw);
     if (String(context?.scoringRuleOverride || '').trim().toLowerCase() === 'standard'
       && isWrtcScoringRuleId(ruleId)
       && isWrtcScoringCandidate(contestMeta)) {
@@ -6553,6 +6557,10 @@
 
   function scoreEuVhfBundle(resolved, qsos, contestMeta, assumptions) {
     const modelId = String(resolved?.bundle?.subeventModelId || '');
+    const iaru145 = modelId === 'distance_only' && isIaruVhf145(contestMeta?.contestId);
+    // EDI stores the station header only on the first contact.
+    const stationGrid = iaru145 ? firstGrid6Token([qsos?.[0]?.raw?.MY_GRIDSQUARE]) : '';
+    const worked = new Set();
     const station = buildStationScoringProfile(qsos, contestMeta);
     const runtime = makeScoringRuntime(station);
     const duplicatePolicy = resolveScoringDuplicatePolicy(resolved?.rule);
@@ -6565,10 +6573,24 @@
     (qsos || []).forEach((q, idx) => {
       const facts = buildQsoScoringFacts(q, station, runtime);
       if (q?.isDupe && !scoreDuplicates) return;
-      analytical.contribution(idx, facts);
       const distance = Number(q?.distance);
       let points = 0;
-      if (modelId === 'distance_only') {
+      if (iaru145) {
+        if (!facts.validQso || facts.bandNorm !== '2M' || q.sourceDuplicate || worked.has(facts.call)) return;
+        const sent = firstGrid6Token([q.myGrid, q.raw?.MY_GRIDSQUARE, ...facts.exchangeSentTokens, stationGrid]);
+        const received = firstGrid6Token([q.grid, ...facts.exchangeTokens]);
+        if (!sent || !received) {
+          assumptions.add('Missing six-character IARU VHF locator. Contact scored zero.');
+          return;
+        }
+        const from = gridToLatLon(sent);
+        const to = gridToLatLon(received);
+        // IARU Region 1 GC 2023, Scoring. Use 111.2 km per degree,
+        // independently of the general report distance and any CTY fallback.
+        const km = haversineKmWithRadius(from.lat, from.lon, to.lat, to.lon, 111.2 * 180 / Math.PI);
+        points = Math.floor(km) + 1;
+        worked.add(facts.call);
+      } else if (modelId === 'distance_only') {
         points = Number.isFinite(distance) ? Math.max(0, Math.round(distance)) : 0;
       } else if (modelId === 'distance_times_multipliers') {
         points = Number.isFinite(distance) ? Math.max(1, Math.round(distance)) : 1;
@@ -6580,6 +6602,7 @@
         points = Number.isFinite(q?.points) ? q.points : 0;
         assumptions.add('EU VHF bundle fallback to logged points because no subevent model matched.');
       }
+      analytical.contribution(idx, facts);
       pointsByIndex[idx] = points;
       qsoPointsTotal += points;
       markScoringRuntime(facts, runtime);

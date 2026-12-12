@@ -547,9 +547,10 @@ export function createSpotsDataRuntime(deps = {}) {
     return spot;
   }
 
-  function copyRbnDays(cached, days) {
-    const data = structuredClone(cached);
-    if (!days.length || !data.days.some(day => !days.includes(day))) return data;
+  // Internal view. Copy records only when returning them to a caller.
+  function projectRbnDays(cached, days) {
+    if (!days.length || !cached.days.some(day => !days.includes(day))) return cached;
+    const data = { ...cached };
     for (const key of ['ofUsSpots', 'byUsSpots']) {
       data[key] = data[key].filter(spot => Number.isFinite(Number(spot.ts))
         && days.includes(new Date(Number(spot.ts)).toISOString().slice(0, 10).replace(/-/g, '')));
@@ -616,7 +617,7 @@ export function createSpotsDataRuntime(deps = {}) {
     for (const [key, cached] of historyCache) {
       if (key.startsWith(prefix) && cached.expires > Date.now() && complete(cached.value)) {
         historyCache.delete(key); historyCache.set(key, cached);
-        return copyRbnDays(cached.value, wanted);
+        return structuredClone(projectRbnDays(cached.value, wanted));
       }
     }
     const data = await cachedHistory(prefix + wanted.join(','),
@@ -787,7 +788,7 @@ export function createSpotsDataRuntime(deps = {}) {
           const cachedValue = cached[1].value;
           const projection = coversRbnScope(scopes.get(dx), rbnCoverage.get(cachedValue))
             ? cachedValue : filterRbnResult(cachedValue, scopes.get(dx));
-          const data = copyRbnDays(projection, groupDays);
+          const data = projectRbnDays(projection, groupDays);
           pendingCalls.push([dx,Promise.resolve(data)]);
         }
         else if(historyInflight.has(inflightKey(keyFor(dx))))pendingCalls.push([dx,historyInflight.get(inflightKey(keyFor(dx)))]);
@@ -816,7 +817,10 @@ export function createSpotsDataRuntime(deps = {}) {
       }
       for(const [dx,promise] of pendingCalls) {
         const data=await promise,target=merged.get(dx);
-        for(const key of ['days','ofUsSpots','byUsSpots','errors']){if(ofUsOnly && key==='byUsSpots')continue;for(const value of data[key] || [])target[key].push(value);}
+        for (const day of data.days) target.days.push(day);
+        for (const error of data.errors || []) target.errors.push(structuredClone(error));
+        for (const spot of data.ofUsSpots) target.ofUsSpots.push(spot);
+        if (!ofUsOnly) for (const spot of data.byUsSpots) target.byUsSpots.push(spot);
         if (data.notFound) target.notFound = true;
         if(groupDays.some(day=>!data.days?.includes(day)))target.errors.push({error:'Response did not confirm requested dates'});
         for(const key of ['total','totalOfUs','totalByUs'])target[key]+=Number(data[key]) || 0;
@@ -825,7 +829,16 @@ export function createSpotsDataRuntime(deps = {}) {
     }
     for(const data of merged.values()) {
       data.days=[...new Set(data.days)];
-      for(const key of ['ofUsSpots','byUsSpots'])data[key]=[...new Map(data[key].map(s=>[[s.dxCall,s.spotterRaw || s.spotter,s.ts,s.freqKHz,s.txMode || s.mode].join('|'),s])).values()];
+      for (const key of ['ofUsSpots', 'byUsSpots']) {
+        const unique = new Map();
+        for (const spot of data[key]) {
+          const signature = [spot.dxCall, spot.spotterRaw || spot.spotter, spot.ts, spot.freqKHz, spot.txMode || spot.mode].join('|');
+          unique.set(signature, spot);
+        }
+        // Proxy spot fields are scalar. Detach each surviving record once for
+        // cold, in-flight and warm readers without cloning discarded rows.
+        data[key] = Array.from(unique.values(), spot => ({ ...spot }));
+      }
     }
     return merged;
   }

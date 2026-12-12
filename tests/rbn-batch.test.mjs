@@ -18,6 +18,16 @@ try {
  assert.equal(data.size,65);assert.equal(data.get('K0AA').ofUsSpots.length,3);assert.equal(data.get('K0AA').totalOfUs,3);
  const cached=urls.length;await runtime.fetchRbnSpotsBatch(calls,days);assert.equal(urls.length,cached,'fully cached batch does no network work');
  const subset=await runtime.fetchRbnSpotsBatch(['K0AA'],['20251129']);assert.equal(urls.length,cached);assert.equal(subset.get('K0AA').ofUsSpots.length,1,'cached supersets do not leak other days');
+ const readShared=()=>runtime.fetchRbnSpotsBatch(['W1SHARED'],days.slice(0,2));
+ const startShared=urls.length;
+ const [first,concurrent]=await Promise.all([readShared(),readShared()]);
+ first.get('W1SHARED').ofUsSpots[0].spotter='MUTATED';
+ assert.equal(concurrent.get('W1SHARED').ofUsSpots[0].spotter,'RX1','concurrent readers own separate spot records');
+ const warm=await readShared();
+ assert.equal(warm.get('W1SHARED').ofUsSpots[0].spotter,'RX1','cold reads cannot mutate the cache');
+ warm.get('W1SHARED').ofUsSpots[0].spotter='MUTATED';
+ assert.equal((await readShared()).get('W1SHARED').ofUsSpots[0].spotter,'RX1','warm reads cannot mutate the cache');
+ assert.equal(urls.length,startShared+1,'all four readers share one download');
  mode='partial';await runtime.fetchRbnSpotsBatch(['DL1AA'],['20251129']);let count=urls.length;await runtime.fetchRbnSpotsBatch(['DL1AA'],['20251129']);assert.equal(urls.length,count+1,'partial entries remain retryable');
  mode='missing';await assert.rejects(()=>runtime.fetchRbnSpotsBatch(['DL2AA'],['20251129']),/omitted/);
  mode='404';const absent=await runtime.fetchRbnSpotsBatch(['W0ZZ'],['20251129'],{ofUsOnly:true});

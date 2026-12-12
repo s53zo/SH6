@@ -4,7 +4,8 @@
 <iframe id="app" src="../index.html" style="width:1200px;height:850px"></iframe>
 <script>
 (async () => {
-  const wait = async predicate => {
+  const wait = async (stage, predicate) => {
+    document.getElementById('status').dataset.stage = stage;
     for (let i = 0; i < 300; i++) {
       if (predicate()) return;
       await new Promise(resolve => setTimeout(resolve, 100));
@@ -14,9 +15,10 @@
   const check = (condition, message) => { if (!condition) throw Error(message); };
   try {
     const frame = document.getElementById('app');
-    await new Promise(resolve => frame.addEventListener('load', resolve, {once: true}));
-    const w = frame.contentWindow, d = frame.contentDocument;
-    await wait(() => w.SH6 && d.querySelector('#navList [data-index]'));
+    const w = frame.contentWindow;
+    // Navigation can appear before the upload listeners are ready.
+    await wait('startup', () => w.SH6?.getPerformance().events.some(e => e.name === 'start_interactive'));
+    const d = frame.contentDocument;
     const requests = [];
     let releaseFirstBatch;
     const firstBatchGate = new Promise(resolve => { releaseFirstBatch = resolve; });
@@ -41,11 +43,14 @@
       const input = d.getElementById(slot === 'A' ? 'fileInput' : 'fileInput' + slot);
       input.files = transfer.files;
       input.dispatchEvent(new w.Event('change', {bubbles:true}));
-      await wait(() => w.SH6.getSlotById(slot)?.qsoData?.qsos?.length === 2);
+      await wait('upload-' + slot, () => w.SH6.getSlotById(slot)?.qsoData?.qsos?.length === 2);
+      // The offline CQ lookup redraws the active report on completion. Let it
+      // settle before clicking the control that lazily imports propagation.
+      await wait('enrichment', () => w.SH6.getSlotById(slot).apiEnrichment?.status !== 'loading');
     }
     async function openLog() {
       [...d.querySelectorAll('#navList [data-index]')].find(el => el.textContent.trim() === 'Log').click();
-      await wait(() => d.querySelector('[data-toggle-propagation]'));
+      await wait('open-log', () => d.querySelector('[data-toggle-propagation]'));
     }
     const cell = (slot, qso) => d.querySelector('sh6-propagation[data-slot="'+slot+'"][data-qso="'+qso+'"] button');
     const buttons = slot => [...d.querySelectorAll('sh6-propagation[data-slot="'+slot+'"][data-qso="1"] button')];
@@ -60,11 +65,11 @@
     const [red,green,blue] = w.getComputedStyle(toggle).backgroundColor.match(/\d+/g).map(Number);
     check(red > 190 && green > 140 && blue < green - 40, 'Expected visible yellow button');
     toggle.click();
-    await wait(() => requests.length && status()?.classList.contains('status-loading'));
+    await wait('loading', () => requests.length && status()?.classList.contains('status-loading'));
     const statusRow = d.querySelector('#propagationStatusRow');
     check(!statusRow.classList.contains('hidden') && statusRow.parentElement === d.querySelector('#rbnStatusRow').parentElement, 'Loading belongs beside RBN source status');
     releaseFirstBatch();
-    await wait(() => cell('A',1)?.textContent === '0%');
+    await wait('prediction', () => cell('A',1)?.textContent === '0%');
     check(requests[0][0].rx_grid === 'JN42JO' && requests[0][0].frequency_khz === 7030, 'Lost grid or exact frequency');
     check(cell('A',2)?.textContent === '—', 'Unavailable must differ from 0%');
     const beforeDetails = requests.length;
@@ -82,7 +87,7 @@
     await upload('B','4O3A');
     await openLog();
     d.querySelector('[data-toggle-propagation="show"]').click();
-    await wait(() => buttons('A').map(b => b.textContent).join('/') === '0%/69%'
+    await wait('comparison', () => buttons('A').map(b => b.textContent).join('/') === '0%/69%'
       && buttons('B').map(b => b.textContent).join('/') === '5%/4%');
     const pairs = requests.flat();
     for (const [tx, at, frequency] of [['S53ZO', '28/11/2026 03:00', 7030], ['KL5DX', '28/11/2026 06:26', 14012]]) {
@@ -99,9 +104,9 @@
       popup.close();
     }
     check(requests.length === beforeCompareDetails, 'Opening a comparison detail sent another request');
-    await wait(() => status().classList.contains('status-warning'));
+    await wait('warning', () => status().classList.contains('status-warning'));
     d.querySelector('[data-toggle-propagation="hide"]').click();
-    await wait(() => !cell('A',1) && !cell('B',1) && statusRow.classList.contains('hidden'));
+    await wait('hide', () => !cell('A',1) && !cell('B',1) && statusRow.classList.contains('hidden'));
     document.getElementById('status').textContent = 'PASS';
   } catch (error) {
     document.getElementById('status').textContent = 'FAIL';

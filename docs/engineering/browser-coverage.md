@@ -36,3 +36,9 @@ On 2026-12-12 Safari 27.2 passed all five self-checking pages on macOS. A tempor
 On the same machine, Chrome 159.0.8154.58, Firefox 153.0 and WebKit 26.5 each passed five checks across the three profiles, 45 page runs in total. The same saved-session fixture runs in the full browser suite. The first draft fetched the download URL asynchronously after the app had revoked it, which failed on WebKit. Capturing the Blob at URL creation avoids that timing dependency while checking the actual anchor's target.
 
 Revert the browser harness commit to restore the previous runner and fixtures. These changes do not affect deployed app code or stored data.
+
+## Propagation timing
+
+A separate five-page Chrome stress run reproduced a timeout during the first upload. The fixture had used the presence of navigation as a signal that file handlers were bound. It now waits for `start_interactive`. Fifteen concurrent trials in three groups of five passed after this change.
+
+Artificially delaying the propagation module during the test by up to two seconds exposed a second timing dependency. Completing background CQ enrichment redraws the active report. If that removes the clicked button during import, SH6 cancels the action and the user may have to click Show propagation again. The fixture now waits for the offline lookup to settle before activating propagation. All fifteen trials with a 0, 0.5, 1, 1.5 or 2 second added delay then passed. This isolates the prediction assertions while keeping the existing cancellation behavior. Revert the propagation fixture commit to restore its previous timing assumptions.

@@ -572,85 +572,10 @@ fn scan_day(
         .ok_or_else(|| "Missing rg stdout".to_string())?;
     let reader = BufReader::new(rg_stdout);
 
-    let mut of_us: Vec<Spot> = Vec::new();
-    let mut by_us: Vec<Spot> = Vec::new();
-    let mut total_matches = 0usize;
-    let mut total_of_us = 0usize;
-    let mut total_by_us = 0usize;
-    let mut truncated_of_us = false;
-    let mut truncated_by_us = false;
-    let call_upper = call.to_uppercase();
-
-    for line_result in reader.lines() {
-        let line = match line_result {
-            Ok(line) => line,
-            Err(_) => continue,
-        };
-        if line.starts_with("callsign,") {
-            continue;
-        }
-        let mut iter = line.splitn(7, ',');
-        let spotter_raw = iter.next().unwrap_or("").trim();
-        let _ = iter.next();
-        let _ = iter.next();
-        let _ = iter.next();
-        let _ = iter.next();
-        let dx_call_raw = iter.next().unwrap_or("").trim();
-        if spotter_raw.is_empty() || dx_call_raw.is_empty() {
-            continue;
-        }
-        let spotter_call = receiver_call(spotter_raw);
-        let dx_call = dx_call_raw.to_uppercase();
-        let match_of_us = dx_call == call_upper;
-        let match_by_us = spotter_call == call_upper;
-        if !match_of_us && !match_by_us {
-            continue;
-        }
-        total_matches += 1;
-        if match_of_us {
-            total_of_us += 1;
-        }
-        if match_by_us {
-            total_by_us += 1;
-        }
-
-        let cols: Vec<&str> = line.split(',').collect();
-        if cols.len() < 12 {
-            continue;
-        }
-        let freq = cols.get(3).unwrap_or(&"").trim();
-        let band = cols.get(4).unwrap_or(&"").trim().to_string();
-        let mode = cols.get(8).unwrap_or(&"").trim().to_string();
-        let snr = cols.get(9).unwrap_or(&"").trim();
-        let date = cols.get(10).unwrap_or(&"").trim();
-        let speed = cols.get(11).unwrap_or(&"").trim();
-        let tx_mode = cols.get(12).unwrap_or(&"").trim().to_string();
-        let spot = Spot {
-            spotter: spotter_call.clone(),
-            spotterRaw: spotter_raw.to_string(),
-            dxCall: dx_call.clone(),
-            freqKHz: parse_float(freq),
-            band,
-            mode,
-            snr: parse_float(snr),
-            speed: parse_float(speed),
-            txMode: tx_mode,
-            ts: if date.is_empty() { None } else { parse_ts(date) },
-        };
-        if match_of_us {
-            if of_us.len() < cap_of_us {
-                of_us.push(spot.clone());
-            } else {
-                truncated_of_us = true;
-            }
-        }
-        if match_by_us {
-            if by_us.len() < cap_by_us {
-                by_us.push(spot);
-            } else {
-                truncated_by_us = true;
-            }
-        }
+    let result = collect_single(reader, parse_archive_spot, call, cap_of_us, cap_by_us);
+    if result.is_err() {
+        let _ = rg_child.kill();
+        let _ = unzip_child.kill();
     }
     let rg_status = rg_child.wait().map_err(|e| e.to_string())?;
     let unzip_status = unzip_child.wait().map_err(|e| e.to_string())?;
@@ -660,15 +585,57 @@ fn scan_day(
     if !rg_status.success() && rg_status.code() != Some(1) {
         return Err(format!("rg failed for {}", day));
     }
-    Ok((
-        of_us,
-        by_us,
-        total_matches,
-        total_of_us,
-        total_by_us,
-        truncated_of_us,
-        truncated_by_us,
-    ))
+    result
+}
+
+fn parse_archive_spot(line: &str) -> Option<Spot> {
+    let cols: Vec<_> = line.splitn(14, ',').collect();
+    if cols.len() < 12 || line.starts_with("callsign,") {
+        return None;
+    }
+    let spotter = receiver_call(cols[0]);
+    let dx_call = cols[5].trim().to_uppercase();
+    if spotter.is_empty() || dx_call.is_empty() {
+        return None;
+    }
+    Some(Spot {
+        spotter,
+        spotterRaw: cols[0].trim().to_string(),
+        dxCall: dx_call,
+        freqKHz: parse_float(cols[3]),
+        band: cols[4].trim().to_string(),
+        mode: cols[8].trim().to_string(),
+        snr: parse_float(cols[9]),
+        speed: parse_float(cols[11]),
+        txMode: cols.get(12).unwrap_or(&"").trim().to_string(),
+        ts: parse_ts(cols[10].trim()),
+    })
+}
+
+fn collect_single<R: BufRead>(
+    reader: R,
+    parse: fn(&str) -> Option<Spot>,
+    call: &str,
+    cap_of_us: usize,
+    cap_by_us: usize,
+) -> Result<(Vec<Spot>, Vec<Spot>, usize, usize, usize, bool, bool), String> {
+    let (mut of_us, mut by_us) = (Vec::new(), Vec::new());
+    let (mut total, mut total_of, mut total_by) = (0, 0, 0);
+    for line in reader.lines() {
+        let Some(spot) = parse(&line.map_err(|err| err.to_string())?) else { continue };
+        let of = spot.dxCall == call;
+        let by = spot.spotter == call;
+        if of || by { total += 1; }
+        if of {
+            total_of += 1;
+            if of_us.len() < cap_of_us { of_us.push(spot.clone()); }
+        }
+        if by {
+            total_by += 1;
+            if by_us.len() < cap_by_us { by_us.push(spot); }
+        }
+    }
+    Ok((of_us, by_us, total, total_of, total_by, total_of > cap_of_us, total_by > cap_by_us))
 }
 
 fn live_day_path(day: &str) -> PathBuf {
@@ -788,26 +755,21 @@ fn scan_live_cursor(
     band_filter: Option<&str>,
     limit: usize,
 ) -> Result<LiveBatch, String> {
-    let _guard = LIVE_LOCK.lock().map_err(|_| "Live shard lock poisoned".to_string())?;
-    if !path.exists() {
-        return Ok(LiveBatch {
-            day: day.to_string(),
-            next_offset: 0,
-            spots: Vec::new(),
-            has_more: false,
-            malformed: 0,
-        });
-    }
-
-    let file = fs::File::open(path).map_err(|e| e.to_string())?;
-    let file_len = file.metadata().map_err(|e| e.to_string())?.len();
+    let (mut file, file_len) = match live_snapshot(path) {
+        Ok(snapshot) => snapshot,
+        Err(err) if err.kind() == io::ErrorKind::NotFound => {
+            return Ok(LiveBatch {
+                day: day.to_string(), next_offset: 0, spots: Vec::new(),
+                has_more: false, malformed: 0,
+            });
+        }
+        Err(err) => return Err(err.to_string()),
+    };
     if offset > file_len {
         return Err("Cursor offset exceeds live shard size".to_string());
     }
-    let mut reader = BufReader::new(file);
-    reader
-        .seek(SeekFrom::Start(offset))
-        .map_err(|e| e.to_string())?;
+    file.seek(SeekFrom::Start(offset)).map_err(|e| e.to_string())?;
+    let mut reader = BufReader::new(file.take(file_len - offset));
 
     let normalized_band = band_filter.map(|value| value.trim().to_uppercase());
     let mut spots = Vec::new();
@@ -821,7 +783,7 @@ fn scan_live_cursor(
         if read == 0 {
             break;
         }
-        next_offset = reader.stream_position().map_err(|e| e.to_string())?;
+        next_offset += read as u64;
         if line.starts_with("ts|") || line.trim().is_empty() {
             continue;
         }
@@ -877,114 +839,20 @@ fn scan_live_day(
     cap_of_us: usize,
     cap_by_us: usize,
 ) -> Result<(Vec<Spot>, Vec<Spot>, usize, usize, usize, bool, bool), String> {
-    let path = live_day_path(day);
-    if !path.exists() {
-        return Ok((Vec::new(), Vec::new(), 0, 0, 0, false, false));
-    }
+    collect_single(live_reader(&live_day_path(day))?, parse_live_record, call, cap_of_us, cap_by_us)
+}
 
-    let file = fs::File::open(&path).map_err(|e| e.to_string())?;
-    let reader = BufReader::new(file);
+// Snapshot the append-only shard between writes. Never hold the ingest lock while scanning.
+fn live_snapshot(path: &Path) -> io::Result<(fs::File, u64)> {
+    let _guard = LIVE_LOCK.lock().map_err(|_| io::Error::other("Live shard lock poisoned"))?;
+    let file = fs::File::open(path)?;
+    let len = file.metadata()?.len();
+    Ok((file, len))
+}
 
-    let mut of_us: Vec<Spot> = Vec::new();
-    let mut by_us: Vec<Spot> = Vec::new();
-    let mut total_matches = 0usize;
-    let mut total_of_us = 0usize;
-    let mut total_by_us = 0usize;
-    let mut truncated_of_us = false;
-    let mut truncated_by_us = false;
-    let call_upper = call.to_uppercase();
-
-    for line_result in reader.lines() {
-        let line = match line_result {
-            Ok(line) => line,
-            Err(_) => continue,
-        };
-        if line.is_empty() || line.starts_with("ts|") {
-            continue;
-        }
-
-        let cols: Vec<&str> = line.split('|').collect();
-        if cols.len() < 7 {
-            continue;
-        }
-
-        let ts = cols[0].trim().parse::<i64>().ok();
-        let spotter_raw = cols[1].trim().to_string();
-        let dx_call = cols[2].trim().to_uppercase();
-        let freq_khz = parse_float(cols[3]);
-        let band = cols[4].trim().to_string();
-        let mode = cols[5].trim().to_string();
-        let snr = parse_float(cols[6]);
-
-        if spotter_raw.is_empty() || dx_call.is_empty() {
-            continue;
-        }
-
-        let spotter_call = receiver_call(&spotter_raw);
-        if spotter_call.is_empty() {
-            continue;
-        }
-
-        let match_of_us = dx_call == call_upper;
-        let match_by_us = spotter_call == call_upper;
-        if !match_of_us && !match_by_us {
-            continue;
-        }
-
-        total_matches += 1;
-        if match_of_us {
-            total_of_us += 1;
-        }
-        if match_by_us {
-            total_by_us += 1;
-        }
-
-        let mut spot_band = band;
-        if spot_band.is_empty() {
-            if let Some(fk) = freq_khz {
-                spot_band = band_from_freq_khz(fk);
-            }
-        }
-
-        let tx_mode = mode.clone();
-        let spot = Spot {
-            spotter: spotter_call,
-            spotterRaw: spotter_raw,
-            dxCall: dx_call,
-            freqKHz: freq_khz,
-            band: spot_band,
-            mode,
-            snr,
-            speed: None,
-            txMode: tx_mode,
-            ts,
-        };
-
-        if match_of_us {
-            if of_us.len() < cap_of_us {
-                of_us.push(spot.clone());
-            } else {
-                truncated_of_us = true;
-            }
-        }
-        if match_by_us {
-            if by_us.len() < cap_by_us {
-                by_us.push(spot);
-            } else {
-                truncated_by_us = true;
-            }
-        }
-    }
-
-    Ok((
-        of_us,
-        by_us,
-        total_matches,
-        total_of_us,
-        total_by_us,
-        truncated_of_us,
-        truncated_by_us,
-    ))
+fn live_reader(path: &Path) -> Result<BufReader<io::Take<fs::File>>, String> {
+    let (file, len) = live_snapshot(path).map_err(|e| format!("Live shard unavailable: {e}"))?;
+    Ok(BufReader::new(file.take(len)))
 }
 
 fn parse_telnet_spot_line(line: &str, ts_ms: i64) -> Option<Spot> {
@@ -1657,35 +1525,40 @@ fn record_batch_spot(filter: Option<&OpportunityFilter>, results: &mut HashMap<S
 fn collect_batch_csv<R: BufRead>(reader: R, filter: Option<&OpportunityFilter>, results: &mut HashMap<String, BatchCall>, stored: &mut usize) -> Result<(), String> {
     for line in reader.lines() {
         let line = line.map_err(|e| e.to_string())?;
-        let cols: Vec<&str> = line.split(',').collect();
-        if cols.len() < 12 || line.starts_with("callsign,") { continue; }
-        let rx = receiver_call(cols[0]);
-        let dx = cols[5].trim().to_uppercase();
-        if filter.is_some() {
-            if !results.contains_key(&dx) { continue; }
-        } else {
-            if !results.contains_key(&rx) && !results.contains_key(&dx) { continue; }
-            if !results.contains_key(&dx) && results.get(&rx).map(|r|r.skip_by).unwrap_or(false) {
-                let result=results.get_mut(&rx).unwrap();result.total+=1;result.total_by+=1;continue;
-            }
-        }
-        let spot = Spot {
-            spotter: rx, spotterRaw: cols[0].trim().to_string(), dxCall: dx,
-            freqKHz: parse_float(cols[3]), band: cols[4].trim().to_string(),
-            mode: cols[8].trim().to_string(), snr: parse_float(cols[9]),
-            speed: parse_float(cols[11]), txMode: cols.get(12).unwrap_or(&"").trim().to_string(),
-            ts: parse_ts(cols[10].trim()),
-        };
+        let Some(spot) = parse_archive_spot(&line) else { continue };
         record_batch_spot(filter, results, spot, stored);
     }
     Ok(())
 }
 
+// A failed day must not publish partial rows or consume another day's budget.
+fn commit_batch_day(
+    results: &mut HashMap<String, BatchCall>,
+    stored: &mut usize,
+    scan: impl FnOnce(&mut HashMap<String, BatchCall>, &mut usize) -> Result<(), String>,
+) -> Result<(), String> {
+    let mut staged = results.iter().map(|(call, current)| {
+        (call.clone(), BatchCall { skip_by: current.skip_by, ..BatchCall::default() })
+    }).collect();
+    let mut count = *stored;
+    scan(&mut staged, &mut count)?;
+    for (call, mut part) in staged {
+        let result = results.get_mut(&call).expect("same batch calls");
+        result.of_us.append(&mut part.of_us);
+        result.by_us.append(&mut part.by_us);
+        result.total += part.total;
+        result.total_of += part.total_of;
+        result.total_by += part.total_by;
+        result.trunc_of |= part.trunc_of;
+        result.trunc_by |= part.trunc_by;
+    }
+    *stored = count;
+    Ok(())
+}
+
 fn scan_batch_day(day: &str, filter: Option<&OpportunityFilter>, results: &mut HashMap<String, BatchCall>, stored: &mut usize) -> Result<(), String> {
     if day == current_utc_day() {
-        let path = live_day_path(day);
-        if !path.exists() && filter.is_none() { return Ok(()); }
-        let reader = BufReader::new(fs::File::open(path).map_err(|e| e.to_string())?);
+        let reader = live_reader(&live_day_path(day))?;
         for line in reader.lines() {
             if let Some(spot) = parse_live_record(&line.map_err(|e| e.to_string())?) {
                 record_batch_spot(filter, results, spot, stored);
@@ -1790,7 +1663,9 @@ fn handle_batch_request(params: &HashMap<String,String>, stream: &mut TcpStream)
         None => return,
     };
     for day in &days {
-        if let Err(error) = scan_batch_day(day, filter.as_ref(), &mut results, &mut stored) {
+        if let Err(error) = commit_batch_day(&mut results, &mut stored, |part, count| {
+            scan_batch_day(day, filter.as_ref(), part, count)
+        }) {
             errors.push(DayError { day: day.clone(), error });
         }
     }
@@ -1991,6 +1866,44 @@ mod tests {
         ));
         fs::write(&path, contents).expect("write live fixture");
         path
+    }
+
+    #[test]
+    fn history_reads_require_a_shard_and_stop_at_snapshot_length() {
+        let path = live_fixture("1000|RX1|DX1|14025|20M|CW|10\n");
+        let reader = live_reader(&path).unwrap();
+        writeln!(OpenOptions::new().append(true).open(&path).unwrap(),
+                 "2000|RX2|DX1|14025|20M|CW|10").unwrap();
+        assert_eq!(reader.lines().count(), 1);
+        assert_eq!(live_reader(&path).unwrap().lines().count(), 2);
+        fs::remove_file(&path).unwrap();
+        assert!(live_reader(&path).is_err());
+        assert!(scan_live_cursor(&path, "20260807", 0, None, None, 1).unwrap().spots.is_empty());
+    }
+
+    #[test]
+    fn failed_batch_day_discards_partial_rows_counts_and_quota() {
+        let mut results = HashMap::new();
+        results.insert("DX1".to_string(), BatchCall::default());
+        let mut stored = MAX_BATCH_SPOTS - 1;
+        let row = "RX1,x,x,14025,20m,DX1,x,x,CW,1,2025-03-01 10:00:00,30,CW\n";
+        let mut broken = row.repeat(2).into_bytes();
+        broken.extend_from_slice(b"\xff\n");
+        assert!(commit_batch_day(&mut results, &mut stored, |part, count| {
+            collect_batch_csv(&broken[..], None, part, count)
+        }).is_err());
+        assert_eq!(stored, MAX_BATCH_SPOTS - 1);
+        assert_eq!(results["DX1"].total, 0);
+        assert!(results["DX1"].of_us.is_empty());
+        assert!(!results["DX1"].trunc_of);
+        commit_batch_day(&mut results, &mut stored, |part, count| {
+            collect_batch_csv(row.as_bytes(), None, part, count)
+        }).unwrap();
+        assert_eq!(stored, MAX_BATCH_SPOTS);
+        assert_eq!(results["DX1"].total, 1);
+        assert_eq!(results["DX1"].of_us.len(), 1);
+        assert!(!results["DX1"].trunc_of);
+        assert!(collect_single(&broken[..], parse_archive_spot, "DX1", 1, 1).is_err());
     }
 
     #[test]

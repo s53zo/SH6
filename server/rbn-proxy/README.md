@@ -65,3 +65,7 @@ Deployment on 2026-11-05 passed public batch, existing live-feed, and SH6 ingest
 ## Input validation
 
 Single-call and batch queries use the same calendar validation. Either `date` or `days` accepts at most two distinct UTC dates since 1970. Repeated dates count once. Invalid tokens, malformed URL encoding and impossible calendar dates return 400 before admission. Missing or nonfinite numeric spot metadata is represented as JSON null.
+
+## Partial-day coverage
+
+Today's shard is read at a fixed byte length captured between appends. A missing shard reports a day error for single, ordinary batch and filtered history requests. Cursor polling still returns an empty page until the first live record arrives. A failed day contributes no rows, counts or quota usage. Other requested days remain available. Treat any per-day error as incomplete coverage and retry the affected day before caching it.

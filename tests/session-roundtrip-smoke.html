@@ -1,0 +1,96 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Saved session round trip</title>
+<style>
+  body {
+    margin: 0;
+  }
+  iframe {
+    width: 100%;
+    height: 90vh;
+    border: 0;
+  }
+</style>
+<div id="status">RUNNING</div>
+<pre id="result"></pre>
+<iframe src="../index.html"></iframe>
+<script type="module">
+  const app = document.querySelector('iframe').contentWindow;
+  const status = document.querySelector('#status');
+  const slot = () => app.SH6.getSlotById('A');
+  async function waitFor(description, check) {
+    const until = Date.now() + 15000;
+    while (Date.now() < until) {
+      if (check()) return;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    throw Error('Timed out waiting for ' + description);
+  }
+  function upload(selector, file) {
+    const input = app.document.querySelector(selector);
+    const transfer = new app.DataTransfer();
+    transfer.items.add(file);
+    input.files = transfer.files;
+    input.dispatchEvent(new app.Event('change', { bubbles: true }));
+  }
+  async function sessionView() {
+    const nav = [...app.document.querySelectorAll('#navList [data-index]')];
+    nav.find((item) => item.textContent.trim() === 'Save&Load session').click();
+    await waitFor('session controls', () => app.document.querySelector('#sessionFileInput'));
+  }
+  try {
+    await waitFor(
+      'startup',
+      () => app.SH6 && app.document.querySelector('#viewTitle')?.textContent.trim() === 'Start'
+    );
+    const original = await (await fetch('./fixtures/radio-m2.log')).text();
+    upload('#fileInput', new app.File([original], 'first.log'));
+    await waitFor('first analysis', () => slot().rawLogText === original && slot().derived);
+    await sessionView();
+
+    // Capture the exact download before SH6 revokes its URL. Keep manual runs off disk.
+    let saved;
+    const blobs = new Map();
+    const createUrl = app.URL.createObjectURL;
+    const click = app.HTMLAnchorElement.prototype.click;
+    try {
+      app.URL.createObjectURL = (blob) => {
+        const url = createUrl.call(app.URL, blob);
+        blobs.set(url, blob);
+        return url;
+      };
+      app.HTMLAnchorElement.prototype.click = function () {
+        if (!/^sh6-session-.*\.json$/.test(this.download)) return click.call(this);
+        saved = blobs.get(this.href);
+      };
+      app.document.querySelector('.session-save').click();
+    } finally {
+      app.URL.createObjectURL = createUrl;
+      app.HTMLAnchorElement.prototype.click = click;
+    }
+    if (!saved) throw Error('Missing session download');
+    const file = new app.File([saved], 'restore.json', { type: 'application/json' });
+    const replacement = original.replace('HB2T', 'HB3T');
+    upload('#fileInput', new app.File([replacement], 'second.log'));
+    await waitFor('replacement analysis', () => slot().rawLogText === replacement && slot().derived);
+    if (slot().qsoData.qsos[0].call !== 'HB3T') throw Error('Replacement did not change contacts');
+    await sessionView();
+    upload('#sessionFileInput', file);
+    await waitFor(
+      'restored source and analysis',
+      () => slot().rawLogText === original && slot().logFile?.name === 'first.log' && slot().derived
+    );
+    if (
+      slot()
+        .qsoData.qsos.map((qso) => qso.call)
+        .join(',') !== 'HB2T,DA0BCC,SN0HQ'
+    ) {
+      throw Error('Incorrect restored contacts');
+    }
+    status.textContent = 'PASS';
+  } catch (error) {
+    document.querySelector('#result').textContent = error.message;
+    status.textContent = 'FAIL';
+  }
+</script>

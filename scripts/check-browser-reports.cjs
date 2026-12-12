@@ -6,6 +6,23 @@ const fs = require('node:fs');
 const path = require('node:path');
 const baseUrl = process.env.SH6_TEST_URL || 'http://127.0.0.1:18879/';
 const tests = process.argv.slice(2);
+const viewports = {
+  desktop: { width: 1440, height: 1000 },
+  tablet: { width: 768, height: 1024 },
+  mobile: { width: 375, height: 812 }
+};
+const profile = process.env.SH6_VIEWPORT || 'desktop';
+if (tests.length === 1 && tests[0] === '--critical') {
+  tests.splice(
+    0,
+    1,
+    'slot-replacement-smoke.html',
+    'navigation-runtime-smoke.html',
+    'report-log-drilldown-smoke.html',
+    'session-roundtrip-smoke.html',
+    'export-runtime-smoke.html'
+  );
+}
 if (!tests.length) {
   tests.push(
     ...fs.readdirSync(path.join(__dirname, '../tests')).filter((name) => name.endsWith('-smoke.html'))
@@ -15,7 +32,11 @@ if (!tests.length) {
 async function run(browser, name, fixtures, base) {
   const started = performance.now();
   const elapsed = () => Math.round(performance.now() - started) + 'ms';
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  const page = await browser.newPage({
+    viewport: viewports[profile],
+    hasTouch: profile !== 'desktop',
+    serviceWorkers: 'block'
+  });
   let pageError = false;
   page.on('pageerror', () => {
     pageError = true;
@@ -52,8 +73,34 @@ async function run(browser, name, fixtures, base) {
       { timeout: 75000 }
     );
     const status = (await page.locator('#status').textContent()).trim();
+    if (status === 'PASS' && name === 'session-roundtrip-smoke.html') {
+      // Exercise the real app's shortcut after restore with browser keyboard events.
+      const app = page.frameLocator('iframe');
+      await app.locator('#nextBtn:enabled').press('/', { timeout: 5000 });
+      const search = app.locator('#navSearchInput');
+      await page.keyboard.type('countries');
+      if ((await search.inputValue()) !== 'countries') throw Error('Shortcut lost focus');
+      await page.keyboard.press('Escape');
+      if (await search.inputValue()) throw Error('Escape did not clear search');
+    }
     if (status !== 'PASS' || pageError) {
-      console.error('FAIL', name, elapsed(), pageError ? 'page exception' : 'assertion failed');
+      const stage = await page.locator('#status').getAttribute('data-stage');
+      // Keep results free of fixture contents and personal paths.
+      const detail = [
+        'startup',
+        'upload-A',
+        'upload-B',
+        'enrichment',
+        'open-log',
+        'loading',
+        'prediction',
+        'comparison',
+        'warning',
+        'hide'
+      ].includes(stage)
+        ? ' at ' + stage
+        : '';
+      console.error('FAIL', name, elapsed(), (pageError ? 'page exception' : 'assertion failed') + detail);
       process.exitCode = 1;
     } else {
       console.log('PASS', name, elapsed());
@@ -93,9 +140,23 @@ async function main() {
     return;
   }
   const base = new URL(baseUrl);
-  const { chromium } = require('playwright-core');
+  if (!Object.hasOwn(viewports, profile)) {
+    console.error('FAIL expected SH6_VIEWPORT=desktop, tablet or mobile');
+    process.exitCode = 1;
+    return;
+  }
+  const { chromium, firefox, webkit } = require('playwright-core');
   const channel = process.env.SH6_BROWSER || 'chrome';
-  const browser = await chromium.launch(channel === 'chromium' ? {} : { channel });
+  const engine = channel === 'firefox' ? firefox : channel === 'webkit' ? webkit : chromium;
+  let browser;
+  try {
+    browser = await engine.launch(engine === chromium && channel !== 'chromium' ? { channel } : {});
+  } catch {
+    console.error('INCOMPLETE browser launch. Check SH6_BROWSER and browser installation.');
+    process.exitCode = 2;
+    return;
+  }
+  console.log('Browser', channel, browser.version(), profile);
   try {
     for (const name of tests) await run(browser, name, fixtures, base);
   } finally {

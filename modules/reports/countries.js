@@ -4,17 +4,11 @@
   'use strict';
   /**
    * @typedef {Readonly<{country:string, continent?:string, prefixCode?:string}>} Country
-   * @typedef {Country & Readonly<{cw:number, digital:number, phone:number, qsos:number,
-   *   uniques:number, distanceAvg?:number, bandCounts:ReadonlyMap<string,number>}>} Summary
-   * @typedef {Readonly<{slot:string, revision:number, bands:readonly string[], total:number,
-   *   countries:readonly Country[], summaries:readonly Summary[],
-   *   filters:Readonly<{band:string, radio:string, years:readonly number[], months:readonly number[]}>}>} Input
-   * @typedef {Readonly<{escapeHtml:(value:string)=>string, escapeAttr:(value:string)=>string,
-   *   formatNumberSh6:(value:number|string)=>string, formatBandLabel:(band:string)=>string,
-   *   continentClass:(continent:string)=>string, mapAllFooter:(count:number)=>string}>} Format
+   * @typedef {Country & WorkedSummary & Readonly<{uniques:number, distanceAvg?:number}>} Summary
+   * @typedef {GeographyContext & Readonly<{countries:readonly Country[], summaries:readonly Summary[]}>} Input
    */
 
-  /** @param {Input} input @param {Format} format */
+  /** @param {Input} input @param {GeographyFormat} format */
   function render(input, format) {
     const { escapeHtml, escapeAttr, formatNumberSh6, formatBandLabel, continentClass, mapAllFooter } = format;
     const { bands, total, countries, summaries } = input;

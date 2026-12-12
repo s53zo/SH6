@@ -1,5 +1,7 @@
 # SH6 engineering review and release candidate
 
+For the subsequent 6.6.0 work, see [the phase 2 implementation register](phase-2-progress.md).
+
 **12 December 2026 · engineering/sh6-audit-20261212 · 6.3.76**
 
 The audit started with 506ff52 on NTv5.4. The branch preserves browser-side analysis, the existing presentation, the public scoring diagnostic and static deployment. The Rust service has a separate release lifecycle. The register records 37 findings across safety, replacement and caching, calculations, UI, architecture and service behavior. Sixteen were classified high priority. No confirmed P0 or P1 item remains open in the reviewed source.

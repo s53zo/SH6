@@ -1,0 +1,504 @@
+{
+  "fullCheckout": {
+    "startingCommit": "501a1cc",
+    "checks": [
+      {
+        "check": "fixtures",
+        "seconds": 0.09,
+        "exit": 0,
+        "incomplete": []
+      },
+      {
+        "check": "asset versions",
+        "seconds": 0.86,
+        "exit": 0
+      },
+      {
+        "check": "entry syntax",
+        "seconds": 0.08,
+        "exit": 0
+      },
+      {
+        "check": "quality",
+        "seconds": 3.53,
+        "exit": 0
+      },
+      {
+        "check": "dependency tree",
+        "seconds": 0.47,
+        "exit": 0
+      },
+      {
+        "check": "unit",
+        "seconds": 4.12,
+        "exit": 0,
+        "counts": {
+          "tests": 108,
+          "failed": 0,
+          "passed": 108,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "topLevel": 108,
+          "suites": 0
+        },
+        "failures": []
+      },
+      {
+        "check": "analysis-core",
+        "seconds": 0.23,
+        "exit": 0
+      },
+      {
+        "check": "compare-core",
+        "seconds": 0.19,
+        "exit": 0
+      },
+      {
+        "check": "competitor-coach",
+        "seconds": 0.12,
+        "exit": 0
+      },
+      {
+        "check": "edi",
+        "seconds": 0.11,
+        "exit": 0
+      },
+      {
+        "check": "multiplier-opportunities",
+        "seconds": 0.13,
+        "exit": 0
+      },
+      {
+        "check": "operating-style",
+        "seconds": 0.16,
+        "exit": 0
+      },
+      {
+        "check": "qtc",
+        "seconds": 0.18,
+        "exit": 0
+      },
+      {
+        "check": "radio",
+        "seconds": 0.26,
+        "exit": 0
+      },
+      {
+        "check": "session",
+        "seconds": 0.17,
+        "exit": 0
+      },
+      {
+        "check": "resolver",
+        "seconds": 0.41,
+        "exit": 0
+      },
+      {
+        "check": "check-protected-scoring-baseline",
+        "seconds": 0.08,
+        "exit": 0
+      },
+      {
+        "check": "run-archive-callsign-regression",
+        "seconds": 0.08,
+        "exit": 0
+      },
+      {
+        "check": "run-log-exchange-columns-regression",
+        "seconds": 0.1,
+        "exit": 0
+      },
+      {
+        "check": "run-permalink-size-diagnostics",
+        "seconds": 0.13,
+        "exit": 0
+      },
+      {
+        "check": "benchmark-history",
+        "seconds": 1.78,
+        "exit": 0
+      },
+      {
+        "check": "rust test",
+        "seconds": 4.59,
+        "exit": 0,
+        "failures": [],
+        "passed": 27
+      },
+      {
+        "check": "rust build",
+        "seconds": 5.56,
+        "exit": 0
+      },
+      {
+        "check": "browser",
+        "seconds": 76.96,
+        "exit": 0,
+        "pages": [
+          "PASS analysis-controls-runtime-smoke.html 470ms",
+          "PASS archive-search-runtime-smoke.html 489ms",
+          "PASS canvas-zoom-runtime-smoke.html 323ms",
+          "PASS coach-runtime-smoke.html 301ms",
+          "PASS compare-controller-runtime-smoke.html 336ms",
+          "PASS compare-insights-model-smoke.html 330ms",
+          "PASS compare-insights-view-smoke.html 398ms",
+          "PASS compare-workspace-layout-smoke.html 327ms",
+          "PASS continents-parity-smoke.html 2230ms",
+          "PASS countries-parity-smoke.html 3062ms",
+          "PASS cq-api-browser-smoke.html 305ms",
+          "PASS cq-parity-smoke.html 1706ms",
+          "PASS cq-zone-review-smoke.html 1202ms",
+          "PASS cqww-ms-audit-ui-smoke.html 2113ms",
+          "PASS dxer-mode-smoke.html 304ms",
+          "PASS export-runtime-smoke.html 416ms",
+          "PASS init-navigation-resilience-smoke.html 275ms",
+          "PASS investigation-actions-runtime-smoke.html 308ms",
+          "PASS itu-parity-smoke.html 2353ms",
+          "PASS load-panel-runtime-smoke.html 345ms",
+          "PASS log-integrity-ui-smoke.html 3616ms",
+          "PASS menu-visibility-smoke.html 422ms",
+          "PASS multiplier-formula-matrix-smoke.html 586ms",
+          "PASS multiplier-print-smoke.html 590ms",
+          "PASS multiplier-ui-smoke.html 5191ms",
+          "PASS navigation-runtime-smoke.html 604ms",
+          "PASS operating-rules-audit-ui-smoke.html 12490ms",
+          "PASS operating-time-image-ui-smoke.html 3014ms",
+          "PASS operating-time-reference-ui-smoke.html 4799ms",
+          "PASS operating-time-ui-smoke.html 2954ms",
+          "PASS permalink-v3-browser-smoke.html 370ms",
+          "PASS propagation-log-smoke.html 6733ms",
+          "PASS radio-ui-smoke.html 3019ms",
+          "PASS rbn-compare-chart-runtime-smoke.html 453ms",
+          "PASS rbn-compare-model-runtime-smoke.html 359ms",
+          "PASS rbn-compare-runtime-smoke.html 341ms",
+          "PASS rbn-compare-view-runtime-smoke.html 367ms",
+          "PASS rbn-signal-export-runtime-smoke.html 329ms",
+          "PASS report-cleanup-normalizer-smoke.html 317ms",
+          "PASS report-log-drilldown-smoke.html 2977ms",
+          "PASS retained-runtime-smoke.html 713ms",
+          "PASS scoring-regression-smoke.html 937ms",
+          "PASS session-roundtrip-smoke.html 1194ms",
+          "PASS slot-replacement-smoke.html 1037ms",
+          "PASS source-status-security-smoke.html 407ms",
+          "PASS spot-hunter-retry-smoke.html 338ms",
+          "PASS spots-actions-runtime-smoke.html 316ms",
+          "PASS spots-charts-runtime-smoke.html 311ms",
+          "PASS spots-coach-summary-runtime-smoke.html 324ms",
+          "PASS spots-compare-runtime-smoke.html 306ms",
+          "PASS spots-data-runtime-smoke.html 314ms",
+          "PASS spots-diagnostics-runtime-smoke.html 330ms",
+          "PASS spots-drilldown-runtime-smoke.html 290ms",
+          "PASS storage-runtime-smoke.html 820ms"
+        ]
+      },
+      {
+        "check": "performance",
+        "seconds": 26.04,
+        "exit": 0,
+        "milliseconds": {
+          "100": {
+            "parse": 1,
+            "derive": 8.18
+          },
+          "2000": {
+            "parse": 17.98,
+            "derive": 72.96
+          },
+          "20000": {
+            "parse": 160.47,
+            "derive": 606.02
+          }
+        },
+        "comparison": {
+          "totalQsos": 160000,
+          "durationMs": 20.21,
+          "counts": [
+            40000,
+            40000,
+            40000,
+            40000
+          ],
+          "firstBucketKey": "6-143"
+        }
+      },
+      {
+        "check": "browser firefox desktop",
+        "seconds": 9.71,
+        "exit": 0,
+        "pages": [
+          "PASS slot-replacement-smoke.html 2356ms",
+          "PASS navigation-runtime-smoke.html 580ms",
+          "PASS report-log-drilldown-smoke.html 3068ms",
+          "PASS session-roundtrip-smoke.html 1279ms",
+          "PASS export-runtime-smoke.html 527ms"
+        ]
+      },
+      {
+        "check": "browser firefox tablet",
+        "seconds": 9.67,
+        "exit": 0,
+        "pages": [
+          "PASS slot-replacement-smoke.html 2376ms",
+          "PASS navigation-runtime-smoke.html 578ms",
+          "PASS report-log-drilldown-smoke.html 3075ms",
+          "PASS session-roundtrip-smoke.html 1314ms",
+          "PASS export-runtime-smoke.html 619ms"
+        ]
+      },
+      {
+        "check": "browser firefox mobile",
+        "seconds": 11.14,
+        "exit": 0,
+        "pages": [
+          "PASS slot-replacement-smoke.html 3418ms",
+          "PASS navigation-runtime-smoke.html 706ms",
+          "PASS report-log-drilldown-smoke.html 3231ms",
+          "PASS session-roundtrip-smoke.html 1449ms",
+          "PASS export-runtime-smoke.html 556ms"
+        ]
+      },
+      {
+        "check": "browser webkit desktop",
+        "seconds": 10.41,
+        "exit": 0,
+        "pages": [
+          "PASS slot-replacement-smoke.html 1717ms",
+          "PASS navigation-runtime-smoke.html 568ms",
+          "PASS report-log-drilldown-smoke.html 3081ms",
+          "PASS session-roundtrip-smoke.html 1376ms",
+          "PASS export-runtime-smoke.html 524ms"
+        ]
+      },
+      {
+        "check": "browser webkit tablet",
+        "seconds": 7.92,
+        "exit": 0,
+        "pages": [
+          "PASS slot-replacement-smoke.html 1594ms",
+          "PASS navigation-runtime-smoke.html 576ms",
+          "PASS report-log-drilldown-smoke.html 3131ms",
+          "PASS session-roundtrip-smoke.html 1388ms",
+          "PASS export-runtime-smoke.html 540ms"
+        ]
+      },
+      {
+        "check": "browser webkit mobile",
+        "seconds": 9.01,
+        "exit": 0,
+        "pages": [
+          "PASS slot-replacement-smoke.html 1638ms",
+          "PASS navigation-runtime-smoke.html 590ms",
+          "PASS report-log-drilldown-smoke.html 4082ms",
+          "PASS session-roundtrip-smoke.html 1436ms",
+          "PASS export-runtime-smoke.html 533ms"
+        ]
+      }
+    ]
+  },
+  "updatedCheckout": {
+    "commit": "e3868ea",
+    "checks": [
+      {
+        "check": "fixtures",
+        "seconds": 0.08,
+        "exit": 0,
+        "incomplete": []
+      },
+      {
+        "check": "asset versions",
+        "seconds": 0.88,
+        "exit": 0
+      },
+      {
+        "check": "entry syntax",
+        "seconds": 0.08,
+        "exit": 0
+      },
+      {
+        "check": "quality",
+        "seconds": 2.09,
+        "exit": 0
+      },
+      {
+        "check": "dependency tree",
+        "seconds": 0.44,
+        "exit": 0
+      },
+      {
+        "check": "unit",
+        "seconds": 3.98,
+        "exit": 0,
+        "counts": {
+          "tests": 110,
+          "failed": 0,
+          "passed": 110,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "topLevel": 110,
+          "suites": 0
+        },
+        "failures": []
+      },
+      {
+        "check": "analysis-core",
+        "seconds": 0.24,
+        "exit": 0
+      },
+      {
+        "check": "compare-core",
+        "seconds": 0.17,
+        "exit": 0
+      },
+      {
+        "check": "competitor-coach",
+        "seconds": 0.13,
+        "exit": 0
+      },
+      {
+        "check": "edi",
+        "seconds": 0.13,
+        "exit": 0
+      },
+      {
+        "check": "multiplier-opportunities",
+        "seconds": 0.12,
+        "exit": 0
+      },
+      {
+        "check": "operating-style",
+        "seconds": 0.13,
+        "exit": 0
+      },
+      {
+        "check": "qtc",
+        "seconds": 0.18,
+        "exit": 0
+      },
+      {
+        "check": "radio",
+        "seconds": 0.26,
+        "exit": 0
+      },
+      {
+        "check": "session",
+        "seconds": 0.17,
+        "exit": 0
+      },
+      {
+        "check": "resolver",
+        "seconds": 0.41,
+        "exit": 0
+      },
+      {
+        "check": "check-protected-scoring-baseline",
+        "seconds": 0.08,
+        "exit": 0
+      },
+      {
+        "check": "run-archive-callsign-regression",
+        "seconds": 0.08,
+        "exit": 0
+      },
+      {
+        "check": "run-log-exchange-columns-regression",
+        "seconds": 0.09,
+        "exit": 0
+      },
+      {
+        "check": "run-permalink-size-diagnostics",
+        "seconds": 0.12,
+        "exit": 0
+      },
+      {
+        "check": "benchmark-history",
+        "seconds": 1.69,
+        "exit": 0
+      },
+      {
+        "check": "browser",
+        "seconds": 60.65,
+        "exit": 0,
+        "pages": [
+          "PASS analysis-controls-runtime-smoke.html 288ms",
+          "PASS archive-search-runtime-smoke.html 305ms",
+          "PASS canvas-zoom-runtime-smoke.html 153ms",
+          "PASS coach-runtime-smoke.html 151ms",
+          "PASS compare-controller-runtime-smoke.html 188ms",
+          "PASS compare-insights-model-smoke.html 164ms",
+          "PASS compare-insights-view-smoke.html 209ms",
+          "PASS compare-workspace-layout-smoke.html 152ms",
+          "PASS continents-parity-smoke.html 1934ms",
+          "PASS countries-parity-smoke.html 2834ms",
+          "PASS cq-api-browser-smoke.html 186ms",
+          "PASS cq-parity-smoke.html 1471ms",
+          "PASS cq-zone-review-smoke.html 952ms",
+          "PASS cqww-ms-audit-ui-smoke.html 1999ms",
+          "PASS dxer-mode-smoke.html 168ms",
+          "PASS export-runtime-smoke.html 284ms",
+          "PASS init-navigation-resilience-smoke.html 149ms",
+          "PASS investigation-actions-runtime-smoke.html 168ms",
+          "PASS itu-parity-smoke.html 1485ms",
+          "PASS load-panel-runtime-smoke.html 166ms",
+          "PASS log-integrity-ui-smoke.html 3367ms",
+          "PASS menu-visibility-smoke.html 177ms",
+          "PASS multiplier-formula-matrix-smoke.html 327ms",
+          "PASS multiplier-print-smoke.html 237ms",
+          "PASS multiplier-ui-smoke.html 4520ms",
+          "PASS navigation-runtime-smoke.html 349ms",
+          "PASS operating-rules-audit-ui-smoke.html 12185ms",
+          "PASS operating-time-image-ui-smoke.html 2038ms",
+          "PASS operating-time-reference-ui-smoke.html 3277ms",
+          "PASS operating-time-ui-smoke.html 2445ms",
+          "PASS permalink-v3-browser-smoke.html 173ms",
+          "PASS propagation-log-smoke.html 6333ms",
+          "PASS radio-ui-smoke.html 2657ms",
+          "PASS rbn-compare-chart-runtime-smoke.html 162ms",
+          "PASS rbn-compare-model-runtime-smoke.html 152ms",
+          "PASS rbn-compare-runtime-smoke.html 148ms",
+          "PASS rbn-compare-view-runtime-smoke.html 163ms",
+          "PASS rbn-signal-export-runtime-smoke.html 151ms",
+          "PASS report-cleanup-normalizer-smoke.html 132ms",
+          "PASS report-log-drilldown-smoke.html 2498ms",
+          "PASS retained-runtime-smoke.html 457ms",
+          "PASS scoring-regression-smoke.html 660ms",
+          "PASS session-roundtrip-smoke.html 869ms",
+          "PASS slot-replacement-smoke.html 766ms",
+          "PASS source-status-security-smoke.html 238ms",
+          "PASS spot-hunter-retry-smoke.html 158ms",
+          "PASS spots-actions-runtime-smoke.html 153ms",
+          "PASS spots-charts-runtime-smoke.html 149ms",
+          "PASS spots-coach-summary-runtime-smoke.html 149ms",
+          "PASS spots-compare-runtime-smoke.html 149ms",
+          "PASS spots-data-runtime-smoke.html 151ms",
+          "PASS spots-diagnostics-runtime-smoke.html 160ms",
+          "PASS spots-drilldown-runtime-smoke.html 147ms",
+          "PASS storage-runtime-smoke.html 634ms"
+        ]
+      }
+    ]
+  },
+  "negativeControl": {
+    "commit": "0898721",
+    "mutation": "EF8R expected 12992 instead of 12991",
+    "expectedFailure": {
+      "check": "unit",
+      "seconds": 3.92,
+      "exit": 1,
+      "counts": {
+        "tests": 83,
+        "failed": 1,
+        "passed": 82,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "topLevel": 83,
+        "suites": 0
+      },
+      "failures": [
+        "operating-time-reference.test.mjs"
+      ]
+    }
+  }
+}

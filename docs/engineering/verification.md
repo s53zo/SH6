@@ -1,5 +1,26 @@
 # Verification and regression strategy
 
+## Phase 2 · current gate
+
+Use a full Git checkout with history through 1537003. Use Node 24.14.0, npm 11.9, Python 3, Rust 1.100.1, Cargo and the archive utilities listed below. Prepare dependencies once on a connected machine.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+node_modules/.bin/playwright-core install chromium firefox webkit
+cargo fetch --locked --manifest-path server/rbn-proxy/Cargo.toml
+node scripts/prepare-browser-fixtures.cjs
+```
+
+With those caches populated the full offline gate is one command.
+
+```sh
+SH6_BROWSER=chromium python3 scripts/verify.py --report /tmp/sh6-results.json
+```
+
+The runner starts a private loopback HTTP server on an allocated port and shuts it down after each browser group. Without SH6_BROWSER it uses installed Chrome. Select node, rust, browser or performance as a positional argument, or run the critical subset with SH6_BROWSER=webkit or firefox and the critical argument. Use --prepare-fixtures for the explicit network preparation step. Exit 2 indicates missing prerequisites for the fixture or browser checks. Inspect per-job exit status, timestamps, test counts and failing basenames in the JSON file. Raw test logs stay out of CI artifacts. The [progress register](phase-2-progress.md) covers the failure control and baseline.
+
+## Earlier audit evidence
+
 Baseline 506ff52 and release candidate 6.3.76. Run from the repository root with Node 24, Python 3, a local Chrome installation and playwright-core on the Node module path. Prepare the [verified reference fixtures](browser-fixtures.md) once before running the browser and Node gates. The archive test uses the same public permalink as the existing reference smoke. No upload to an external site is necessary.
 
 ## Repeatable checks

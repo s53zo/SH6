@@ -84,6 +84,8 @@ In the browser, `window.SH6.getPerformance()` returns startup, worker, report-re
 
 ## Engineering and release checks
 
+For the 6.6.0 candidate, see [phase 2 results](docs/engineering/phase-2-progress.md) and [local verification](docs/engineering/verification.md). The runtime remains a static site. The development checks run with `python3 scripts/verify.py` after tool and fixture preparation.
+
 The [engineering review](docs/engineering/README.md) includes the component inventory, regression commands, score comparisons, browser and archive benchmarks and service rollout notes.
 
 ## Privacy / network

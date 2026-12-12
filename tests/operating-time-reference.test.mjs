@@ -1,14 +1,15 @@
-// Read-only public archive validation. No downloaded log files are saved.
+import { loadFixtures } from '../scripts/prepare-browser-fixtures.cjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 vm.runInThisContext(fs.readFileSync(new URL('../modules/analysis/core.js', import.meta.url), 'utf8'));
 vm.runInThisContext(fs.readFileSync(new URL('../operating-time.js', import.meta.url), 'utf8'));
 const core = globalThis.SH6AnalysisCore;
+const { fixtures, problems } = await loadFixtures();
+if (problems.length) throw Error('INCOMPLETE ' + problems.join(', ') + '. Run node scripts/prepare-browser-fixtures.cjs');
 for (const [call, expectedQsos, expectedRadios] of [['ef8r',12991,['0']],['cq9a',11520,['0','1']]]) {
-  const response = await fetch(`https://raw.githubusercontent.com/s53zo/Hamradio-Contest-logs-Archives/main/CQWW/cw/2025/${call}.log`);
-  assert.equal(response.ok, true);
-  const parsed = core.parseLogFile(await response.text(), `${call}.log`);
+  const bytes = fixtures.get(`CQWW/cw/2025/${call}.log`);
+  const parsed = core.parseLogFile(bytes.toString('utf8'), `${call}.log`);
   const derived = core.buildDerived(parsed.qsos, {}, {qtcs:parsed.qtcs || []});
   const before = JSON.stringify(parsed.qsos);
   const started = performance.now();
@@ -25,7 +26,7 @@ for (const [call, expectedQsos, expectedRadios] of [['ef8r',12991,['0']],['cq9a'
   assert.equal(model.dualRow.minutes,model.dualMinutes);
   assert.equal(model.hours.reduce((n,h)=>n+h.DUAL,0),model.dualMinutes);
   if(call==='cq9a') assert.ok(model.sessions.some(s=>s.segments.includes(model.periods[0]) && s.segments.includes(model.periods[1])),'CQ9A initial band change should be one session');
-  assert.equal(JSON.stringify(parsed.qsos),before,'time analysis must leave every parsed/scoring field unchanged');
+  assert.ok(JSON.stringify(parsed.qsos) === before,'time analysis must leave every parsed/scoring field unchanged');
   assert.ok(durationMs<5000,'time analysis should remain practical on 13k contacts');
   console.log(JSON.stringify({call,qsos:parsed.qsos.length,durationMs:Math.round(durationMs),minutes:Object.fromEntries(model.rows.map(r=>[r.role,r.minutes])),dualMinutes:model.dualMinutes,periods:model.periods.length,sessions:model.sessions.length,firstSession:{dual:model.sessions[0].minutes,span:model.sessions[0].spanMinutes,segments:model.sessions[0].segments.length},radios:expectedRadios}));
 }

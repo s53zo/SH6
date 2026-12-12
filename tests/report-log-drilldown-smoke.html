@@ -59,6 +59,7 @@ try {
   await report('Countries');
   (await wait(() => doc().querySelector('.log-country-unique[data-country^="Surinam" i]'))).click();
   const exactCall = await wait(() => [...doc().querySelectorAll('a.log-call[data-call="PZ5DX"]')].find(el => el.textContent === '2'));
+  if (exactCall.closest('table').querySelector('.sort-link')) throw Error('Virtual table advertises unsupported DOM sorting');
   exactCall.click();
   await wait(() => doc().querySelector('#viewContainer').innerText.includes('of 2 QSOs'));
   if (doc().querySelector('[data-virtual-body="log"]').textContent.includes('PZ5DX/P')) throw Error('Exact call included portable station');
@@ -68,8 +69,36 @@ try {
   await report('Countries');
   (await wait(() => doc().querySelector('[data-report-slot="B"] ' + selector))).click();
   await wait(() => /Log A: 0 QSOs.*Log B: 2 QSOs/.test(doc().querySelector('#viewContainer').innerText));
+  if (!doc().querySelector('#logSearchInput').labels.length) throw Error('Log search has no accessible label');
+  const ribbon = band => doc().querySelector(`.band-pill[data-band="${band}"]`).click();
+  const view = () => doc().querySelector('#viewContainer').innerText;
+  ribbon('20M');
+  await wait(() => view().includes('PZ5DX/P') && !view().includes('PZ5TW'));
   doc().querySelector('#logClearFilters').click();
-  await wait(() => /Log A: 4 QSOs.*Log B: 4 QSOs/.test(doc().querySelector('#viewContainer').innerText));
+  await wait(() => /Log A: 4 QSOs.*Log B: 4 QSOs/.test(view()));
+  ribbon('20M');
+  await wait(() => /Log A: 2 QSOs.*Log B: 2 QSOs/.test(view()));
+  await report('Qs per station');
+  const stationQsos = n => doc().querySelector(`[data-report-slot="B"] td:nth-child(4) .log-station-qso[data-min="${n}"]`);
+  const single = await wait(() => stationQsos(1));
+  if (single.textContent !== '2') throw Error('Expected two single-contact stations on 20m');
+  single.click();
+  await wait(() => /Log A: 0 QSOs.*Log B: 2 QSOs/.test(view()));
+  doc().querySelector('#logClearFilters').click();
+  await wait(() => /Log A: 4 QSOs.*Log B: 4 QSOs/.test(view()));
+  await report('Qs per station');
+  // The earlier filtered analysis must leave the original cross-band call counts intact.
+  const pair = await wait(() => stationQsos(2));
+  const table = pair.closest('table');
+  const sort = table.querySelector('.sort-link');
+  sort.click();
+  sort.click();
+  if (sort.closest('th').getAttribute('aria-sort') !== 'descending' || table.querySelector('.log-station-qso').dataset.min !== '2') {
+    throw Error('Static table sort did not move the pair to the top and announce descending order');
+  }
+  pair.click();
+  await wait(() => /Log A: 0 QSOs.*Log B: 2 QSOs/.test(view()));
+  if (view().includes('PZ5DX/P') || view().includes('PZ5TW')) throw Error('Wrong two-contact station');
   document.querySelector('#status').textContent = 'PASS';
 } catch (error) {
   document.querySelector('#status').textContent = 'FAIL';

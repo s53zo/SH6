@@ -2,6 +2,22 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.6.0 (2026-12-12, phase 2 release candidate)
+
+### 6.4 engineering foundation
+
+- Verify public fixtures, asset versions, scoring, JavaScript, Rust and browser behavior with the same local and CI checks. Share a type-checked page and worker contact projection.
+
+### 6.5 report architecture
+
+- Render Countries, Continents and zones from scoped inputs. Keep contact selections and exports aligned when comparing stations.
+- Fix Field Map selections with lowercase or inferred locators and Rates selections in unordered or radio-filtered logs. Preserve an explicit propagation request during a refresh of the current log.
+
+### 6.6 scale and verification
+
+- Reduce repeated grid batching, calendar scans and synchronous persistence work. Split large independent worker results to improve responsiveness.
+- Correct ARRL DX, ARRL 10 m and IARU Region 1 145 MHz estimates for the documented cases. See [the implementation register](docs/engineering/phase-2-progress.md) for rule sources, measured changes, browser results and rollback.
+
 ## v6.3.76 (2026-12-12, engineering branch)
 
 - Validate session contents and analyze replacements before switching logs. Protect original archive entries and keep local file metadata out of analytics events.

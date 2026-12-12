@@ -13,7 +13,7 @@
     throw Error('Timed out: ' + predicate);
   };
   const check = (condition, message) => { if (!condition) throw Error(message); };
-  try {
+  async function exercise(cancel) {
     const frame = document.getElementById('app');
     const w = frame.contentWindow;
     // Navigation can appear before the upload listeners are ready.
@@ -64,7 +64,22 @@
     check(rect.right > view.right - 45 && rect.bottom <= d.querySelector('.log-table').getBoundingClientRect().top, 'Expected upper-right Log action');
     const [red,green,blue] = w.getComputedStyle(toggle).backgroundColor.match(/\d+/g).map(Number);
     check(red > 190 && green > 140 && blue < green - 40, 'Expected visible yellow button');
+    if (cancel) {
+      // Trigger navigation synchronously while import() is still pending. Await
+      // the handler to distinguish cancellation from a request that starts late.
+      const action = toggle.onclick();
+      check(typeof action?.then === 'function', 'Expected asynchronous propagation action');
+      [...d.querySelectorAll('#navList [data-index]')].find(el => el.textContent.trim() === 'Countries').click();
+      await action;
+      check(!requests.length, 'Leaving Log before the import resolved sent QSO data');
+      return;
+    }
     toggle.click();
+    // Refresh Log in the same turn to reproduce an enrichment redraw without
+    // racing a timer. The user action must survive this particular replacement.
+    const refreshed = openLog();
+    check(!toggle.isConnected, 'Log refresh kept the original button');
+    await refreshed;
     await wait('loading', () => requests.length && status()?.classList.contains('status-loading'));
     const statusRow = d.querySelector('#propagationStatusRow');
     check(!statusRow.classList.contains('hidden') && statusRow.parentElement === d.querySelector('#rbnStatusRow').parentElement, 'Loading belongs beside RBN source status');
@@ -107,6 +122,13 @@
     await wait('warning', () => status().classList.contains('status-warning'));
     d.querySelector('[data-toggle-propagation="hide"]').click();
     await wait('hide', () => !cell('A',1) && !cell('B',1) && statusRow.classList.contains('hidden'));
+  }
+  try {
+    await exercise(true);
+    // Each case must begin without an initialized propagation UI.
+    const frame = document.getElementById('app');
+    frame.replaceWith(frame.cloneNode());
+    await exercise(false);
     document.getElementById('status').textContent = 'PASS';
   } catch (error) {
     document.getElementById('status').textContent = 'FAIL';

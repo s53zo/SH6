@@ -6,6 +6,7 @@ cd "${ROOT_DIR}"
 
 node --input-type=module <<'EOF'
 import assert from 'node:assert/strict';
+import './modules/engine/compare-log.js';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import {
@@ -132,11 +133,15 @@ assert.match(renderRadioSeries(gappedSeries, 'qsos', 'five-minute'), /<circle/, 
 const mainSource = fs.readFileSync('./main.js', 'utf8');
 assert.match(mainSource, /<th>Flags<\/th>\$\{showRadioColumn \? '<th>Radio<\/th>'/);
 assert.ok(mainSource.indexOf("{ id: 'flags', label: 'Flags' }") < mainSource.indexOf("{ id: 'radio', label: 'Radio' }"));
-assert.match(mainSource, /function buildQsoLiteArray[\s\S]*?txId:\s*q\.txId/);
+assert.match(mainSource, /SH6CompareProjection\.buildCompareLog/);
 assert.match(mainSource, /Matched-QSO attribution by radio \(inferred\)/);
 assert.match(mainSource, /radio-csv-export[\s\S]*?withBandContext\(reportId, \(\) => withRadioTimeContext/, 'Radio CSV export must use the displayed time window');
 const workerSource = fs.readFileSync('./modules/engine/task-worker.js', 'utf8');
-assert.match(workerSource, /txId:\s*q\.txId/);
+assert.match(workerSource, /SH6CompareProjection/);
+const projected = globalThis.SH6CompareProjection.buildCompareLog(partial);
+assert.deepEqual(projected.map(q => q.txId), ['0', '1', '0', null]);
+assert.deepEqual(projected.map(q => q.i), [0, 1, 2, 3]);
+assert.ok(projected.every(q => !('raw' in q)));
 
 const scoringSpec = JSON.parse(fs.readFileSync('./data/contest_scoring_spec.json', 'utf8'));
 const resources = { scoringSpec, ctyTable: core.parseCtyDat(fs.readFileSync('./cty.dat', 'utf8')), masterCalls: [] };

@@ -11,3 +11,6 @@ callsigns_locations.db
 # Python
 __pycache__/
 *.pyc
+
+# Local development tools
+node_modules/

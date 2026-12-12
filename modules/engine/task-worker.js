@@ -1,3 +1,4 @@
+import './compare-log.js?v=6.3.76';
 import '../analysis/core.js?v=6.3.76';
 import '../compare/compare-core.js?v=6.3.76';
 
@@ -30,30 +31,7 @@ function getCompareCore() {
   return core;
 }
 
-function buildCompareLog(qsos) {
-  return (qsos || []).map((q, index) => ({
-    i: index,
-    call: q.call || '',
-    wpxPrefix: q.wpxPrefix || '',
-    grid: q.grid || '',
-    band: q.band || '',
-    mode: q.mode || '',
-    op: q.op || '',
-    country: q.country || '',
-    continent: q.continent || '',
-    cqZone: q.cqZone,
-    ituZone: q.ituZone,
-    qsoNumber: q.qsoNumber,
-    ts: q.ts,
-    bearing: q.bearing,
-    distance: q.distance,
-    callCount: q.callCount,
-    isDupe: Boolean(q.isDupe),
-    operatingStyleRole: q.operatingStyleRole || '',
-    operatingStyleBand: q.operatingStyleBand || q.band || '',
-    txId: q.txId ?? null
-  }));
-}
+const { buildCompareLog } = globalThis.SH6CompareProjection;
 
 function normalizeCompareLogVersion(value) {
   const num = Number(value);

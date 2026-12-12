@@ -1,0 +1,19 @@
+{
+  "name": "sh6",
+  "private": true,
+  "scripts": {
+    "quality": "tsc -p tsconfig.json && eslint --max-warnings=0 \"modules/{engine/compare-log,reports/countries}.js\" && prettier --check \"modules/{engine/compare-log,reports/countries}.js\""
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "playwright-core": "1.62.1",
+    "prettier": "3.10.2",
+    "typescript": "5.9.3"
+  },
+  "prettier": {
+    "printWidth": 110,
+    "singleQuote": true,
+    "trailingComma": "none"
+  }
+}

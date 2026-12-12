@@ -6959,31 +6959,6 @@
     if (dropEl) setupFileDropZone(dropEl, statusEl, slotId);
   }
 
-  function buildQsoLiteArray(qsos) {
-    return (qsos || []).map((q, idx) => ({
-      i: idx,
-      call: q.call || '',
-      grid: q.grid || '',
-      band: q.band || '',
-      mode: q.mode || '',
-      op: q.op || '',
-      country: q.country || '',
-      continent: q.continent || '',
-      wpxPrefix: q.wpxPrefix || '',
-      cqZone: q.cqZone,
-      ituZone: q.ituZone,
-      qsoNumber: q.qsoNumber,
-      ts: q.ts,
-      bearing: q.bearing,
-      distance: q.distance,
-      callCount: q.callCount,
-      isDupe: Boolean(q.isDupe),
-      operatingStyleRole: q.operatingStyleRole || '',
-      operatingStyleBand: q.operatingStyleBand || q.band || '',
-      txId: q.txId ?? null
-    }));
-  }
-
   function clearEngineCompareSlots(slotIds) {
     if (!engineTaskWorker) return;
     runEngineTask('clearCompareSlots', { slotIds: Array.isArray(slotIds) ? slotIds : [] }).catch(() => {});
@@ -6995,7 +6970,7 @@
     const compareIndex = state.compareSlots.indexOf(slot);
     const slotId = slot === state ? 'A' : COMPARE_SLOT_IDS[compareIndex] || '';
     if (!slotId) return;
-    const log = buildQsoLiteArray(slot.qsoData.qsos);
+    const log = globalThis.SH6CompareProjection.buildCompareLog(slot.qsoData.qsos);
     const slotLogVersion = Number.isFinite(slot.logVersion) ? slot.logVersion : null;
     runEngineTask('setCompareLog', { slotId, log, slotLogVersion }).catch(() => {});
   }

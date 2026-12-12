@@ -3225,11 +3225,20 @@
         }
         const resolver = engineTaskResolvers.get(payload.key);
         if (!resolver) return;
+        // Worker messages for a key arrive in order. Keep partial results
+        // private until the task succeeds and the slot generation is checked.
+        if (payload.type === 'analysisSeries') {
+          const series = resolver.series ||= Object.create(null);
+          const values = series[payload.field] ||= [];
+          for (const value of payload.values) values.push(value);
+          return;
+        }
         engineTaskResolvers.delete(payload.key);
         if (payload.type === 'taskError') {
           resolver.reject(new Error(payload.error || 'Worker task failed.'));
           return;
         }
+        if (resolver.series) Object.assign(payload.data.derived, resolver.series);
         resolver.resolve(payload.data);
       };
       engineTaskWorker.onerror = (event) => {
@@ -3413,6 +3422,7 @@
     try {
       await syncEngineTaskAnalysis(analysis);
       const result = await runEngineTask('analyzeLog', {
+        splitSeries: true,
         text,
         filename,
         context,

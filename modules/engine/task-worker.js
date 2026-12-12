@@ -136,6 +136,21 @@ async function fetchArchiveText(candidateUrls) {
   throw lastError || new Error('Archive fetch failed.');
 }
 
+// These series contain independent summaries. Keep QSO objects, their event
+// aliases, duplicate pointers and error records in a single structured clone.
+function sendLargeSeries(key, derived) {
+  const size = 20000;
+  for (const field of ['hourSeries', 'minuteSeries', 'activityMinuteSeries', 'hourPointSeries',
+    'minutePointSeries', 'tenMinuteSeries', 'notInMasterList', 'allCallsList']) {
+    const values = derived[field];
+    if (!Array.isArray(values) || values.length < size) continue;
+    for (let offset = 0; offset < values.length; offset += size) {
+      self.postMessage({ type: 'analysisSeries', key, field, values: values.slice(offset, offset + size) });
+    }
+    derived[field] = [];
+  }
+}
+
 self.onmessage = async (event) => {
   const payload = event.data || {};
   const key = payload.key;
@@ -213,6 +228,7 @@ self.onmessage = async (event) => {
         payload.context || {},
         payload.analysis || analysisResources
       );
+      if (payload.splitSeries && data.qsoData.qsos.length >= 50000) sendLargeSeries(key, data.derived);
       self.postMessage({ type: 'taskResult', key, data });
       const stageId = payload.context?.stageId;
       if (stageId != null) {

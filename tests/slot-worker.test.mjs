@@ -35,3 +35,38 @@ test('only committed slot generations supply compare indexes, even with a late r
   await run('clearCompareSlots', { slotIds: ['A'] });
   await run('commitCompareLog', { slotLogVersion: 3, stageId: 3 }, 'taskError');
 });
+
+test('large analysis sends ordered independent series while preserving QSO aliases', async t => {
+  const prior = globalThis.self;
+  const messages = [];
+  globalThis.self = { postMessage: message => messages.push(structuredClone(message)) };
+  t.after(() => {
+    if (prior === undefined) delete globalThis.self;
+    else globalThis.self = prior;
+  });
+  // An isolated module instance binds the handler on this test's worker scope.
+  await import('../modules/engine/task-worker.js?series');
+  assert.equal(messages.shift().type, 'workerReady');
+  const core = globalThis.SH6AnalysisCore;
+  t.after(() => { globalThis.SH6AnalysisCore = core; });
+  const call = { call: 'K1ABC' };
+  const expected = Array.from({ length: 50001 }, (_, i) => ({ hour: i, bands: { CW: i % 2 } }));
+  globalThis.SH6AnalysisCore = {
+    ...core,
+    analyzeLogText: () => ({
+      qsoData: { type: 'ADIF', qsos: Array(50001).fill(call), events: [call] },
+      derived: { hourSeries: expected, dupes: [call], possibleErrors: [{ q: call }] }
+    })
+  };
+  await self.onmessage({ data: { type: 'analyzeLog', key: 'example', splitSeries: true } });
+  const final = messages.pop();
+  assert.equal(final.type, 'taskResult', final.error);
+  assert.deepEqual(messages.map(m => m.values.length), [20000, 20000, 10001]);
+  assert.ok(messages.every(m => m.type === 'analysisSeries' && m.field === 'hourSeries' && m.key === final.key));
+  assert.deepEqual(messages.flatMap(m => m.values), expected);
+  const { derived, qsoData } = final.data;
+  assert.deepEqual(derived.hourSeries, []);
+  assert.equal(qsoData.qsos[0], qsoData.events[0]);
+  assert.equal(qsoData.qsos[0], derived.dupes[0]);
+  assert.equal(qsoData.qsos[0], derived.possibleErrors[0].q);
+});

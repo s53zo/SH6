@@ -87,6 +87,7 @@ fn valid_csv(mut reader: impl std::io::BufRead, day: &str, require_count: bool) 
     let date = format!("{}-{}-{} ", &day[..4], &day[4..6], &day[6..]);
     let mut line = String::new();
     let mut header_allowed = true;
+    let mut declares_tx_mode = None;
     let mut saw_dated_spot = false;
     let mut rows = 0u64;
     let mut footer = false;
@@ -110,6 +111,7 @@ fn valid_csv(mut reader: impl std::io::BufRead, day: &str, require_count: bool) 
         }
         if header_allowed && row.starts_with("callsign,") {
             header_allowed = false;
+            declares_tx_mode = Some(row.ends_with(",tx_mode"));
             if !matches!(row,
                 "callsign,de_pfx,de_cont,freq,band,dx,dx_pfx,dx_cont,mode,db,date,speed" |
                 "callsign,de_pfx,de_cont,freq,band,dx,dx_pfx,dx_cont,mode,db,date,speed,tx_mode"
@@ -124,7 +126,10 @@ fn valid_csv(mut reader: impl std::io::BufRead, day: &str, require_count: bool) 
         let dx = cols.nth(1).unwrap_or("").trim();
         let timestamp = cols.nth(4).unwrap_or("").trim();
         let speed = cols.next();
-        let _tx_mode = cols.next();
+        let has_tx_mode = cols.next().is_some();
+        if declares_tx_mode.is_some_and(|expected| expected != has_tx_mode) {
+            return false;
+        }
         if rx.is_empty() || dx.is_empty() || !matches!(freq, Some(v) if v > 0.0)
             || speed.is_none() || cols.next().is_some() {
             return false;
@@ -233,6 +238,15 @@ mod tests {
         let day = "20251129";
         let zip = dir.join("day.zip");
         let csv = "TK/K1AA-2,x,x,14,20m,DX1,x,x,CW,1,2025-11-29 12:00:00,30,CW\nK1AA,x,x,14,20m,DX2,x,x,CW,1,2025-11-29 12:00:00,30,CW\n";
+        let header = "callsign,de_pfx,de_cont,freq,band,dx,dx_pfx,dx_cont,mode,db,date,speed";
+        let legacy = csv.replace(",30,CW", ",30");
+        for (columns, records, valid) in [
+            ("", legacy.as_str(), true), (",tx_mode", csv, true),
+            ("", csv, false), (",tx_mode", legacy.as_str(), false),
+        ] {
+            let input = format!("{header}{columns}\n{records}(2 rows)\n");
+            assert_eq!(valid_csv(input.as_bytes(), day, true), valid);
+        }
         assert!(valid_csv(csv.as_bytes(), day, false));
         assert!(!valid_csv(csv.as_bytes(), day, true));
         assert!(!valid_csv(format!("{csv}(3 rows)\n").as_bytes(), day, false));

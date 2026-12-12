@@ -32,11 +32,12 @@
       input.dispatchEvent(new w.Event('change', { bubbles: true }));
     }
     const original = w.File.prototype.arrayBuffer;
-    let release, resolved;
+    let release, resolved, started = false;
     const gate = new Promise(resolve => { release = resolve; });
     const read = new Promise(resolve => { resolved = resolve; });
     w.File.prototype.arrayBuffer = async function () {
       if (this.name !== 'slow.log') return original.call(this);
+      started = true;
       await gate;
       const bytes = await original.call(this);
       resolved();
@@ -44,6 +45,7 @@
     };
     d.querySelector('input[name="compareCount"][value="2"]').click();
     upload('A', 'slow.log');
+    await wait(() => started);
     upload('A', 'latest.log');
     upload('B', 'independent.log');
     await wait(() => slot('A').logFile?.name === 'latest.log' && slot('B').logFile?.name === 'independent.log');

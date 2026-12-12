@@ -18499,11 +18499,11 @@
       console.warn('SH6 loaded with limited features due to runtime preload failures:', initRuntimeWarnings);
     }
     recordPerformanceEvent('init_complete', { warningCount: initRuntimeWarnings.length });
-    const concept = new URLSearchParams(location.search).get('design');
-    if (['current', 'A', 'C'].includes(concept)) {
+    const options = new URLSearchParams(location.search);
+    if (!mapParams) {
       const { createPreview } = await import('./preview/workspace.js?v=6.6.1');
       designPreview = createPreview({
-        state, concept, escapeHtml, lookupPrefix, sortBands, setCompareCount, slot: getSlotById,
+        state, concept: options.get('design'), escapeHtml, lookupPrefix, sortBands, setCompareCount, slot: getSlotById,
         openCountry: (countryFilter, id) => {
           applySessionFilters({ countryFilter, reportSlot: state.compareEnabled ? id : '' });
           state.logPage = 0;
@@ -18517,7 +18517,8 @@
         applyLoadedLogToSlot, setActiveReportById, renderActiveReport, formatContestCategoryDisplay,
         renderOriginal: () => renderReportContent({ id: 'main', title: 'Main' })
       });
-      await designPreview.start(!hasPermalinkState);
+      const legacyDemo = ['current', 'A', 'C'].includes(options.get('design'));
+      await designPreview.start(!hasPermalinkState && (options.get('demo') === '1' || legacyDemo));
     }
   }
 

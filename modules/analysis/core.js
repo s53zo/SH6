@@ -3368,6 +3368,7 @@
       stationIota,
       stationCqZone: contestMeta?.stationCqZone ?? stationPrefix?.cqZone ?? null,
       stationItuZone: contestMeta?.stationItuZone ?? stationPrefix?.ituZone ?? null,
+      useSentItuZone: contestMeta?.stationItuZone == null,
       stationIsEu: stationContinent === 'EU',
       stationIsNa: stationContinent === 'NA',
       stationIsRu: isCountryRu(stationCountry),
@@ -3410,14 +3411,19 @@
   }
 
   // IARU HF rules 4.2.3 and 5. A prefix can span several ITU zones.
-  // Only a complete received exchange establishes the zone. ADIF SRX alone
-  // is a serial, and a trailing Cabrillo transmitter ID is not a second field.
+  // ADIF STX and SRX alone are serials. Only complete exchanges establish zones.
+  function iaruExchangeZone(value) {
+    const token = String(value ?? '').trim();
+    const zone = Number(token);
+    return /^\d{1,2}$/.test(token) && zone >= 1 && zone <= 90 ? zone : null;
+  }
+
   function iaruReceivedZone(q) {
     const raw = q?.raw || {};
     const exchange = String(firstNonNull(raw.SRX_STRING, raw.APP_N1MM_EXCHANGE1, raw.EXCH_RCVD) ?? '').trim();
+    // A trailing Cabrillo transmitter ID can remain in single-operator logs.
     const token = q?.rawLine && q.txId == null ? exchange.replace(/\s+[01]$/, '') : exchange;
-    const zone = Number(token);
-    return /^\d{1,2}$/.test(token) && zone >= 1 && zone <= 90 ? zone : null;
+    return iaruExchangeZone(token);
   }
 
   function buildQsoScoringFacts(q, station, runtime) {
@@ -3427,7 +3433,13 @@
     const qCountryKey = normalizeCountryName(qCountry);
     const qContinent = normalizeContinent(q?.continent || prefix?.continent || '');
     const qCqZone = q?.cqZone != null ? q.cqZone : (prefix?.cqZone || null);
-    const receivedZone = runtime.ruleId === 'iaru_hf' ? iaruReceivedZone(q) : null;
+    const isIaru = runtime.ruleId === 'iaru_hf';
+    const receivedZone = isIaru ? iaruReceivedZone(q) : null;
+    // Use this contact's sent exchange before the station prefix default.
+    // An explicit station override wins. Bare ADIF STX is a serial.
+    const sentZone = isIaru && station.useSentItuZone
+      ? iaruExchangeZone(firstNonNull(q?.raw?.STX_STRING, q?.raw?.EXCH_SENT)) : null;
+    const stationItuZone = sentZone ?? station.stationItuZone;
     const qItuZone = receivedZone ?? q?.ituZone ?? prefix?.ituZone ?? null;
     const sameCountry = Boolean(station.stationCountryKey && qCountryKey && station.stationCountryKey === qCountryKey);
     const sameContinent = Boolean(station.stationContinent && qContinent && station.stationContinent === qContinent);
@@ -3468,7 +3480,8 @@
       sameContinent,
       differentContinent: Boolean(station.stationContinent && qContinent && station.stationContinent !== qContinent),
       differentCqZone: qCqZone != null && station.stationCqZone != null && Number(qCqZone) !== Number(station.stationCqZone),
-      differentItuZone: qItuZone != null && station.stationItuZone != null && Number(qItuZone) !== Number(station.stationItuZone),
+      stationItuZone,
+      differentItuZone: qItuZone != null && stationItuZone != null && Number(qItuZone) !== Number(stationItuZone),
       exchangeTokens,
       exchangeSentTokens,
       hasExchangeTokens: exchangeTokens.length > 0,
@@ -3543,7 +3556,7 @@
       case 'same_continent_different_itu_zone':
         return facts.sameContinent && !facts.sameCountry && facts.differentItuZone;
       case 'same_itu_zone':
-        return facts.qItuZone != null && runtime.station.stationItuZone != null && !facts.differentItuZone;
+        return facts.qItuZone != null && facts.stationItuZone != null && !facts.differentItuZone;
       case 'same_continent_different_itu_zone_iaru':
         return facts.sameContinent && facts.differentItuZone;
       case 'different_continent_different_itu_zone':

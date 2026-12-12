@@ -7,9 +7,9 @@ const core = globalThis.SH6AnalysisCore;
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const ctyTable = core.parseCtyDat(read('cty.dat'));
 const resources = { ctyTable, scoringSpec: JSON.parse(read('data/contest_scoring_spec.json')) };
-function log(contest, exchanges) {
-  return ['START-OF-LOG: 3.0', 'CALLSIGN: S53M', 'CONTEST: ' + contest,
-    ...exchanges.map((exchange, i) => `QSO: 14070 CW 2026-07-11 120${i} S53M 599 28 K1AB${'CDEFG'[i]} 599 ${exchange} 0`),
+function log(contest, exchanges, station = 'S53M', sent = []) {
+  return ['START-OF-LOG: 3.0', 'CALLSIGN: ' + station, 'CONTEST: ' + contest,
+    ...exchanges.map((exchange, i) => `QSO: 14070 CW 2026-07-11 120${i} ${station} 599 ${sent[i] ?? '28'} K1AB${'CDEFG'[i]} 599 ${exchange} 0`),
     'END-OF-LOG:'].join('\n');
 }
 
@@ -51,5 +51,23 @@ test('IARU ADIF uses SRX_STRING while ambiguous serials keep geographic fallback
   for (const [field, expected] of [['SRX_STRING', '7'], ['SRX', '6']]) {
     const { derived } = core.analyzeLogText(adif + '<' + field + ':2>07<EOR>', 'a.adi', {}, resources);
     assert.equal(derived.scoring.multiplierCredits[0].entityKey, expected);
+  }
+});
+
+test('IARU HF compares both exchanged zones per contact unless the station zone is explicit', () => {
+  const text = log('IARU-HF', ['07', '08', '08', '07', '07'], 'K1XYZ', ['07', '07', '08', 'ARRL', '91']);
+  const { derived, qsoData } = core.analyzeLogText(text, 'a.log', {}, resources);
+  assert.deepEqual(derived.scoring.computedPointsByIndex, [1, 3, 1, 3, 3]);
+  assert.deepEqual(derived.scoring.multiplierCredits.map(c => c.entityKey), ['7', '8']);
+  const override = { ...derived.contestMeta, stationItuZone: 8 };
+  const score = core.computeContestScoringSummary(qsoData.qsos, override, {}, resources);
+  assert.deepEqual(score.computedPointsByIndex, [3, 1, 1, 3, 3]);
+});
+
+test('IARU HF reads an ADIF sent exchange without interpreting STX serials as zones', () => {
+  const adif = '<EOH><STATION_CALLSIGN:5>K1XYZ<CONTEST_ID:7>IARU-HF<CALL:5>K1ABC<QSO_DATE:8>20260711<TIME_ON:4>1200<BAND:3>20M<MODE:2>CW<SRX_STRING:2>07';
+  for (const [field, expected] of [['STX_STRING', 1], ['STX', 3]]) {
+    const { derived } = core.analyzeLogText(adif + '<' + field + ':2>07<EOR>', 'a.adi', {}, resources);
+    assert.equal(derived.scoring.computedQsoPointsTotal, expected);
   }
 });

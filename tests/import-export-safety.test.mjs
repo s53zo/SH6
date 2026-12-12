@@ -128,3 +128,20 @@ const button = heading.childNodes.at(-1);
 assert.equal(button['aria-label'], 'Sort by ' + heading.textContent);
 assert.equal(button.childNodes[0], child);
 console.log('Session staging, analytics, sortable headings and CSV safety PASS');
+
+// Compare batching to the serialized request, including escaped and skipped calls.
+const partition = vm.runInNewContext(`
+  const CALLSIGN_LOOKUP_BATCH = 5, CALLSIGN_LOOKUP_MAX_BATCH_BYTES = 30;
+  ${controller('normalizeCall')}
+  ${controller('partitionLookupCalls')}
+  partitionLookupCalls
+`);
+const calls = ['  ', 'a', 'b', 'c', 'd', 'e', 'f', 'K"1', 'A\\B', 'line\nbreak', 'x'.repeat(40), ' end '];
+const expectedChunks = [];
+for (const call of calls.map(s => s.trim().toUpperCase()).filter(Boolean)) {
+  const prior = expectedChunks.at(-1);
+  if (!prior || prior.length === 5 || JSON.stringify({ calls: [...prior, call] }).length > 30) {
+    expectedChunks.push([call]);
+  } else prior.push(call);
+}
+assert.deepEqual(structuredClone(partition(calls)), expectedChunks);

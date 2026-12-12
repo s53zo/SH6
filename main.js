@@ -7893,20 +7893,21 @@
   function partitionLookupCalls(calls) {
     const chunks = [];
     let current = [];
+    // Preserve the serialized-length limit without re-encoding every prefix.
+    const emptyLength = JSON.stringify({ calls: [] }).length;
+    let length = emptyLength;
     for (const rawCall of calls || []) {
       const call = normalizeCall(rawCall);
       if (!call) continue;
-      current.push(call);
-      const bytes = JSON.stringify({ calls: current }).length;
-      if (bytes > CALLSIGN_LOOKUP_MAX_BATCH_BYTES && current.length > 1) {
-        const last = current.pop();
-        if (current.length) chunks.push(current);
-        current = [last];
-      }
-      if (current.length >= CALLSIGN_LOOKUP_BATCH) {
+      const encodedLength = JSON.stringify(call).length;
+      if (current.length && (current.length >= CALLSIGN_LOOKUP_BATCH
+        || length + 1 + encodedLength > CALLSIGN_LOOKUP_MAX_BATCH_BYTES)) {
         chunks.push(current);
         current = [];
+        length = emptyLength;
       }
+      length += (current.length ? 1 : 0) + encodedLength;
+      current.push(call);
     }
     if (current.length) chunks.push(current);
     return chunks;

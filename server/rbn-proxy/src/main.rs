@@ -13,6 +13,7 @@ use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{Mutex, MutexGuard};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -24,6 +25,8 @@ const TIMEOUT_SECS: u64 = 90;
 const MAX_CACHE_BYTES: u64 = 3 * 1024 * 1024 * 1024;
 const MAX_CACHE_AGE_SECONDS: u64 = 60 * 60;
 const MAX_SPOTS_PER_SIDE: usize = 100_000;
+const MAX_CONNECTIONS: usize = 64;
+const MAX_RECORD_BYTES: usize = 4096;
 const MAX_HTTP_HEADER_BYTES: usize = 16 * 1024;
 const HTTP_READ_DEADLINE: Duration = Duration::from_secs(5);
 const HTTP_WRITE_DEADLINE: Duration = Duration::from_secs(30);
@@ -568,6 +571,26 @@ fn scan_day(
     })
 }
 
+fn read_record(reader: &mut impl BufRead, line: &mut String) -> io::Result<usize> {
+    line.clear();
+    let bytes = reader.take((MAX_RECORD_BYTES + 1) as u64).read_line(line)?;
+    if bytes > MAX_RECORD_BYTES {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "RBN record exceeds size limit"));
+    }
+    Ok(bytes)
+}
+
+fn records(mut reader: impl BufRead) -> impl Iterator<Item = io::Result<String>> {
+    std::iter::from_fn(move || {
+        let mut line = String::new();
+        match read_record(&mut reader, &mut line) {
+            Ok(0) => None,
+            Ok(_) => Some(Ok(line)),
+            Err(error) => Some(Err(error)),
+        }
+    })
+}
+
 fn parse_archive_spot(line: &str) -> Option<Spot> {
     let cols: Vec<_> = line.splitn(14, ',').collect();
     if cols.len() < 12 || line.starts_with("callsign,") {
@@ -601,7 +624,7 @@ fn collect_single<R: BufRead>(
 ) -> Result<(Vec<Spot>, Vec<Spot>, usize, usize, usize, bool, bool), String> {
     let (mut of_us, mut by_us) = (Vec::new(), Vec::new());
     let (mut total, mut total_of, mut total_by) = (0, 0, 0);
-    for line in reader.lines() {
+    for line in records(reader) {
         let Some(spot) = parse(&line.map_err(|err| err.to_string())?) else { continue };
         let of = spot.dxCall == call;
         let by = spot.spotter == call;
@@ -758,8 +781,7 @@ fn scan_live_cursor(
     let mut next_offset = offset;
 
     while spots.len() < limit {
-        line.clear();
-        let read = reader.read_line(&mut line).map_err(|e| e.to_string())?;
+        let read = read_record(&mut reader, &mut line).map_err(|e| e.to_string())?;
         if read == 0 {
             break;
         }
@@ -899,8 +921,7 @@ fn run_telnet_ingest_session() -> Result<(), String> {
     let mut line = String::new();
 
     loop {
-        line.clear();
-        let read = reader.read_line(&mut line).map_err(|e| e.to_string())?;
+        let read = read_record(&mut reader, &mut line).map_err(|e| e.to_string())?;
         if read == 0 {
             return Err("telnet stream closed".to_string());
         }
@@ -1482,7 +1503,7 @@ fn record_batch_spot(filter: Option<&OpportunityFilter>, results: &mut HashMap<S
 }
 
 fn collect_batch_csv<R: BufRead>(reader: R, filter: Option<&OpportunityFilter>, results: &mut HashMap<String, BatchCall>, stored: &mut usize) -> Result<(), String> {
-    for line in reader.lines() {
+    for line in records(reader) {
         let line = line.map_err(|e| e.to_string())?;
         let Some(spot) = parse_archive_spot(&line) else { continue };
         record_batch_spot(filter, results, spot, stored);
@@ -1518,7 +1539,7 @@ fn commit_batch_day(
 fn scan_batch_day(budget: &Budget, day: &str, filter: Option<&OpportunityFilter>, results: &mut HashMap<String, BatchCall>, stored: &mut usize) -> Result<(), String> {
     if day == current_utc_day() {
         let reader = live_reader(&live_day_path(day))?;
-        for line in reader.lines() {
+        for line in records(reader) {
             if let Some(spot) = parse_live_record(&line.map_err(|e| e.to_string())?) {
                 record_batch_spot(filter, results, spot, stored);
             }
@@ -1681,6 +1702,22 @@ fn handle_connection(mut stream: TcpStream) {
     }
 }
 
+struct ConnectionPermit(&'static AtomicUsize);
+
+impl ConnectionPermit {
+    fn acquire(active: &'static AtomicUsize) -> Option<Self> {
+        let previous = active.fetch_add(1, Ordering::Relaxed);
+        // Dropping a refused permit immediately returns its counter slot.
+        (previous < MAX_CONNECTIONS).then_some(Self(active))
+    }
+}
+
+impl Drop for ConnectionPermit {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
 fn main() {
     ensure_cache_dir().ok();
     ensure_live_dir().ok();
@@ -1693,11 +1730,24 @@ fn main() {
         .unwrap_or_else(|_| "127.0.0.1:8095".to_string());
     let listener = TcpListener::bind(&listen_address)
         .unwrap_or_else(|_| panic!("Failed to bind {}", listen_address));
-    for stream in listener.incoming() {
-        if let Ok(stream) = stream {
-            thread::spawn(move || {
-                handle_connection(stream);
-            });
+    static ACTIVE: AtomicUsize = AtomicUsize::new(0);
+    for incoming in listener.incoming() {
+        let Ok(mut stream) = incoming else {
+            thread::sleep(Duration::from_millis(50));
+            continue;
+        };
+        let Some(permit) = ConnectionPermit::acquire(&ACTIVE) else {
+            // The accept loop must not block behind an overloaded connection.
+            if stream.set_nonblocking(true).is_ok() {
+                let _ = stream.write_all(b"HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
+            }
+            continue;
+        };
+        if let Err(error) = thread::Builder::new().spawn(move || {
+            let _permit = permit;
+            handle_connection(stream);
+        }) {
+            eprintln!("rbn-proxy connection worker failed: {error}");
         }
     }
 }
@@ -1714,6 +1764,28 @@ mod tests {
         let client = TcpStream::connect(listener.local_addr().unwrap()).expect("connect test socket");
         let (server, _) = listener.accept().expect("accept test socket");
         (client, server)
+    }
+
+    #[test]
+    fn connection_capacity_returns_on_drop() {
+        static ACTIVE: AtomicUsize = AtomicUsize::new(0);
+        let mut permits: Vec<_> = (0..MAX_CONNECTIONS)
+            .map(|_| ConnectionPermit::acquire(&ACTIVE).unwrap()).collect();
+        assert!(ConnectionPermit::acquire(&ACTIVE).is_none());
+        permits.pop();
+        assert!(ConnectionPermit::acquire(&ACTIVE).is_some());
+        drop(permits);
+        assert_eq!(ACTIVE.load(Ordering::Relaxed), 0);
+    }
+
+    #[test]
+    fn record_size_is_bounded_even_without_a_newline() {
+        let input = vec![b'x'; MAX_RECORD_BYTES * 3];
+        let mut reader = &input[..];
+        let mut line = String::new();
+        assert_eq!(read_record(&mut reader, &mut line).unwrap_err().kind(), io::ErrorKind::InvalidData);
+        assert_eq!(line.len(), MAX_RECORD_BYTES + 1);
+        assert_eq!(records(&input[..MAX_RECORD_BYTES]).count(), 1);
     }
 
     #[test]

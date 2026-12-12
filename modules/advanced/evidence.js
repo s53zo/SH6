@@ -1,5 +1,5 @@
-import { minute, hour, group, windowRows, median, summarize } from './model.js?v=6.7.0';
-import { buildPropagationPair } from '../propagation.js?v=6.7.0';
+import { minute, hour, group, windowRows, median, summarize } from './model.js?v=6.8.0';
+import { buildPropagationPair } from '../propagation.js?v=6.8.0';
 
 export function validSpots(state, log) {
   if (state?.status !== 'ready') return [];

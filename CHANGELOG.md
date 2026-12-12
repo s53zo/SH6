@@ -2,6 +2,12 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.8.0 (2026-12-12)
+
+- Open Advanced Test Analysis in Contester mode for eleven reports covering score gaps, shared and exclusive calls, openings, propagation replay, signal comparisons, band changes, RUNs, operators, multiplier repeats, planning and spot impact.
+- Compare logs using report-local selections. Request RBN or cluster history when needed. Calculate SondaML samples on demand for the displayed opening windows.
+- See the [independent audit](docs/engineering/advanced-analysis-audit.md) for corrected calculations, privacy safeguards, test coverage, limits and rollback.
+
 ## v6.7.0 (2026-12-12)
 
 - Open in Analytics by default. Switch between Classic, Analytics and Minimalistic without reloading logs. Analytics and Minimalistic include light and dark themes and vertical table dividers.

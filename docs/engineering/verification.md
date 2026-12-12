@@ -1,6 +1,6 @@
 # Verification and regression strategy
 
-Baseline 506ff52 and release candidate 6.3.76. Run from the repository root with Node 24, Python 3, a local Chrome installation and playwright-core on the Node module path. The full browser gate expects a local copy of the public contest archive. Set SH6_ARCHIVE to the root containing CQWW/cw/2025/ef8r.log and cq9a.log, or use the adjacent Hamradio-Contest-logs-Archives repository. The archive test uses the same public permalink as the existing reference smoke. No upload to an external site is necessary.
+Baseline 506ff52 and release candidate 6.3.76. Run from the repository root with Node 24, Python 3, a local Chrome installation and playwright-core on the Node module path. Prepare the [verified reference fixtures](browser-fixtures.md) once before running the browser and Node gates. The archive test uses the same public permalink as the existing reference smoke. No upload to an external site is necessary.
 
 ## Repeatable checks
 

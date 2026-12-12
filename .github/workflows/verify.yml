@@ -1,0 +1,56 @@
+name: Verify SH6
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: SH6 ${{ matrix.gate }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        gate: [node, rust, browser, performance]
+    env:
+      SH6_BROWSER: chromium
+      RUSTUP_TOOLCHAIN: 1.100.1
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: matrix.gate != 'rust'
+        with:
+          node-version: 24.14.0
+          package-manager-cache: false
+      - name: Install locked developer tools
+        if: matrix.gate == 'node' || matrix.gate == 'browser'
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify public fixtures
+        if: matrix.gate == 'node' || matrix.gate == 'browser'
+        run: node scripts/prepare-browser-fixtures.cjs
+      - name: Install Chromium
+        if: matrix.gate == 'browser'
+        run: node_modules/.bin/playwright-core install --with-deps chromium
+      - name: Prepare Rust toolchain and archive tools
+        if: matrix.gate == 'rust'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ripgrep zip unzip
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          cargo fetch --locked --manifest-path server/rbn-proxy/Cargo.toml
+      - name: Run offline gate
+        run: python3 scripts/verify.py "${{ matrix.gate }}" --report "$RUNNER_TEMP/results.json"
+      - name: Store timings and outcomes
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: sh6-${{ matrix.gate }}
+          path: ${{ runner.temp }}/results.json
+          retention-days: 14
+          if-no-files-found: warn

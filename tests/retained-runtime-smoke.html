@@ -233,6 +233,38 @@
           `rerenderCount=${rerenderCount}`
         );
 
+        const compare = retainedModule.createRetainedReportRuntime({
+          getDom: () => ({ viewContainer }),
+          loadVirtualTableModule: () => virtualTableModule
+        });
+        const slotTable = slotId => compare.renderRetainedVirtualTable('all_callsigns', {
+          slotId,
+          rows: Array.from({ length: 1000 }, (_, i) => ({ call: slotId + i })),
+          renderRow: row => `<tr><td>${row.call}</td></tr>`,
+          columnCount: 1
+        });
+        viewContainer.innerHTML = ['A', 'B', 'C', 'D'].map(slotTable).join('');
+        const shells = [...viewContainer.querySelectorAll('[data-virtual-table]')];
+        shells.forEach(shell => { shell.style.cssText = 'height:150px;overflow:auto'; });
+        await compare.bindVirtualTable('all_callsigns');
+        const nextFrames = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        await nextFrames();
+        add('All four virtual tables render independent bounded row windows',
+          shells.length === 4 && shells.every((shell, i) =>
+            shell.textContent.includes('ABCD'[i] + '0') && shell.querySelectorAll('tr').length < 50));
+        shells[1].scrollTop = shells[1].scrollHeight;
+        shells[1].dispatchEvent(new Event('scroll'));
+        await nextFrames();
+        add('Scrolling one comparison slot reaches its last row without updating peers',
+          shells[1].textContent.includes('B999') && !shells[1].textContent.includes('B0')
+          && shells[0].textContent.includes('A0') && shells[2].textContent.includes('C0'));
+        const exported = compare.withStaticVirtualTableRender(() => slotTable('C'));
+        add('Static export includes the entire lazily rendered table',
+          !exported.includes('data-virtual-body') && exported.includes('C999')
+          && (exported.match(/<tr>/g) || []).length === 1000);
+        compare.destroyVirtualTableControllers();
+        viewContainer.remove();
+
         const failed = checks.filter((entry) => !entry.ok);
         setResult(failed.length === 0, {
           checksTotal: checks.length,

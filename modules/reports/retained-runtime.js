@@ -53,9 +53,9 @@ export function createRetainedReportRuntime(deps = {}) {
     return `<div class="retained-report-root" data-retained-root="${escapeAttrSafe(key)}">${html}</div>`;
   }
 
-  function joinTableRows(rows) {
-    if (Array.isArray(rows)) return rows.join('');
-    return String(rows || '');
+  function renderStaticBody({ rows, renderRow, emptyHtml }) {
+    if (!rows.length) return sanitizeTableHtml(emptyHtml);
+    return sanitizeTableHtml((renderRow ? rows.map(renderRow) : rows).join(''));
   }
 
   function sanitizeTableHtml(html) {
@@ -93,6 +93,8 @@ export function createRetainedReportRuntime(deps = {}) {
 
   function renderRetainedVirtualTable(reportId, options = {}) {
     const key = String(reportId || '').split('::')[0];
+    const tableKey = options.slotId ? `${key}::${options.slotId}` : key;
+    const renderRow = typeof options.renderRow === 'function' ? options.renderRow : null;
     const rows = Array.isArray(options.rows) ? options.rows : [];
     const columnCount = Math.max(1, Number(options.columnCount) || 1);
     const emptyHtml = options.emptyHtml == null ? '' : String(options.emptyHtml);
@@ -102,7 +104,7 @@ export function createRetainedReportRuntime(deps = {}) {
     const header = sanitizeTableHtml(options.headerHtml || '');
     const footer = sanitizeTableHtml(options.footerHtml ? `<tfoot>${options.footerHtml}</tfoot>` : '');
     if (staticVirtualTableRenderDepth > 0) {
-      const body = sanitizeTableHtml(rows.length ? joinTableRows(rows) : emptyHtml);
+      const body = renderStaticBody({ rows, renderRow, emptyHtml });
       return `
         <table class="${escapeAttrSafe(tableClass)}" style="${escapeAttrSafe(tableStyle)}">
           ${colgroup}
@@ -112,19 +114,20 @@ export function createRetainedReportRuntime(deps = {}) {
         </table>
       `;
     }
-    setRetainedReportModel(key, {
+    setRetainedReportModel(tableKey, {
       rows,
+      renderRow,
       rowHeight: Math.max(20, Number(options.rowHeight) || 28),
       overscan: Math.max(4, Number(options.overscan) || 10),
       colspan: columnCount,
       emptyHtml
     });
     return `
-      <div class="virtual-table-shell" data-virtual-table="${escapeAttrSafe(key)}">
+      <div class="virtual-table-shell" data-virtual-table="${escapeAttrSafe(tableKey)}">
         <table class="${escapeAttrSafe(tableClass)}" style="${escapeAttrSafe(tableStyle)}">
           ${colgroup}
           ${header}
-          <tbody data-virtual-body="${escapeAttrSafe(key)}"></tbody>
+          <tbody data-virtual-body="${escapeAttrSafe(tableKey)}"></tbody>
           ${footer}
         </table>
       </div>
@@ -134,19 +137,30 @@ export function createRetainedReportRuntime(deps = {}) {
   function bindVirtualTable(reportId) {
     const key = String(reportId || '').split('::')[0];
     const viewContainer = getViewContainer();
-    const shell = viewContainer instanceof HTMLElement
-      ? viewContainer.querySelector(`[data-virtual-table="${escapeAttrSafe(key)}"]`)
-      : null;
-    const tbody = viewContainer instanceof HTMLElement
-      ? viewContainer.querySelector(`[data-virtual-body="${escapeAttrSafe(key)}"]`)
-      : null;
+    if (!(viewContainer instanceof HTMLElement)) return Promise.resolve();
+    const shells = [...viewContainer.querySelectorAll('[data-virtual-table]')].filter(shell => {
+      const tableKey = shell.dataset.virtualTable;
+      return tableKey === key || tableKey.startsWith(`${key}::`);
+    });
+    // Rendering precedes teardown, so only discard absent models after mounting the new HTML.
+    const activeKeys = new Set(shells.map(shell => shell.dataset.virtualTable));
+    for (const id of Object.keys(retainedReportModels)) {
+      if (!activeKeys.has(id)) delete retainedReportModels[id];
+    }
+    return Promise.all(shells.map(shell => bindTableShell(shell, viewContainer)));
+  }
+
+  function bindTableShell(shell, viewContainer) {
+    const key = shell.dataset.virtualTable;
+    const tbody = shell.querySelector('[data-virtual-body]');
     const model = retainedReportModels[key];
     if (!(shell instanceof HTMLElement) || !(tbody instanceof HTMLElement) || !model || !Array.isArray(model.rows)) {
       return Promise.resolve();
     }
     return Promise.resolve(loadVirtualTableModule?.())
       .then((mod) => {
-        if (!mod || typeof mod.createVirtualTableController !== 'function') return;
+        if (!viewContainer.contains(shell) || retainedReportModels[key] !== model) return;
+        if (!mod?.createVirtualTableController) throw new Error('Virtual table controller unavailable');
         const existing = virtualTableControllers.get(key);
         if (existing) {
           existing.destroy();
@@ -156,6 +170,7 @@ export function createRetainedReportRuntime(deps = {}) {
           scrollEl: shell,
           tbody,
           rows: model.rows,
+          renderRow: model.renderRow,
           rowHeight: model.rowHeight,
           overscan: model.overscan,
           colspan: model.colspan,
@@ -164,8 +179,8 @@ export function createRetainedReportRuntime(deps = {}) {
         virtualTableControllers.set(key, controller);
       })
       .catch(() => {
-        if (tbody instanceof HTMLElement) {
-          tbody.innerHTML = sanitizeTableHtml(model.rows.length ? model.rows.join('') : model.emptyHtml);
+        if (viewContainer.contains(shell) && retainedReportModels[key] === model) {
+          tbody.innerHTML = renderStaticBody(model);
         }
       });
   }

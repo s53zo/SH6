@@ -98,6 +98,7 @@ export function createRetainedReportRuntime(deps = {}) {
     const rows = Array.isArray(options.rows) ? options.rows : [];
     const columnCount = Math.max(1, Number(options.columnCount) || 1);
     const emptyHtml = options.emptyHtml == null ? '' : String(options.emptyHtml);
+    const source = options.sourceKey ? ` data-source-key="${escapeAttrSafe(options.sourceKey)}"` : '';
     const tableClass = options.tableClass || 'mtc';
     const tableStyle = options.tableStyle || 'margin-top:5px;margin-bottom:10px;text-align:right;';
     const colgroup = sanitizeTableHtml(options.colgroupHtml || '');
@@ -106,7 +107,7 @@ export function createRetainedReportRuntime(deps = {}) {
     if (staticVirtualTableRenderDepth > 0) {
       const body = renderStaticBody({ rows, renderRow, emptyHtml });
       return `
-        <table class="${escapeAttrSafe(tableClass)}" style="${escapeAttrSafe(tableStyle)}">
+        <table class="${escapeAttrSafe(tableClass)}"${source} style="${escapeAttrSafe(tableStyle)}">
           ${colgroup}
           ${header}
           <tbody>${body}</tbody>
@@ -128,7 +129,7 @@ export function createRetainedReportRuntime(deps = {}) {
     });
     return `
       <div class="virtual-table-shell" data-virtual-table="${escapeAttrSafe(tableKey)}">
-        <table class="${escapeAttrSafe(tableClass)}" style="${escapeAttrSafe(tableStyle)}">
+        <table class="${escapeAttrSafe(tableClass)}"${source} style="${escapeAttrSafe(tableStyle)}">
           ${colgroup}
           ${header}
           <tbody data-virtual-body="${escapeAttrSafe(tableKey)}"></tbody>

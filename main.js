@@ -11307,12 +11307,10 @@
     return map;
   }
 
-  function geographyContext(source, slot) {
+  function reportScope(source, slot) {
     return {
       slot,
       revision: source.logVersion,
-      bands: getDisplayBandList(),
-      total: source.qsoData?.qsos.length || 0,
       filters: {
         band: state.globalBandFilter,
         radio: state.globalRadioFilter,
@@ -11322,12 +11320,22 @@
     };
   }
 
+  function geographyContext(source, slot) {
+    return {
+      ...reportScope(source, slot),
+      bands: getDisplayBandList(),
+      total: source.qsoData?.qsos.length || 0
+    };
+  }
+
   const geographyFormat = { escapeHtml, escapeAttr, formatNumberSh6, formatBandLabel, continentClass, continentLabel, normalizeContinent, mapAllFooter };
 
   function countriesTable(source, slot, countries) {
+    const context = geographyContext(source, slot);
     const model = globalThis.SH6Countries.render({
-      ...geographyContext(source, slot), countries, summaries: source.derived.countrySummary
+      ...context, countries, summaries: source.derived.countrySummary
     }, geographyFormat);
+    model.sourceKey = globalThis.SH6ReportSelection.sourceKey(context);
     return renderRetainedVirtualTable('countries', model);
   }
 
@@ -11417,9 +11425,11 @@
   }
 
   function continentsTable(source, slot, list) {
+    const context = geographyContext(source, slot);
     const model = globalThis.SH6Continents.render({
-      ...geographyContext(source, slot), list, summaries: source.derived.continentSummary
+      ...context, list, summaries: source.derived.continentSummary
     }, geographyFormat);
+    model.sourceKey = globalThis.SH6ReportSelection.sourceKey(context);
     return renderRetainedVirtualTable('continents', model);
   }
 
@@ -11518,9 +11528,11 @@
 
   function zonesTable(source, slot, list, field) {
     const summaries = field === 'itu' ? source.derived.ituZoneSummary : source.derived.cqZoneSummary;
+    const context = geographyContext(source, slot);
     const model = globalThis.SH6Zones.render({
-      ...geographyContext(source, slot), list, field, summaries
+      ...context, list, field, summaries
     }, geographyFormat);
+    model.sourceKey = globalThis.SH6ReportSelection.sourceKey(context);
     return renderRetainedVirtualTable('zones_' + field, model);
   }
 
@@ -17113,14 +17125,15 @@
     return renderReportSingle(report);
   }
 
-  const reportLogLinkSelector = [
+  const reportLogLinkClasses = [
     '.log-range', '.log-filter', '.log-call', '.log-call-band', '.log-op',
     '.log-call-len', '.log-call-struct', '.log-station-qso', '.log-distance',
     '.log-country', '.log-country-filter', '.log-country-unique', '.log-continent',
     '.log-continent-band', '.log-heading', '.log-heading-band', '.log-hour',
     '.log-hour-band', '.log-hour-prefix', '.log-hour-continent', '.log-minute',
     '.log-cq', '.log-itu', '.field-cell', '.operating-style-drilldown', '.operating-time-drill'
-  ].join(',');
+  ];
+  const reportLogLinkSelector = reportLogLinkClasses.join(',');
 
   function openReportLogLink(event) {
     if (event.defaultPrevented || !(event.target instanceof Element)) return;
@@ -17129,6 +17142,14 @@
     event.preventDefault();
     const d = link.dataset;
     const slot = link.closest('[data-report-slot]')?.dataset.reportSlot || '';
+    const key = link.closest('[data-source-key]')?.dataset.sourceKey;
+    if (key) {
+      const source = getSlotById(slot || 'A');
+      if (!source || key !== globalThis.SH6ReportSelection.sourceKey(reportScope(source, slot || 'A'))) {
+        renderActiveReport();
+        return;
+      }
+    }
     if (link.matches('.log-country-unique')) {
       state.allCallsignsCountryFilter = d.country;
       state.allCallsignsSlot = slot;
@@ -17136,52 +17157,12 @@
       return;
     }
 
-    const band = (d.band || '').trim().toUpperCase();
-    const filters = {
-      fieldFilter: d.field,
-      search: d.call || d.prefix, searchKind: d.call ? 'call' : d.prefix ? 'wpx' : '', opFilter: d.op, callStructFilter: d.struct,
-      bandFilter: band && band !== 'ALL' ? band : state.globalBandFilter,
-      modeFilter: d.mode === 'All' ? '' : d.mode, countryFilter: d.country,
-      continentFilter: d.continent, cqFilter: d.cq, ituFilter: d.itu,
-      reportSlot: slot, monthOfYear: Number(d.monthOfYear) || null
-    };
-    if (d.len != null) filters.callLenFilter = Number(d.len);
-    if (d.heading != null) {
-      const start = Number(d.heading);
-      filters.headingRange = {start, end: start + (Number(d.headingSpan) || 10) - 1};
-    }
-    if (d.hour != null || d.minute != null) {
-      const unit = d.hour != null ? 3600000 : 60000;
-      const startTs = Number(d.hour ?? d.minute) * unit;
-      filters.timeRange = {startTs, endTs: startTs + unit - 1};
-    }
-    if (link.matches('.operating-time-drill')) {
-      filters.timeRange = {startTs: Number(d.start), endTs: Number(d.end) - 1};
-    }
-    const sourceReport = reports[state.activeIndex]?.id;
-    if (slot && filters.timeRange && COMPARE_TIME_LOCK_REPORTS.has(sourceReport)) {
-      const lock = getCompareTimeRangeLock();
-      if (lock) {
-        filters.timeRange.startTs = Math.max(filters.timeRange.startTs, lock.startTs);
-        filters.timeRange.endTs = Math.min(filters.timeRange.endTs, lock.endTs);
-      }
-    }
-    if (d.period) {
-      const [year, month] = d.period.split('-').map(Number);
-      filters.timeRange = {startTs: Date.UTC(year, (month || 1) - 1),
-        endTs: (month ? Date.UTC(year, month) : Date.UTC(year + 1, 0)) - 1};
-    }
-    if (link.matches('.log-range')) {
-      filters.rangeFilter = {start: Number(d.start), end: Number(d.end), excludeDupes: d.excludeDupes === '1'};
-      if (d.startTs != null && d.endTs != null) {
-        filters.timeRange = {startTs: Number(d.startTs), endTs: Number(d.endTs)};
-      }
-    }
-    if (link.matches('.log-distance')) filters.distanceRange = {start: Number(d.start), end: Number(d.end)};
-    if (link.matches('.log-station-qso')) filters.stationQsoRange = {min: Number(d.min), max: Number(d.max)};
-    if (link.matches('.operating-style-drilldown')) {
-      filters.operatingStyleFilter = {band: d.band || 'ALL', role: d.role || 'ALL'};
-    }
+    const kind = reportLogLinkClasses.find(selector => link.matches(selector)).slice(1);
+    const lock = slot && COMPARE_TIME_LOCK_REPORTS.has(reports[state.activeIndex]?.id)
+      ? getCompareTimeRangeLock() : null;
+    const filters = globalThis.SH6ReportSelection.filtersFor(d, kind, {
+      slot, band: state.globalBandFilter, lock
+    });
     state.multiplierLogFocus = null;
     applySessionFilters(filters);
     state.logPage = 0;

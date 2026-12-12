@@ -6560,6 +6560,14 @@
     return { qsoPointsTotal, multiplierTotal, computedScore, pointsByIndex, analytical };
   }
 
+  const IARU_145_MODES = new Set(['CW', 'SSB', 'USB', 'LSB', 'SSB/CW', 'CW/SSB', 'FM', 'PM', 'PH', 'PHONE']);
+
+  function iaru145Call(call) {
+    // GC 2023, Definitions. Strip both additions in e.g. DL/S51AAA/P
+    // without changing the submitted identity in reports or other events.
+    return call.split('/').find(part => /^[A-Z0-9]+\d[A-Z]+$/.test(part)) || baseCall(call);
+  }
+
   function scoreEuVhfBundle(resolved, qsos, contestMeta, assumptions) {
     const modelId = String(resolved?.bundle?.subeventModelId || '');
     const iaru145 = modelId === 'distance_only' && isIaruVhf145(contestMeta?.contestId);
@@ -6577,11 +6585,13 @@
 
     (qsos || []).forEach((q, idx) => {
       const facts = buildQsoScoringFacts(q, station, runtime);
-      if (q?.isDupe && !scoreDuplicates) return;
+      if (!iaru145 && q?.isDupe && !scoreDuplicates) return;
       const distance = Number(q?.distance);
       let points = 0;
       if (iaru145) {
-        if (!facts.validQso || facts.bandNorm !== '2M' || q.sourceDuplicate || worked.has(facts.call)) return;
+        if (!facts.validQso || facts.bandNorm !== '2M' || q.sourceDuplicate || !IARU_145_MODES.has(normalizeMode(q.mode))) return;
+        const stationCall = iaru145Call(facts.call);
+        if (worked.has(stationCall)) return;
         const sent = firstGrid6Token([q.myGrid, q.raw?.MY_GRIDSQUARE, ...facts.exchangeSentTokens, stationGrid]);
         const received = firstGrid6Token([q.grid, ...facts.exchangeTokens]);
         if (!sent || !received) {
@@ -6594,7 +6604,7 @@
         // independently of the general report distance and any CTY fallback.
         const km = haversineKmWithRadius(from.lat, from.lon, to.lat, to.lon, 111.2 * 180 / Math.PI);
         points = Math.floor(km) + 1;
-        worked.add(facts.call);
+        worked.add(stationCall);
       } else if (modelId === 'distance_only') {
         points = Number.isFinite(distance) ? Math.max(0, Math.round(distance)) : 0;
       } else if (modelId === 'distance_times_multipliers') {

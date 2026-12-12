@@ -42,3 +42,23 @@ test('IARU Region 1 VHF multioperator counts one contact per band across modes',
     ['S53A', 'JN78AA', 2], ['S54A', 'JN79AA', 1, 'D'], ['S55A', '']
   ], [1, 112, 0, 223, 0, 0], 336, 'IARU Region 1 VHF');
 });
+
+test('IARU 145 MHz counts a station once across prefixes, suffixes and modes', () => {
+  check('S50A', 'JN76AA', 'SO', [
+    ['S51AAA', 'JN77AA'], ['S51AAA/P', 'JN77AA', 2], ['DL/S51AAA', 'JN77AA'], ['9A/S51AAA', 'JN77AA'],
+    ['DL/S52BBB/P', 'JN78AA', 6], ['S52BBB', 'JN78AA'], ['DL/S53CCC/P', 'JN76AA']
+  ], [112, 0, 0, 0, 223, 0, 1], 336);
+});
+
+test('IARU 145 MHz rejects AM and machine modes, retaining mixed CW/SSB and FM', () => {
+  check('S50A', 'JN76AA', 'SO', [
+    ['S51A', 'JN77AA', 5], ['S52A', 'JN77AA', 7], ['S53A', 'JN77AA', 8], ['S54A', 'JN77AA', 9],
+    ['S51A', 'JN77AA', 3], ['S52A', 'JN77AA', 4], ['S53A', 'JN77AA', 6]
+  ], [0, 0, 0, 0, 112, 112, 112], 336);
+});
+
+test('IARU 145 MHz credits the first valid contact after a rejected row', () => {
+  check('S50A', 'JN76AA', 'SO', [
+    ['S51A', '', 1], ['S51A', 'JN77AA', 1], ['S52A', 'JN78AA', 1, 'D'], ['S52A', 'JN78AA', 1]
+  ], [0, 112, 0, 223], 335);
+});

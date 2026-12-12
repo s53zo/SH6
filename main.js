@@ -16893,7 +16893,7 @@
 
   let designPreview;
   function renderReport(report) {
-    if (designPreview && !integrityStaticDepth && report.id === 'main' && state.derived) {
+    if (designPreview?.usesDashboard() && !integrityStaticDepth && report.id === 'main' && state.derived) {
       return designPreview.overview(getFilteredCompareSnapshots('main'));
     }
     return window.SH6ReportCleanup(renderReportContent(report));
@@ -18500,7 +18500,7 @@
     }
     recordPerformanceEvent('init_complete', { warningCount: initRuntimeWarnings.length });
     const concept = new URLSearchParams(location.search).get('design');
-    if (concept === 'A' || concept === 'C') {
+    if (['current', 'A', 'C'].includes(concept)) {
       const { createPreview } = await import('./preview/workspace.js?v=6.6.1');
       designPreview = createPreview({
         state, concept, escapeHtml, lookupPrefix, sortBands, setCompareCount, slot: getSlotById,

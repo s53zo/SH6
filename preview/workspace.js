@@ -165,8 +165,32 @@ export function createPreview(api) {
     dark = new URLSearchParams(location.search).get('theme') === 'dark',
     cumulative = false;
   const body = document.body;
+  const side = select('.sidebar');
+  const logo = select('.brand-logo');
+  const logoHome = logo.parentElement;
+  const search = select('#navSearchInput');
+  const label = select('.nav-search-label');
+  const originalLabel = label.textContent;
+  const originalPlaceholder = search.placeholder;
+  const usesDashboard = () => concept !== 'current';
   let active = [];
   function appearance() {
+    const styled = usesDashboard();
+    body.classList.remove('drawer-open');
+    const choices = select('#design-choices');
+    if (styled && !body.classList.contains('studio')) {
+      side.prepend(logo);
+      select('#shade').before(choices);
+      search.placeholder = 'Search reports';
+      label.innerHTML = icon('search');
+    } else if (!styled) {
+      logoHome.append(logo);
+      select('.app-topbar-shell .nav-buttons').before(choices);
+      search.placeholder = originalPlaceholder;
+      label.textContent = originalLabel;
+      document.querySelectorAll('#navList .nav-section-summary svg').forEach((svg) => svg.remove());
+    }
+    body.classList.toggle('studio', styled);
     body.dataset.look = concept;
     body.dataset.shade = dark ? 'dark' : 'light';
     const url = new URL(location.href);
@@ -197,18 +221,12 @@ export function createPreview(api) {
     sheet.rel = 'stylesheet';
     sheet.href = './preview/design.css';
     document.head.append(sheet);
-    body.classList.add('studio');
-    const side = select('.sidebar');
-    const logo = select('.brand-logo');
-    side.prepend(logo);
-    select('#navSearchInput').placeholder = 'Search reports';
-    select('.nav-search-label').innerHTML = icon('search');
     body.insertAdjacentHTML(
       'afterbegin',
       `
       <header class="studio-bar"><button id="drawer" aria-label="Menu">${icon('menu', 20)}</button>
       <span class="event-label">${icon('radio', 19)}<strong id="contest-name"></strong></span>
-      <div class="switcher"><button data-design="A">A <span>Analytics</span></button><button data-design="C">C <span>Nordic</span></button></div>
+      <div id="design-choices" class="switcher" role="group" aria-label="Page design"><button data-design="current">Current</button><button data-design="A">A <span>Analytics</span></button><button data-design="C">C <span>Nordic</span></button></div>
       <button id="shade" aria-label="Toggle light and dark themes"></button>
       <button id="load-now" aria-label="Load log">${icon('file-up')} Load log</button></header>
       <div class="studio-scrim"></div>`
@@ -227,9 +245,11 @@ export function createPreview(api) {
     document.querySelectorAll('[data-design]').forEach(
       (button) =>
         (button.onclick = () => {
+          if (concept === button.dataset.design) return;
           concept = button.dataset.design;
           appearance();
           api.renderActiveReport();
+          button.focus({ preventScroll: true });
         })
     );
     side.addEventListener('click', (event) => {
@@ -322,6 +342,7 @@ export function createPreview(api) {
   }
 
   function bind(reportId) {
+    if (!usesDashboard()) return;
     body.dataset.page = reportId;
     const meta = state.derived?.contestMeta;
     select('#contest-name').textContent =
@@ -384,5 +405,5 @@ export function createPreview(api) {
       button.onclick = () => api.openHour(active[0].start + i * active[0].interval, active[0].interval);
     }
   }
-  return { start, overview, bind };
+  return { start, overview, bind, usesDashboard };
 }

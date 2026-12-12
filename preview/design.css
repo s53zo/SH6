@@ -15,6 +15,7 @@ body.studio {
   --ink: #17243b;
   --muted: #60718a;
   --line: #dfe5ee;
+  --column: #c6d1e0;
   --soft: #eff3f9;
   --accent: #285edb;
   --tint: #e7efff;
@@ -42,6 +43,7 @@ body.studio[data-shade='dark'] {
   --ink: #ecf2fc;
   --muted: #a1b0c5;
   --line: #29374b;
+  --column: #425570;
   --soft: #202e41;
   --tint: #203964;
   --accent: #77a7ff;
@@ -54,6 +56,7 @@ body.studio[data-look='C'] {
   --ink: #1d302d;
   --muted: #626f69;
   --line: #d7dad0;
+  --column: #c0c9bd;
   --soft: #eeeee6;
   --tint: #e2ede6;
   --accent: #186752;
@@ -68,6 +71,7 @@ body.studio[data-look='C'][data-shade='dark'] {
   --ink: #f2efe3;
   --muted: #adbbb3;
   --line: #33463f;
+  --column: #496258;
   --soft: #20312d;
   --tint: #25453c;
   --accent: #91d6b7;
@@ -791,7 +795,8 @@ body.studio .app-layout-shell .content {
   box-shadow: none;
 }
 .studio #viewContainer :is(td, th) {
-  border-color: var(--line);
+  border: 0 solid var(--line);
+  border-bottom-width: 1px;
   padding: 5px 8px;
   font: 12px var(--face);
   color: var(--ink);
@@ -917,8 +922,9 @@ body.studio .app-layout-shell .content {
 .studio #viewContainer .thc .sorted-asc .sort-indicator {
   border-bottom-color: var(--muted);
 }
-.studio #viewContainer tr:not(.thc) td {
-  border-width: 0 0 1px;
+/* Draw one divider per boundary, including the edges of spanning headers. */
+.studio #viewContainer tr:not(.virtual-spacer-row) > :is(th, td) {
+  border-inline-end: 1px solid var(--column);
 }
 .studio #viewContainer table.mtc {
   border-radius: 8px;
@@ -1080,7 +1086,6 @@ body.studio .app-layout-shell .content {
   border-radius: 0;
 }
 .studio[data-look='C'] #viewContainer .thc th {
-  border-width: 0 0 1px;
   text-align: inherit;
   background: var(--soft);
 }
@@ -1270,4 +1275,64 @@ body.studio .app-layout-shell .content {
   .studio .overview .band-stat {
     min-height: 44px;
   }
+}
+
+body[data-look='current'] .studio-bar,
+body[data-look='current'] .studio-scrim {
+  display: none;
+}
+.app-topbar-shell #design-choices {
+  display: inline-flex;
+  border-radius: 6px;
+  padding: 3px;
+  background: #102e53;
+  margin-right: 10px;
+  vertical-align: middle;
+}
+.app-topbar-shell #design-choices button {
+  cursor: pointer;
+  font:
+    600 12px 'DM Sans',
+    sans-serif;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: white;
+  padding: 6px 10px;
+}
+.app-topbar-shell #design-choices button:is([aria-pressed='true'], :hover) {
+  color: #163a66;
+  background: white;
+}
+.app-topbar-shell #design-choices + .nav-buttons {
+  display: inline-flex;
+  vertical-align: middle;
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .app-topbar-shell #design-choices span,
+  body[data-look='current'] .app-topbar-shell .subtitle {
+    display: none;
+  }
+  .app-topbar-shell #design-choices {
+    margin: 0;
+  }
+  .studio .studio-bar .event-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .studio #design-choices button {
+    padding-inline: 8px;
+  }
+}
+
+.studio #activeReportFilters {
+  background: var(--tint);
+  color: var(--ink);
+  border-left-color: var(--accent);
+}
+.studio #clearReportFilters {
+  color: var(--ink);
+  background: var(--card);
+  border-color: var(--column);
 }

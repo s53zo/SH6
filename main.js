@@ -3948,6 +3948,23 @@
     return getLoadPanelRuntime().setSlotAction(slotId, action);
   }
 
+  // Decide once per page load so report changes cannot consume extra visits.
+  function beginGuideVisit() {
+    const key = 'sh6-log-guide-visits';
+    try {
+      const stored = Number(localStorage.getItem(key));
+      const visits = Number.isSafeInteger(stored) && stored > 0 ? stored : 0;
+      if (visits >= 10) return false;
+      localStorage.setItem(key, String(visits + 1));
+      return true;
+    } catch {
+      // Avoid showing the guide forever if the browser blocks storage.
+      return false;
+    }
+  }
+
+  const showLogGuide = beginGuideVisit();
+
   // Track choices for this visit only. Repeated actions in a slot (such as
   // choosing Upload and then opening the file picker) count just once.
   const selectedSources = new Set();
@@ -9305,7 +9322,7 @@
           <p>Analyze hamradio logs in your browser: countries, rates, operators, maps, and side-by-side comparisons.</p>
           <div class="guide-row">
             <a href="#" class="landing-start-link" data-action="start-load">Start log selection →</a>
-            <span class="guide-arrow" aria-hidden="true">Start here</span>
+            ${showLogGuide ? '<span class="guide-arrow" aria-hidden="true">Start here</span>' : ''}
           </div>
         </section>
         <section class="landing-section landing-panel">
@@ -17724,9 +17741,11 @@
       landingStart.forEach((link) => {
         link.addEventListener('click', (evt) => {
           evt.preventDefault();
-          selectedSources.clear();
-          if (dom.loadPanel) dom.loadPanel.dataset.guide = 'count';
-          updateSourceGuide();
+          if (showLogGuide && dom.loadPanel) {
+            selectedSources.clear();
+            dom.loadPanel.dataset.guide = 'count';
+            updateSourceGuide();
+          }
           revealLoadPanel();
           if (dom.loadPanel) {
             dom.loadPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });

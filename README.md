@@ -89,6 +89,7 @@ For the 6.6.0 candidate, see [phase 2 results](docs/engineering/phase-2-progress
 The [engineering review](docs/engineering/README.md) includes the component inventory, regression commands, score comparisons, browser and archive benchmarks and service rollout notes.
 
 ## Privacy / network
+- The log selection guide appears on the first ten page loads. SH6 stores only a count for this guide in browser local storage. If storage is blocked, the guide stays hidden.
 - Log parsing happens locally in your browser (files are not uploaded by default)
 - Loading a log can queue callsigns missing grid information, including the station call, for the configured grid lookup service. External services can see the identifiers sent to them.
 - HTTP(S) pages load the Google tag. SH6 limits event parameters to categories and counts and strips the query and referrer from page configuration. Session JSON can include raw logs and original bytes. Treat these downloads as copies of your logs.

@@ -4,7 +4,7 @@
   <title>Log selection guide</title>
   <div id="status">RUNNING</div>
   <pre id="result"></pre>
-  <iframe id="app" src="../index.html" style="width: 100%; height: 800px"></iframe>
+  <iframe id="app" style="width: 100%; height: 800px"></iframe>
   <script type="module">
     const frame = document.querySelector('#app');
     const doc = () => frame.contentDocument;
@@ -37,17 +37,22 @@
       )
         throw Error('Arrow exceeds its row or overlaps its target');
     }
+    const key = 'sh6-log-guide-visits';
+    const previous = localStorage.getItem(key);
+    async function visit(design) {
+      const loaded = new Promise((resolve) => frame.addEventListener('load', resolve, { once: true }));
+      frame.src = '../index.html?design=' + design;
+      await loaded;
+      await waitFor(() => one('.landing-start-link'));
+    }
     try {
+      localStorage.setItem(key, '7');
       for (const [design, count, source] of [
         ['analytics', '1', 'upload'],
         ['classic', '4', 'archive'],
         ['minimalistic', null, 'demo']
       ]) {
-        if (design !== 'analytics') {
-          const loaded = new Promise((resolve) => frame.addEventListener('load', resolve, { once: true }));
-          frame.src = '../index.html?design=' + design;
-          await loaded;
-        }
+        await visit(design);
         await guide('Start here');
         one('.landing-start-link').click();
         await guide('Choose number of logs');
@@ -73,10 +78,25 @@
         }
         await guide('');
       }
+      if (localStorage.getItem(key) !== '10') throw Error('Expected three counted visits');
+      await visit('analytics');
+      await guide('');
+      one('.landing-start-link').click();
+      await waitFor(() => one('#loadPanel').getClientRects().length);
+      await guide('');
+      one('[name=compareCount][value="2"]').click();
+      await waitFor(() => one('.log-b').getClientRects().length);
+      await guide('');
+      one('.log-a .slot-choice[data-action="archive"]').click();
+      await guide('');
+      if (localStorage.getItem(key) !== '10') throw Error('Counter must stop at ten');
       document.querySelector('#status').textContent = 'PASS';
     } catch (error) {
       document.querySelector('#result').textContent = error.stack;
       document.querySelector('#status').textContent = 'FAIL';
+    } finally {
+      if (previous === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, previous);
     }
   </script>
 </html>

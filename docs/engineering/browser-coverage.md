@@ -29,7 +29,11 @@ The Playwright runner also sends keyboard input to the restored app, focuses rep
 
 Run each HTML page listed above directly in Safari on the loopback server and check for PASS. Keep external requests blocked. To repeat the additional shortcut check manually, focus Next after the session page restores the log, press slash, type countries, and press Escape. Check that the search field received and cleared the text.
 
-On 2026-12-12 Safari 27.2 passed all five self-checking pages on macOS. A temporary loopback page loaded them sequentially in 1440 × 1000 frames with a same-origin content security policy blocking external connections. Safari remote automation was disabled. No preferences were changed. Safari coverage includes the navigation fixture's synthetic keyboard events. The additional Playwright keyboard sequence is outside the Safari result.
+On 2026-12-12, Safari 27.2 on macOS passed all five self-checking pages in a temporary loopback harness. After remote automation was enabled, SafariDriver ran the same pages directly in a 1440 × 1000 browser window. A content security policy blocked external connections. Only checked-in local fixtures were used.
+
+The first SafariDriver run reported a session round-trip failure, then disconnected before the specific assertion could be recovered. Three consecutive full runs passed afterward, including two in the original order and one in a fresh automation session. The initial failure remains unexplained. In all three passes WebDriver switched to the restored app frame, focused Next and sent key-down and key-up actions. Slash focused the report search field, typing countries produced the exact query and Escape cleared it. These actions were separate from the navigation fixture's synthetic events.
+
+For a repeat run with remote automation already enabled, let SafariDriver launch Safari. The existing ordinary Safari instance rejected automation sessions on this machine. No preference changes are part of the test.
 
 ## Playwright evidence
 

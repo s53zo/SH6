@@ -1255,14 +1255,18 @@
   async function readSessionFile(file) {
     const read = ++sessionFileRead;
     const before = ['A', 'B', 'C', 'D'].map(id => [id, slotLoads.get(id)]);
-    await checkTextCapacity(file);
-    const text = await file.text();
-    if (read !== sessionFileRead || before.some(([id, token]) => !isCurrentSlotLoad(id, token))) return false;
-    await applySessionPayload(JSON.parse(text));
-    return true;
+    try {
+      await checkTextCapacity(file);
+      const text = await file.text();
+      if (read !== sessionFileRead || before.some(([id, token]) => !isCurrentSlotLoad(id, token))) return false;
+      return await applySessionPayload(JSON.parse(text), { fileRead: read });
+    } catch (error) {
+      if (read !== sessionFileRead) return false;
+      throw error;
+    }
   }
 
-  async function prepareSessionSlots(payload, analysisMode, fromPermalink) {
+  async function prepareSessionSlots(payload, analysisMode, fromPermalink, staged) {
     const slots = new Map(payload.slots.map(slot => [slot.id.toUpperCase(), slot]));
     const plan = ['A', 'B', 'C', 'D'].map(id => ({
       id, data: slots.get(id), token: beginSlotLoad(id)
@@ -1284,6 +1288,7 @@
           rawBytes: decodeRawBytes(data.rawBytesBase64)
         });
       if (!entry.prepared) throw new Error('Could not analyze the session log for slot ' + id);
+      if (entry.prepared.staged) staged.add(entry.prepared);
     }
     return plan;
   }
@@ -1293,12 +1298,15 @@
     const migrated = migrateSessionPayload(payload, shouldShowRestoreOverlay);
     const hadAnalysisMode = Object.prototype.hasOwnProperty.call(migrated, 'analysisMode');
     const pendingPermalinkLocalUploads = [];
+    const staged = new Set();
     if (shouldShowRestoreOverlay) {
       showSessionRestoreOverlay('Restoring permalink...', 'SH6 is loading logs and rebuilding the session view.');
     }
     try {
       const analysisMode = normalizeAnalysisMode(migrated.analysisMode) || ANALYSIS_MODE_DEFAULT;
-      const plan = await prepareSessionSlots(migrated, analysisMode, shouldShowRestoreOverlay);
+      const plan = await prepareSessionSlots(migrated, analysisMode, shouldShowRestoreOverlay, staged);
+      // A newer session file may still be reading and have no slot tokens yet.
+      if (options.fileRead != null && options.fileRead !== sessionFileRead) return false;
       if (plan.some(({ id, token }) => !isCurrentSlotLoad(id, token))) {
         throw new Error('Session restore superseded by a newer load.');
       }
@@ -1408,9 +1416,11 @@
       scheduleAutosaveSession();
       maybePromptWrtcScoringForLoadedSlots();
     } finally {
+      for (const prepared of staged) discardUncommittedProjection(prepared);
       if (shouldShowRestoreOverlay) closeSessionRestoreOverlay();
     }
     showNextPermalinkLogPrompt();
+    return true;
   }
 
   function buildPermalink(options) {
@@ -7114,7 +7124,7 @@
     return {
       slotKey, loadStartedAt, logFile, analysisMode, scoringRuleOverride, stageId,
       text, rawLogBytes, qsoData, derived: analyzed.derived,
-      resourceVersion: analyzed.__analysisResourceVersion, worker: analyzed.__engineTaskSource === 'worker'
+      resourceVersion: analyzed.__analysisResourceVersion, staged: analyzed.__engineTaskSource === 'worker'
     };
   }
 
@@ -7131,7 +7141,16 @@
       if (status) status.textContent = 'Failed to parse log.';
       throw error;
     }
-    return commitPreparedSlotLog(prepared, status, { ...renderOptions, loadToken });
+    try {
+      return commitPreparedSlotLog(prepared, status, { ...renderOptions, loadToken });
+    } finally {
+      discardUncommittedProjection(prepared);
+    }
+  }
+
+  function discardUncommittedProjection(prepared) {
+    if (!prepared.staged || !engineTaskWorker) return;
+    runEngineTask('discardCompareLog', { slotId: prepared.slotKey, stageId: prepared.stageId }).catch(() => {});
   }
 
   function refreshPreparedSlotLog(prepared, analysisMode = state.analysisMode) {
@@ -7145,7 +7164,7 @@
     }, resources);
     prepared.analysisMode = analysisMode;
     prepared.resourceVersion = resources.__analysisResourceVersion;
-    prepared.worker = false;
+    prepared.rederived = true;
   }
 
   function commitPreparedSlotLog(prepared, statusEl = null, renderOptions = {}) {
@@ -7201,7 +7220,8 @@
     target.fullDerived = target.derived;
     target.bandDerivedCache = new Map();
     target.periodFilterCache = new Map();
-    if (prepared.worker) {
+    if (prepared.staged && !prepared.rederived) {
+      prepared.staged = false;
       const slotLogVersion = target.logVersion;
       runEngineTask('commitCompareLog', { slotId, stageId: prepared.stageId, slotLogVersion }).catch(() => {
         if (target.qsoData === qsoData && target.logVersion === slotLogVersion) syncEngineCompareLogForSlot(target);

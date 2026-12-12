@@ -26,10 +26,15 @@ test('only committed slot generations supply compare indexes, even with a late r
   await run('setCompareLog', { slotLogVersion: 1, log: large });
   await stage(1);
   await stage(2);
+  assert.equal((await run('discardCompareLog', { stageId: 1 })).discarded, false);
   await run('commitCompareLog', { slotLogVersion: 2, stageId: 1 }, 'taskError');
   assert.deepEqual(await compare(1), globalThis.SH6CompareCore.buildCompareBucketPayload([large]));
   await run('commitCompareLog', { slotLogVersion: 2, stageId: 2 });
   await run('deriveSlots', { slots: [{ slotId: 'A', slotLogVersion: 1, qsoData: { qsos: [] } }] });
+  assert.deepEqual((await compare(2)).counts, [3]);
+  await stage(3);
+  assert.equal((await run('discardCompareLog', { stageId: 3 })).discarded, true);
+  await run('commitCompareLog', { slotLogVersion: 3, stageId: 3 }, 'taskError');
   assert.deepEqual((await compare(2)).counts, [3]);
   await stage(3);
   await run('clearCompareSlots', { slotIds: ['A'] });

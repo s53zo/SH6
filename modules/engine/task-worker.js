@@ -177,6 +177,14 @@ self.onmessage = async (event) => {
       self.postMessage({ type: 'taskResult', key, data: { cleared: true } });
       return;
     }
+    if (payload.type === 'discardCompareLog') {
+      const { slotId, stageId } = payload;
+      // A newer analysis may already have replaced this slot's candidate.
+      const candidate = stagedCompareLogs.get(slotId);
+      const discarded = Boolean(candidate && candidate.stageId === stageId && stagedCompareLogs.delete(slotId));
+      self.postMessage({ type: 'taskResult', key, data: { discarded } });
+      return;
+    }
     if (payload.type === 'commitCompareLog') {
       const { slotId, stageId, slotLogVersion } = payload;
       const candidate = stagedCompareLogs.get(slotId);

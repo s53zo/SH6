@@ -96,6 +96,32 @@ const pending = ctx.applySessionPayload(saved);
 ctx.beginSlotLoad('D');
 await assert.rejects(pending, /superseded/);
 assert.deepEqual(commits, []);
+// A second file can start reading while the first is still staging an archive.
+// Committing the older file would reset B/C/D, invalidating the newer snapshot.
+const staging = Promise.withResolvers();
+const archive = Promise.withResolvers();
+const newerText = Promise.withResolvers();
+const originalFetch = ctx.fetchArchiveLogText;
+const originalReset = ctx.resetCompareSlot;
+ctx.fetchArchiveLogText = () => {
+  staging.resolve();
+  return archive.promise;
+};
+ctx.resetCompareSlot = id => { ctx.beginSlotLoad(id); originalReset(id); };
+const olderRestore = ctx.readSessionFile({
+  text: async () => JSON.stringify({ slots: [{ id: 'A', archivePath: 'old.log' }] })
+});
+await staging.promise;
+const newerRestore = ctx.readSessionFile({ text: () => newerText.promise });
+archive.resolve({ text: 'old' });
+assert.equal(await olderRestore, false);
+assert.deepEqual(commits, []);
+newerText.resolve(JSON.stringify(saved));
+assert.equal(await newerRestore, true);
+ctx.fetchArchiveLogText = originalFetch;
+ctx.resetCompareSlot = originalReset;
+assert.deepEqual(commits.splice(0), [{ id: 'A', text: 'saved' }, 'B', 'C', 'D']);
+
 await ctx.readSessionFile({ text: async () => JSON.stringify(saved) });
 assert.deepEqual(commits.splice(0), [{ id: 'A', text: 'saved' }, 'B', 'C', 'D']);
 await ctx.applySessionPayload({ compareSlots: [good], filters: { search: 'legacy' } });

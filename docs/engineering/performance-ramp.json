@@ -1,0 +1,212 @@
+{
+  "baseline": "984bc68",
+  "isolatedPatches": [
+    "0ce88fa",
+    "682a8ed",
+    "16b31a1",
+    "4b3ef41"
+  ],
+  "hardware": {
+    "cpu": "Intel(R) Xeon(R) W-2140B CPU @ 3.20GHz",
+    "cores": 16,
+    "ramBytes": 34359738368
+  },
+  "runtime": {
+    "os": "darwin",
+    "arch": "x64",
+    "release": "24.6.0",
+    "node": "v24.14.0",
+    "chrome": "159.0.8154.58",
+    "playwright": "1.62.1"
+  },
+  "complete": true,
+  "ramp": [
+    {
+      "id": "DXer-250000-baseline",
+      "trial": 1,
+      "free": 1946152960,
+      "level": 1,
+      "allowance": 7392344064
+    },
+    {
+      "id": "DXer-500000-baseline",
+      "trial": 1,
+      "free": 1908043776,
+      "level": 1,
+      "allowance": 7366723584
+    },
+    {
+      "id": "DXer-1000000-baseline",
+      "trial": 1,
+      "free": 2309115904,
+      "level": 1,
+      "allowance": 7421650944
+    }
+  ],
+  "results": [
+    {
+      "qsoCount": 100000,
+      "sha256": "da0e2831056037d98ecabdf1ec869910c170099d502f1702c5b7e4b0b651c619",
+      "searchCount": 12500,
+      "workerRevisitBytes": 24863416,
+      "finalDeserializeMs": 290.3,
+      "workerAfterBytes": 24863416,
+      "beforeBytes": 117884728,
+      "afterBytes": 118280796,
+      "gridAtRevisit": {
+        "busy": true,
+        "failed": 10000
+      },
+      "gridBefore": {
+        "busy": false,
+        "failed": 50000
+      },
+      "gridAfter": {
+        "busy": false,
+        "failed": 50000
+      },
+      "longestMs": 381,
+      "loadMs": 2806.3,
+      "deserializeMs": 613.1,
+      "peakBytes": 195967160,
+      "decodeMs": 6.7,
+      "parseLogFileMs": 348.2,
+      "buildDerivedInternalMs": 1441.3,
+      "computeContestScoringSummaryMs": 2.7,
+      "persistDurableSlotLogSyncMs": 6.8,
+      "persistDurableSlotLogMs": 211.9,
+      "partitionLookupCallsMs": 1.8,
+      "applyLogFiltersMs": 14.7,
+      "syncPeriodFiltersWithAvailableDataMs": 14.3,
+      "renderMs": 156.1,
+      "domMs": 30.3,
+      "transferMs": 750.7,
+      "startupMs": 467.9,
+      "AMs": 2806.3,
+      "logMs": 108.6,
+      "filterMs": 108.9,
+      "clearMs": 92.5,
+      "all_callsignsMs": 94.7,
+      "revisitMs": 108,
+      "cycleCallsMs": 95.7,
+      "cycleLogMs": 110.5,
+      "monthMs": 292.4,
+      "bandMs": 463.1,
+      "allBandsMs": 95.7,
+      "allMonthsMs": 112.6,
+      "restoreMs": 2757,
+      "replacementMs": 2634.7,
+      "retainedDeltaBytes": 396068,
+      "navigationLongestMs": 395
+    },
+    {
+      "qsoCount": 250000,
+      "sha256": "d37484e459f0e397eceefbb2c4967bd2aba0535ba4e81fbc9a492d885fe17fbc",
+      "searchCount": 31250,
+      "workerRevisitBytes": 460773832,
+      "finalDeserializeMs": 855.3,
+      "longestMs": 1039,
+      "loadMs": 6782.1,
+      "deserializeMs": 1536.1,
+      "peakBytes": 338625460,
+      "decodeMs": 16.7,
+      "parseLogFileMs": 770.8,
+      "buildDerivedInternalMs": 3630.9,
+      "computeContestScoringSummaryMs": 5.3,
+      "persistDurableSlotLogSyncMs": 16.8,
+      "persistDurableSlotLogMs": 428.6,
+      "partitionLookupCallsMs": 2.2,
+      "applyLogFiltersMs": 36.1,
+      "syncPeriodFiltersWithAvailableDataMs": 39.5,
+      "renderMs": 351.5,
+      "domMs": 44.2,
+      "transferMs": 1976.5,
+      "startupMs": 416,
+      "AMs": 6782.1,
+      "logMs": 211.9,
+      "filterMs": 144.1,
+      "clearMs": 158.8,
+      "all_callsignsMs": 95.4,
+      "revisitMs": 142.3
+    },
+    {
+      "qsoCount": 500000,
+      "sha256": "c7b2b080a09cb1d79729702611e375eb35c6864b81492e61bb9d5a54b0d0026e",
+      "searchCount": 62500,
+      "workerRevisitBytes": 715640208,
+      "finalDeserializeMs": 1885.5,
+      "longestMs": 2279,
+      "loadMs": 13650.3,
+      "deserializeMs": 3113.4,
+      "peakBytes": 610009800,
+      "decodeMs": 32,
+      "parseLogFileMs": 1656.4,
+      "buildDerivedInternalMs": 7240.4,
+      "computeContestScoringSummaryMs": 11.1,
+      "persistDurableSlotLogSyncMs": 33.7,
+      "persistDurableSlotLogMs": 723.3,
+      "partitionLookupCallsMs": 3.1,
+      "applyLogFiltersMs": 67.3,
+      "syncPeriodFiltersWithAvailableDataMs": 64,
+      "renderMs": 664.7,
+      "domMs": 66.8,
+      "transferMs": 4052.4,
+      "startupMs": 430.5,
+      "AMs": 13650.3,
+      "logMs": 344.6,
+      "filterMs": 255.8,
+      "clearMs": 243.3,
+      "all_callsignsMs": 95.4,
+      "revisitMs": 225.3
+    },
+    {
+      "qsoCount": 1000000,
+      "sha256": "c5771eb3479210d690d9a9665a657d8e96afb667bd251f6b54fc50550d4252a7",
+      "searchCount": 125000,
+      "workerRevisitBytes": 1390244576,
+      "finalDeserializeMs": 4669.1,
+      "longestMs": 5649,
+      "loadMs": 29007.8,
+      "deserializeMs": 7116,
+      "peakBytes": 1181278168,
+      "decodeMs": 68.7,
+      "parseLogFileMs": 3076.8,
+      "buildDerivedInternalMs": 15335.5,
+      "computeContestScoringSummaryMs": 20.7,
+      "persistDurableSlotLogSyncMs": 68.7,
+      "persistDurableSlotLogMs": 1860.4,
+      "partitionLookupCallsMs": 4.1,
+      "applyLogFiltersMs": 223,
+      "syncPeriodFiltersWithAvailableDataMs": 172.6,
+      "renderMs": 2187.8,
+      "domMs": 121.8,
+      "transferMs": 9051.3,
+      "startupMs": 391.6,
+      "AMs": 29007.8,
+      "logMs": 781.5,
+      "filterMs": 763.6,
+      "clearMs": 675.8,
+      "all_callsignsMs": 94.9,
+      "revisitMs": 575.5
+    }
+  ],
+  "retentionFollowup": {
+    "blockCycles": 10,
+    "retainedBytes": [
+      117926920,
+      118342180,
+      118523608,
+      118713232
+    ],
+    "workerRevisitBytes": 24862988,
+    "workerAfterBytes": 24862988,
+    "gridBefore": {
+      "busy": false,
+      "failed": 50000
+    },
+    "gridAfter": {
+      "busy": false,
+      "failed": 50000
+    }
+  }
+}

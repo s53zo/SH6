@@ -253,11 +253,17 @@ async function finish({ page, cdp, files, report, name }, count) {
     }
     extra.gridBefore = await page.evaluate(() => SH6.gridProgress());
     extra.beforeBytes = await retainedHeap(cdp);
-    for (let i = 0; i < 10; i++) {
-      await report('cycleCalls', 'all_callsigns', 'All callsigns');
-      await report('cycleLog', 'log', 'Log');
+    const blocks = Number(process.env.RETENTION_BLOCKS || 1);
+    assert.ok(Number.isInteger(blocks) && blocks >= 1);
+    extra.retainedBytes = [extra.beforeBytes];
+    for (let block = 0; block < blocks; block++) {
+      for (let i = 0; i < 10; i++) {
+        await report('cycleCalls', 'all_callsigns', 'All callsigns');
+        await report('cycleLog', 'log', 'Log');
+      }
+      extra.retainedBytes.push(await retainedHeap(cdp));
     }
-    extra.afterBytes = await retainedHeap(cdp);
+    extra.afterBytes = extra.retainedBytes[1];
     extra.gridAfter = await page.evaluate(() => SH6.gridProgress());
     if (process.env.WORKER_HEAP === '1') extra.workerAfterBytes = await workerHeap(cdp);
     for (let i = 0; i < 2; i++) {

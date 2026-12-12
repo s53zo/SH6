@@ -1,0 +1,1073 @@
+{
+  "baseline": "984bc68",
+  "isolatedPatches": [
+    "0ce88fa",
+    "682a8ed",
+    "16b31a1",
+    "4b3ef41"
+  ],
+  "hardware": {
+    "cpu": "Intel(R) Xeon(R) W-2140B CPU @ 3.20GHz",
+    "cores": 16,
+    "ramBytes": 34359738368
+  },
+  "runtime": {
+    "os": "darwin",
+    "arch": "x64",
+    "release": "24.6.0",
+    "node": "v24.14.0",
+    "chrome": "159.0.8154.58",
+    "playwright": "1.62.1"
+  },
+  "trials": 5,
+  "fixtures": {
+    "DXer": [
+      {
+        "name": "dxer.adi",
+        "qsoCount": 100000,
+        "sha256": "da0e2831056037d98ecabdf1ec869910c170099d502f1702c5b7e4b0b651c619",
+        "series": "8ed797c3e1b486310d3fdaef8eed669163215e38613c1458bf78d722b53d4069",
+        "contacts": "60159268b835b249b81129863264db5882c2e24fc59a64f1016110e10b922449",
+        "credits": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "score": null,
+        "logHtml": "7a51170650edf88f2f85eb8eaf19e8d43b44ebce4841ee3d0754c8936ef1444b"
+      }
+    ],
+    "CQWW": [
+      {
+        "name": "cn3a",
+        "qsoCount": 18446,
+        "sha256": "ecfab44cd99ec6986e966759a563f6361bd22e9de7b4f6504fa5c5755e0add92",
+        "series": "9d8958af71a12b1d331cd6975e185b1916ed54529501a9255ab7cb5dd8fe5209",
+        "contacts": "23b4a51888954fcdfac91ded2c2721cc8268c7461b536c3f46983297e597b0b0",
+        "credits": "7e301039b0b2b65364a1ca8a260085c4814f5dc97f48f77f79436f739934aa79",
+        "score": 50952156,
+        "logHtml": "b8927d1939ba30ec7a128bc31fd82a57cefa058e8f1e0f7a4d514c6ba023d349"
+      },
+      {
+        "name": "cr3a",
+        "qsoCount": 15796,
+        "sha256": "773c8e671eb1af4b09bdec38d40c990340fb380dd7331ad6eb8fa726359ab687",
+        "series": "517c491184b0a161427e681899f53941bf81c1b35abc1ce26683371948c33944",
+        "contacts": "d94e39f62297c5731f07e1b082cd88ba48d3712fe4e296cb2c5f42e798de7763",
+        "credits": "e06a288a511b708465bd3d94cf02c0482f58e83d5f1927e192f5220536abbd92",
+        "score": 41527048,
+        "logHtml": "c875fabb9ca1456076fa6e120307c2c7664a07fc63d0fa7e43bfba8357d5bed0"
+      },
+      {
+        "name": "m6t",
+        "qsoCount": 15206,
+        "sha256": "eba8dd21d4541a59dc024871f7ae7a09659d0d24f2491bad5d77becdb9c60864",
+        "series": "f6c54beb0128ceeacd3a5508e3157cac8e5f1ec396b340607469bef977c74a3a",
+        "contacts": "798ad5c54e5c30267952dc63e4245d92ba32a456c66dcb8da83b268a97d82358",
+        "credits": "ab3ec1fdda3383d006e4c33b72ce24511cf3b7aa40914d63af08c7a8221267d6",
+        "score": 27728160,
+        "logHtml": "48982c17c90005dd05d8ad79ac058a5d8a875ad2a5ddda0eaf8f76bb89b8d5fb"
+      },
+      {
+        "name": "cr3w",
+        "qsoCount": 15152,
+        "sha256": "f906674f9106f9455edc2554aac6ccb43180b10f4e4a7c56e5a4ec70650b46ca",
+        "series": "4ed48d28b2552ccd46beabf75e01a6d823091f6a83724f30e404a133741174f6",
+        "contacts": "0945af31479d8da4dc760d2a1155f36d0d997af0cb93444f473e6f23ba69b887",
+        "credits": "56025d189c963e3322c4f5792c6b7cb342b56aad57073b6ec5503cb085aa38a3",
+        "score": 40602210,
+        "logHtml": "e92ef291440db6e2030ec0a492a2c1a4decca1a70b4f44dc73967d437ccb7baf"
+      }
+    ],
+    "CQWPX": [
+      {
+        "name": "cn3a",
+        "qsoCount": 10742,
+        "sha256": "f239591718c92fbeabaf001664049dc4f76645a36a804d9453e7655c82c6c664",
+        "series": "825784e7a79eebd4216d6632be2bd75701258d63322098c34aafd681c6f497d8",
+        "contacts": "06fe6928d89f898bdb9fec0ce3920d2566b318f379ee2f4912c0f09d7bbfd5a8",
+        "credits": "8ceebada67cd33d65206cf72a951a0f9180f52648c22a762c3f1f18adfbb5c4b",
+        "score": 67228269,
+        "logHtml": "bc488b59ca43f867c13b194ca3ef60a9fae59af9e63c491bc1b8df8470b7b90b"
+      },
+      {
+        "name": "yt5a",
+        "qsoCount": 9446,
+        "sha256": "0876dad27ce6dc2d3e1e449ab5e24a5a4569b3de9a9d222daaf84bf046956727",
+        "series": "8eac98381633270b8e4b73e6e0b71bf6f98ae29d349c6c31844b4931060d1dfd",
+        "contacts": "2d2f64cf95a07f8d76869843c81fbb2e9bc6a60fc0745f0498535d255c4b7327",
+        "credits": "b2af9ff0c0c3e60467f8e2c0d94d4b0ffa126487155fc3a064fd00065ebb85e1",
+        "score": 34234065,
+        "logHtml": "1cb30072b8f378a7e54b411c3b4add211cbe7b17ce97270b3adf30d619c8b42c"
+      },
+      {
+        "name": "lz9w",
+        "qsoCount": 9274,
+        "sha256": "eeb1de5218fde7f0ae07bf39254b14bb30d5a7482dbe2195a465e937599b8f1e",
+        "series": "135a0713b1e686c9ca7d7c301ce233ff46673508a3c809e4c40f9dd2121911cb",
+        "contacts": "5653b0a620443091c3bd48dc4b72173a88a4baf6c09d66859af85f37ea78bfd2",
+        "credits": "3a119337577f26699cab1a8c38a4137cce60be2df38a278a6dcbc6fde41a27ad",
+        "score": 32495330,
+        "logHtml": "8f7ef0fb0fa9c2ece465be464540af43db1f5ff927f56f85ff70dde3cb3aa65f"
+      },
+      {
+        "name": "9a1a",
+        "qsoCount": 9239,
+        "sha256": "a50ae127d015496bb992a46f58b921eb741c784555dbfd66dee15a695c1fe8ac",
+        "series": "08615bb3f4302d4681f962ef193f67f77423acab59768955e1112457a229a30c",
+        "contacts": "4e5138fbbd38d8d9cb5c8c913e778bc8c0117301d37dfbc3bfc213ebe7acb55c",
+        "credits": "fa9380c07553b77db4fce2be51660ed7cb05713e20d82f43257f23ae089239da",
+        "score": 36384744,
+        "logHtml": "6e58ad68a4a677425eb9714b600ec53a05f2883050fc5c8d2387b7c52b2155c3"
+      }
+    ]
+  },
+  "measurements": {
+    "DXer-100000-baseline": {
+      "longestMs": {
+        "median": 1147,
+        "worst": 1178,
+        "observations": [1178, 1146, 1147, 1146, 1164]
+      },
+      "loadMs": {
+        "median": 4162.7,
+        "worst": 4922.8,
+        "observations": [4922.8, 4099, 4162.7, 4113.7, 4230.6]
+      },
+      "deserializeMs": {
+        "median": 704.2,
+        "worst": 723.7,
+        "observations": [723.7, 701.2, 704.2, 703.2, 723]
+      },
+      "peakBytes": {
+        "median": 192816544,
+        "worst": 198879720,
+        "observations": [192816544, 191815848, 192568116, 198816892, 198879720]
+      },
+      "decodeMs": {
+        "median": 6.3,
+        "worst": 6.7,
+        "observations": [6.7, 6.3, 6.3, 6.4, 6.3]
+      },
+      "parseLogFileMs": {
+        "median": 354.1,
+        "worst": 361.3,
+        "observations": [361.3, 344.3, 360.9, 346.8, 354.1]
+      },
+      "buildDerivedInternalMs": {
+        "median": 1470.3,
+        "worst": 2166.4,
+        "observations": [2166.4, 1439, 1470.3, 1433.6, 1542.7]
+      },
+      "computeContestScoringSummaryMs": {
+        "median": 2.9,
+        "worst": 3.3,
+        "observations": [2.9, 2.8, 2.8, 3.3, 3]
+      },
+      "transferMs": {
+        "median": 1297.5,
+        "worst": 1329.1,
+        "observations": [1329.1, 1278, 1297.5, 1297.9, 1296.3]
+      },
+      "persistDurableSlotLogSyncMs": {
+        "median": 338.4,
+        "worst": 341.9,
+        "observations": [335.4, 341.9, 338.4, 340.8, 327.6]
+      },
+      "persistDurableSlotLogMs": {
+        "median": 1232.7,
+        "worst": 1245.9,
+        "observations": [1245.9, 1232.7, 1227.9, 1237.8, 1230.6]
+      },
+      "partitionLookupCallsMs": {
+        "median": 1318.2,
+        "worst": 1343.2,
+        "observations": [1318.2, 1314.9, 1343.2, 1327.5, 1315.2]
+      },
+      "applyLogFiltersMs": {
+        "median": 22.1,
+        "worst": 22.5,
+        "observations": [22.1, 22.3, 21.5, 20.8, 22.5]
+      },
+      "syncPeriodFiltersWithAvailableDataMs": {
+        "median": 602.1,
+        "worst": 605.8,
+        "observations": [604.6, 595, 602.1, 592.1, 605.8]
+      },
+      "renderMs": {
+        "median": 670.7,
+        "worst": 676.4,
+        "observations": [676.4, 663.3, 670.8, 661.4, 670.7]
+      },
+      "domMs": {
+        "median": 30.5,
+        "worst": 32.1,
+        "observations": [32.1, 29.6, 30.5, 29.9, 31.7]
+      },
+      "startupMs": {
+        "median": 426.9,
+        "worst": 484.7,
+        "observations": [484.7, 426.9, 433.7, 420.2, 406]
+      },
+      "AMs": {
+        "median": 4162.7,
+        "worst": 4922.8,
+        "observations": [4922.8, 4099, 4162.7, 4113.7, 4230.6]
+      },
+      "logMs": {
+        "median": 594.1,
+        "worst": 595.1,
+        "observations": [583.1, 594.1, 581.7, 595.1, 595.1]
+      },
+      "filterMs": {
+        "median": 425.8,
+        "worst": 428.3,
+        "observations": [425.8, 428.3, 424.7, 412.4, 428.2]
+      },
+      "clearMs": {
+        "median": 423.7,
+        "worst": 455.5,
+        "observations": [420.8, 423.7, 455.5, 409.7, 423.7]
+      },
+      "all_callsignsMs": {
+        "median": 344.8,
+        "worst": 363.5,
+        "observations": [332.9, 344.2, 361.7, 344.8, 363.5]
+      },
+      "revisitMs": {
+        "median": 410.2,
+        "worst": 412,
+        "observations": [404.9, 411.8, 409.8, 410.2, 412]
+      },
+      "cycleCallsMs": {
+        "median": 514.8,
+        "worst": 529.9,
+        "observations": [521.7, 335.3, 529.9, 514.8, 512.8]
+      },
+      "cycleLogMs": {
+        "median": 276.3,
+        "worst": 425.8,
+        "observations": [276.3, 425.8, 275.6, 276, 277.6]
+      },
+      "monthMs": {
+        "median": 513.8,
+        "worst": 742,
+        "observations": [475.8, 742, 513.8, 685.3, 488.5]
+      },
+      "bandMs": {
+        "median": 597.6,
+        "worst": 644.7,
+        "observations": [569.5, 644.7, 597.6, 611.8, 589]
+      },
+      "allBandsMs": {
+        "median": 246.6,
+        "worst": 329.1,
+        "observations": [246.6, 263.5, 246.6, 329.1, 246.4]
+      },
+      "allMonthsMs": {
+        "median": 280.2,
+        "worst": 329.6,
+        "observations": [280.2, 280.5, 279.4, 329.6, 279.3]
+      },
+      "restoreMs": {
+        "median": 3769.2,
+        "worst": 6032.1,
+        "observations": [3759.8, 6032.1, 3826.1, 3769.2, 3592.9]
+      },
+      "replacementMs": {
+        "median": 3175.3,
+        "worst": 7383,
+        "observations": [3025.8, 6398.8, 7383, 3175.3, 3001]
+      },
+      "retainedDeltaBytes": {
+        "median": 37448,
+        "worst": 38652,
+        "observations": [17736, 38652, 38084, 17788, 37448]
+      },
+      "navigationLongestMs": {
+        "median": 532,
+        "worst": 618,
+        "observations": [525, 618, 529, 605, 532]
+      },
+      "callsReadyMs": [153, 152.5, 155, 151, 155.9],
+      "calls_renderMs": [63.7, 64.2, 66, 64.3, 65.4],
+      "calls_domMs": [2, 1.7, 1.7, 1.7, 1.9],
+      "decodeBySlotMs": [
+        [6.7],
+        [6.3],
+        [6.3],
+        [6.4],
+        [6.3]
+      ],
+      "beforeBytes": [117934992, 117913752, 117912948, 117933796, 117916032],
+      "afterBytes": [117952728, 117952404, 117951032, 117951584, 117953480],
+      "searchRows": [12500, 12500, 12500, 12500, 12500],
+      "gridBatchesAtRevisit": [8, 8, 8, 8, 8]
+    },
+    "DXer-100000-candidate": {
+      "longestMs": {
+        "median": 413,
+        "worst": 597,
+        "observations": [413, 597, 376, 395, 509]
+      },
+      "loadMs": {
+        "median": 3242.3,
+        "worst": 5252.1,
+        "observations": [3052.3, 5252.1, 3242.3, 2895.5, 3905.4]
+      },
+      "deserializeMs": {
+        "median": 636.2,
+        "worst": 855.1,
+        "observations": [636.2, 855.1, 624.2, 632.7, 735.8]
+      },
+      "peakBytes": {
+        "median": 183968840,
+        "worst": 199835368,
+        "observations": [183837720, 195941124, 183880420, 183968840, 199835368]
+      },
+      "decodeMs": {
+        "median": 6.4,
+        "worst": 7.4,
+        "observations": [6.2, 7.4, 6.4, 6.7, 6.3]
+      },
+      "parseLogFileMs": {
+        "median": 362.3,
+        "worst": 485.3,
+        "observations": [350, 423.8, 485.3, 362.3, 349.4]
+      },
+      "buildDerivedInternalMs": {
+        "median": 1735.3,
+        "worst": 2530.8,
+        "observations": [1586.9, 2530.8, 1735.3, 1521.3, 1977.6]
+      },
+      "computeContestScoringSummaryMs": {
+        "median": 2.9,
+        "worst": 3,
+        "observations": [2.9, 2.8, 3, 2.9, 2.9]
+      },
+      "transferMs": {
+        "median": 811.1,
+        "worst": 1868.3,
+        "observations": [811.1, 1868.3, 771.3, 768.1, 1210.6]
+      },
+      "persistDurableSlotLogSyncMs": {
+        "median": 6.5,
+        "worst": 10.9,
+        "observations": [6.3, 8.1, 6.5, 6.5, 10.9]
+      },
+      "persistDurableSlotLogMs": {
+        "median": 218.9,
+        "worst": 606.1,
+        "observations": [218.9, 292.5, 216.4, 206.9, 606.1]
+      },
+      "partitionLookupCallsMs": {
+        "median": 1.9,
+        "worst": 2.7,
+        "observations": [1.9, 1.9, 1.7, 2, 2.7]
+      },
+      "applyLogFiltersMs": {
+        "median": 15.3,
+        "worst": 47.7,
+        "observations": [15.3, 15.9, 14.7, 14.8, 47.7]
+      },
+      "syncPeriodFiltersWithAvailableDataMs": {
+        "median": 16.1,
+        "worst": 27.7,
+        "observations": [15.7, 24.3, 14.4, 16.1, 27.7]
+      },
+      "renderMs": {
+        "median": 158.9,
+        "worst": 291.5,
+        "observations": [156.2, 178.2, 152.3, 158.9, 291.5]
+      },
+      "domMs": {
+        "median": 29.8,
+        "worst": 43.6,
+        "observations": [29.8, 34.6, 29.4, 29.5, 43.6]
+      },
+      "startupMs": {
+        "median": 479.5,
+        "worst": 583.4,
+        "observations": [431.7, 583.4, 479.5, 490.6, 416.7]
+      },
+      "AMs": {
+        "median": 3242.3,
+        "worst": 5252.1,
+        "observations": [3052.3, 5252.1, 3242.3, 2895.5, 3905.4]
+      },
+      "logMs": {
+        "median": 118,
+        "worst": 304.8,
+        "observations": [111.5, 132.2, 110.9, 118, 304.8]
+      },
+      "filterMs": {
+        "median": 110.7,
+        "worst": 236.8,
+        "observations": [110.3, 112.5, 110.7, 109.3, 236.8]
+      },
+      "clearMs": {
+        "median": 108.8,
+        "worst": 115.8,
+        "observations": [108.8, 115.8, 91.1, 91.3, 112.1]
+      },
+      "all_callsignsMs": {
+        "median": 95.8,
+        "worst": 97.7,
+        "observations": [94.4, 95.8, 94.8, 97.7, 96.8]
+      },
+      "revisitMs": {
+        "median": 108.1,
+        "worst": 110.4,
+        "observations": [90.3, 107, 110.3, 110.4, 108.1]
+      },
+      "cycleCallsMs": {
+        "median": 112.7,
+        "worst": 246.8,
+        "observations": [133.5, 246.8, 96.2, 97.8, 112.7]
+      },
+      "cycleLogMs": {
+        "median": 130.4,
+        "worst": 321.1,
+        "observations": [130.4, 321.1, 110.6, 112.9, 224.6]
+      },
+      "monthMs": {
+        "median": 325.9,
+        "worst": 476.4,
+        "observations": [287.7, 476.4, 325.9, 307.7, 329.6]
+      },
+      "bandMs": {
+        "median": 463.1,
+        "worst": 478.8,
+        "observations": [463.1, 478, 463, 460.9, 478.8]
+      },
+      "allBandsMs": {
+        "median": 95.8,
+        "worst": 98.3,
+        "observations": [96.2, 94.5, 94.7, 98.3, 95.8]
+      },
+      "allMonthsMs": {
+        "median": 97.3,
+        "worst": 112,
+        "observations": [97.3, 111.6, 96.2, 97, 112]
+      },
+      "restoreMs": {
+        "median": 2813.3,
+        "worst": 3020.8,
+        "observations": [2803.8, 3020.8, 2813.3, 2845.9, 2797.6]
+      },
+      "replacementMs": {
+        "median": 2742.5,
+        "worst": 2963.8,
+        "observations": [2742.5, 2963.8, 2694.5, 2736.5, 2767.4]
+      },
+      "retainedDeltaBytes": {
+        "median": 577836,
+        "worst": 893604,
+        "observations": [540328, 582840, 893604, 541572, 577836]
+      },
+      "navigationLongestMs": {
+        "median": 363,
+        "worst": 405,
+        "observations": [357, 404, 363, 356, 405]
+      },
+      "callsReadyMs": [44.2, 44.5, 43.9, 47, 45.5],
+      "calls_renderMs": [1.5, 1.7, 1.5, 1.5, 1.8],
+      "calls_domMs": [1.8, 1.8, 1.6, 1.5, 1.7],
+      "decodeBySlotMs": [
+        [6.2],
+        [7.4],
+        [6.4],
+        [6.7],
+        [6.3]
+      ],
+      "beforeBytes": [117777320, 117776532, 117758460, 117762368, 117735884],
+      "afterBytes": [118317648, 118359372, 118652064, 118303940, 118313720],
+      "searchRows": [12500, 12500, 12500, 12500, 12500],
+      "gridBatchesAtRevisit": [3, 3, 3, 3, 4]
+    },
+    "CQWW-baseline": {
+      "longestMs": {
+        "median": 444,
+        "worst": 453,
+        "observations": [453, 451, 440, 444, 441]
+      },
+      "loadMs": {
+        "median": 5127,
+        "worst": 5145.9,
+        "observations": [5111.4, 5103.9, 5144.3, 5145.9, 5127]
+      },
+      "deserializeMs": {
+        "median": 724.4,
+        "worst": 730.3,
+        "observations": [719.1, 724.4, 719.1, 730.3, 725.6]
+      },
+      "peakBytes": {
+        "median": 209761212,
+        "worst": 209991008,
+        "observations": [209761212, 209991008, 209687544, 209871264, 209723208]
+      },
+      "decodeMs": {
+        "median": 4.6,
+        "worst": 4.8,
+        "observations": [4.7, 4.5, 4.5, 4.6, 4.8]
+      },
+      "parseLogFileMs": {
+        "median": 430.4,
+        "worst": 434,
+        "observations": [433.3, 434, 427.8, 430.4, 427.1]
+      },
+      "buildDerivedInternalMs": {
+        "median": 2575.7,
+        "worst": 2594,
+        "observations": [2580.2, 2566.2, 2594, 2575.4, 2575.7]
+      },
+      "computeContestScoringSummaryMs": {
+        "median": 991.5,
+        "worst": 994.6,
+        "observations": [991.5, 977.7, 991.6, 979.9, 994.6]
+      },
+      "persistDurableSlotLogSyncMs": {
+        "median": 258,
+        "worst": 261.1,
+        "observations": [256.6, 258, 260.4, 261.1, 257.3]
+      },
+      "persistDurableSlotLogMs": {
+        "median": 397.3,
+        "worst": 400.4,
+        "observations": [400.4, 396.5, 394.5, 397.5, 397.3]
+      },
+      "partitionLookupCallsMs": {
+        "median": 968,
+        "worst": 973.7,
+        "observations": [973.7, 961, 968, 962.4, 969]
+      },
+      "applyLogFiltersMs": {
+        "median": 0,
+        "worst": 0,
+        "observations": [0, 0, 0, 0, 0]
+      },
+      "syncPeriodFiltersWithAvailableDataMs": {
+        "median": 0.2,
+        "worst": 0.3,
+        "observations": [0.2, 0.2, 0.2, 0.3, 0.2]
+      },
+      "renderMs": {
+        "median": 643.6,
+        "worst": 648.5,
+        "observations": [648.5, 646.3, 635.6, 643.6, 628.4]
+      },
+      "domMs": {
+        "median": 263.4,
+        "worst": 267.4,
+        "observations": [267.4, 263.4, 264.5, 262.8, 260.4]
+      },
+      "transferMs": {
+        "median": 1468.9,
+        "worst": 1484.9,
+        "observations": [1462.6, 1468.9, 1464, 1484.9, 1471.7]
+      },
+      "startupMs": {
+        "median": 399.6,
+        "worst": 479.4,
+        "observations": [479.4, 397.8, 399.6, 393.1, 409.3]
+      },
+      "AMs": {
+        "median": 1701,
+        "worst": 1715.3,
+        "observations": [1690.8, 1697.3, 1715.3, 1704, 1701]
+      },
+      "BMs": {
+        "median": 1226.5,
+        "worst": 1240.3,
+        "observations": [1234.7, 1220.5, 1226.5, 1240.3, 1224.6]
+      },
+      "CMs": {
+        "median": 1093.5,
+        "worst": 1109.1,
+        "observations": [1093, 1093.5, 1094.3, 1091.7, 1109.1]
+      },
+      "DMs": {
+        "median": 1092.9,
+        "worst": 1109.9,
+        "observations": [1092.9, 1092.6, 1108.2, 1109.9, 1092.3]
+      },
+      "mainMs": {
+        "median": 748,
+        "worst": 763.2,
+        "observations": [763.2, 747.6, 730.9, 749.7, 748]
+      },
+      "logMs": {
+        "median": 236.4,
+        "worst": 249.4,
+        "observations": [248.8, 235.4, 236.4, 249.4, 218.3]
+      },
+      "filterMs": {
+        "median": 227.6,
+        "worst": 243.7,
+        "observations": [243.7, 227.8, 226.7, 227.6, 227.6]
+      },
+      "clearMs": {
+        "median": 226.6,
+        "worst": 228.3,
+        "observations": [226.5, 226.6, 228.3, 227.3, 226.2]
+      },
+      "all_callsignsMs": {
+        "median": 111.2,
+        "worst": 111.5,
+        "observations": [110.1, 111.2, 110, 111.4, 111.5]
+      },
+      "revisitMs": {
+        "median": 171.9,
+        "worst": 173.2,
+        "observations": [152.9, 171.9, 171, 173.2, 172.3]
+      },
+      "callsReadyMs": [45.4, 44.7, 44.5, 45.1, 44.8],
+      "calls_renderMs": [2.4, 2.4, 2.4, 2.3, 2.4],
+      "calls_domMs": [7.1, 7.2, 7.1, 7.4, 7.7],
+      "decodeBySlotMs": [
+        [1.3, 1.2, 1.1, 1.1],
+        [1.3, 1.2, 1, 1],
+        [1.3, 1.1, 1.1, 1],
+        [1.4, 1.2, 1, 1],
+        [1.4, 1.1, 1, 1.3]
+      ]
+    },
+    "CQWW-candidate": {
+      "longestMs": {
+        "median": 448,
+        "worst": 482,
+        "observations": [482, 440, 448, 443, 448]
+      },
+      "loadMs": {
+        "median": 4886.8,
+        "worst": 4961.8,
+        "observations": [4961.8, 4876.6, 4883.5, 4886.8, 4906.7]
+      },
+      "deserializeMs": {
+        "median": 744.1,
+        "worst": 749.2,
+        "observations": [749.2, 741.2, 737.3, 744.1, 746.6]
+      },
+      "peakBytes": {
+        "median": 206106648,
+        "worst": 206128676,
+        "observations": [206128676, 206106648, 206100040, 206075972, 206107436]
+      },
+      "decodeMs": {
+        "median": 4.6,
+        "worst": 4.8,
+        "observations": [4.6, 4.8, 4.3, 4.5, 4.6]
+      },
+      "parseLogFileMs": {
+        "median": 428.6,
+        "worst": 434.8,
+        "observations": [427.8, 434.8, 430.9, 426.1, 428.6]
+      },
+      "buildDerivedInternalMs": {
+        "median": 2590.3,
+        "worst": 2636,
+        "observations": [2636, 2579.6, 2590.3, 2571.5, 2594.6]
+      },
+      "computeContestScoringSummaryMs": {
+        "median": 996.2,
+        "worst": 1002.8,
+        "observations": [998.3, 995.7, 1002.8, 986.3, 996.2]
+      },
+      "persistDurableSlotLogSyncMs": {
+        "median": 4,
+        "worst": 4.9,
+        "observations": [4, 3.9, 4.9, 3.9, 4]
+      },
+      "persistDurableSlotLogMs": {
+        "median": 183.4,
+        "worst": 194.3,
+        "observations": [194.3, 186.4, 183.4, 181.1, 180.1]
+      },
+      "partitionLookupCallsMs": {
+        "median": 4.2,
+        "worst": 4.4,
+        "observations": [4.4, 4.2, 3.8, 3.9, 4.4]
+      },
+      "applyLogFiltersMs": {
+        "median": 0,
+        "worst": 0,
+        "observations": [0, 0, 0, 0, 0]
+      },
+      "syncPeriodFiltersWithAvailableDataMs": {
+        "median": 0.2,
+        "worst": 0.2,
+        "observations": [0.2, 0.2, 0.2, 0.2, 0.2]
+      },
+      "renderMs": {
+        "median": 640.7,
+        "worst": 683.3,
+        "observations": [683.3, 633, 640.7, 635.5, 645.6]
+      },
+      "domMs": {
+        "median": 261.1,
+        "worst": 263.2,
+        "observations": [263.2, 261.1, 259.5, 261.1, 261.8]
+      },
+      "transferMs": {
+        "median": 1493.4,
+        "worst": 1504.9,
+        "observations": [1504.9, 1490.6, 1481.6, 1502.9, 1493.4]
+      },
+      "startupMs": {
+        "median": 393.8,
+        "worst": 408.4,
+        "observations": [408.4, 393.8, 391.5, 373.7, 407.1]
+      },
+      "AMs": {
+        "median": 1630.7,
+        "worst": 1650.1,
+        "observations": [1650.1, 1614.5, 1614.9, 1630.7, 1631.9]
+      },
+      "BMs": {
+        "median": 1175.9,
+        "worst": 1206.2,
+        "observations": [1206.2, 1171.2, 1171.6, 1176.5, 1175.9]
+      },
+      "CMs": {
+        "median": 1043.8,
+        "worst": 1054.1,
+        "observations": [1054.1, 1043.8, 1043.8, 1025.9, 1043.7]
+      },
+      "DMs": {
+        "median": 1053.2,
+        "worst": 1055.2,
+        "observations": [1051.4, 1047.1, 1053.2, 1053.7, 1055.2]
+      },
+      "mainMs": {
+        "median": 531.1,
+        "worst": 581,
+        "observations": [581, 531.1, 548.3, 515, 512.1]
+      },
+      "logMs": {
+        "median": 228.9,
+        "worst": 244.6,
+        "observations": [244.6, 228.9, 227.7, 220.4, 234.9]
+      },
+      "filterMs": {
+        "median": 227.2,
+        "worst": 228.5,
+        "observations": [227.5, 223.3, 224.6, 227.2, 228.5]
+      },
+      "clearMs": {
+        "median": 225.8,
+        "worst": 227.3,
+        "observations": [227.3, 226.3, 224.6, 225.8, 225.4]
+      },
+      "all_callsignsMs": {
+        "median": 111.5,
+        "worst": 112.9,
+        "observations": [109.3, 111.5, 112.2, 110.7, 112.9]
+      },
+      "revisitMs": {
+        "median": 171.8,
+        "worst": 172.5,
+        "observations": [171.5, 171.8, 172.5, 172, 171.1]
+      },
+      "callsReadyMs": [44.1, 45, 45.9, 45.4, 45.9],
+      "calls_renderMs": [2.4, 2.3, 2.4, 2.3, 2.3],
+      "calls_domMs": [7, 7, 7.1, 7.3, 7.1],
+      "decodeBySlotMs": [
+        [1.4, 1.2, 1.1, 0.9],
+        [1.4, 1.1, 1.2, 1.1],
+        [1.4, 1, 1, 0.9],
+        [1.3, 1.2, 1, 1],
+        [1.5, 1, 1, 1.1]
+      ]
+    },
+    "CQWPX-baseline": {
+      "longestMs": {
+        "median": 245,
+        "worst": 258,
+        "observations": [239, 246, 242, 258, 245]
+      },
+      "loadMs": {
+        "median": 2974,
+        "worst": 3043.7,
+        "observations": [3043.7, 2923.5, 2923.8, 2974, 3010.1]
+      },
+      "deserializeMs": {
+        "median": 325.2,
+        "worst": 333.5,
+        "observations": [323.4, 319.6, 329.8, 325.2, 333.5]
+      },
+      "peakBytes": {
+        "median": 115093908,
+        "worst": 115426612,
+        "observations": [115093908, 114238420, 115415164, 114167380, 115426612]
+      },
+      "decodeMs": {
+        "median": 1.5,
+        "worst": 1.6,
+        "observations": [1.6, 1.4, 1.5, 1.6, 1.3]
+      },
+      "parseLogFileMs": {
+        "median": 261.4,
+        "worst": 263.8,
+        "observations": [262, 259.2, 256.9, 261.4, 263.8]
+      },
+      "buildDerivedInternalMs": {
+        "median": 1493.9,
+        "worst": 1526.8,
+        "observations": [1474.8, 1482.5, 1494.9, 1493.9, 1526.8]
+      },
+      "computeContestScoringSummaryMs": {
+        "median": 668.5,
+        "worst": 697.5,
+        "observations": [661.9, 667.1, 671.2, 668.5, 697.5]
+      },
+      "persistDurableSlotLogSyncMs": {
+        "median": 161.3,
+        "worst": 162.7,
+        "observations": [161.3, 159, 158.9, 162.7, 162.1]
+      },
+      "persistDurableSlotLogMs": {
+        "median": 294.9,
+        "worst": 301.6,
+        "observations": [294.9, 250.9, 255.3, 298.7, 301.6]
+      },
+      "partitionLookupCallsMs": {
+        "median": 731.6,
+        "worst": 744.3,
+        "observations": [727.9, 731.6, 744.3, 734.6, 731.2]
+      },
+      "applyLogFiltersMs": {
+        "median": 0,
+        "worst": 0,
+        "observations": [0, 0, 0, 0, 0]
+      },
+      "syncPeriodFiltersWithAvailableDataMs": {
+        "median": 0.2,
+        "worst": 0.3,
+        "observations": [0.2, 0.2, 0.2, 0.2, 0.3]
+      },
+      "renderMs": {
+        "median": 292.4,
+        "worst": 308.1,
+        "observations": [285.5, 292.4, 290.6, 308.1, 293]
+      },
+      "domMs": {
+        "median": 221.7,
+        "worst": 231.3,
+        "observations": [218.7, 228.3, 231.3, 217.8, 221.7]
+      },
+      "transferMs": {
+        "median": 719.7,
+        "worst": 743.4,
+        "observations": [716.2, 714.5, 719.7, 736, 743.4]
+      },
+      "startupMs": {
+        "median": 416.8,
+        "worst": 417.1,
+        "observations": [416.7, 417, 416.4, 417.1, 416.8]
+      },
+      "AMs": {
+        "median": 998.1,
+        "worst": 1017,
+        "observations": [1017, 982.5, 985.1, 998.1, 1000.8]
+      },
+      "BMs": {
+        "median": 714.4,
+        "worst": 717.3,
+        "observations": [714.4, 676.4, 674.3, 717.3, 716]
+      },
+      "CMs": {
+        "median": 639.1,
+        "worst": 652.9,
+        "observations": [652.9, 639.1, 637.9, 632.7, 650.1]
+      },
+      "DMs": {
+        "median": 626.5,
+        "worst": 659.4,
+        "observations": [659.4, 625.5, 626.5, 625.9, 643.2]
+      },
+      "mainMs": {
+        "median": 496.2,
+        "worst": 514.8,
+        "observations": [495.3, 496.2, 512.1, 514.8, 494.9]
+      },
+      "logMs": {
+        "median": 194.9,
+        "worst": 195,
+        "observations": [178.7, 194.8, 195, 194.9, 195]
+      },
+      "filterMs": {
+        "median": 192.5,
+        "worst": 195,
+        "observations": [160.2, 168.7, 192.5, 195, 194.7]
+      },
+      "clearMs": {
+        "median": 144.1,
+        "worst": 826.7,
+        "observations": [141.8, 148.8, 826.7, 144.1, 143]
+      },
+      "all_callsignsMs": {
+        "median": 94.4,
+        "worst": 94.6,
+        "observations": [94.6, 94, 93.5, 94.6, 94.4]
+      },
+      "revisitMs": {
+        "median": 140.5,
+        "worst": 272.6,
+        "observations": [140.5, 140.7, 272.6, 138.7, 139.3]
+      },
+      "callsReadyMs": [45.7, 45.5, 43, 45.7, 46.4],
+      "calls_renderMs": [2.1, 2.1, 2.5, 2.3, 2.3],
+      "calls_domMs": [6.3, 6.5, 7, 6.2, 6.4],
+      "decodeBySlotMs": [
+        [0.9, 0.3, 0.2, 0.2],
+        [0.8, 0.3, 0.2, 0.1],
+        [0.8, 0.3, 0.3, 0.1],
+        [0.9, 0.3, 0.2, 0.2],
+        [0.7, 0.3, 0.1, 0.2]
+      ]
+    },
+    "CQWPX-candidate": {
+      "longestMs": {
+        "median": 262,
+        "worst": 274,
+        "observations": [256, 262, 264, 257, 274]
+      },
+      "loadMs": {
+        "median": 2844.8,
+        "worst": 2878,
+        "observations": [2793.6, 2843.5, 2878, 2844.8, 2845.1]
+      },
+      "deserializeMs": {
+        "median": 346.5,
+        "worst": 349.4,
+        "observations": [341.6, 346.5, 344.2, 349.4, 348.7]
+      },
+      "peakBytes": {
+        "median": 117534724,
+        "worst": 117571268,
+        "observations": [117406996, 117537888, 117571268, 117393604, 117534724]
+      },
+      "decodeMs": {
+        "median": 2.4,
+        "worst": 2.8,
+        "observations": [2.6, 2.4, 2.4, 2.8, 2.3]
+      },
+      "parseLogFileMs": {
+        "median": 262.6,
+        "worst": 266.5,
+        "observations": [258.9, 262.6, 264.2, 260.6, 266.5]
+      },
+      "buildDerivedInternalMs": {
+        "median": 1510.1,
+        "worst": 1534.1,
+        "observations": [1490.4, 1520.9, 1534.1, 1489.4, 1510.1]
+      },
+      "computeContestScoringSummaryMs": {
+        "median": 689.8,
+        "worst": 697.3,
+        "observations": [666.8, 697.3, 696.7, 670.1, 689.8]
+      },
+      "persistDurableSlotLogSyncMs": {
+        "median": 2.3,
+        "worst": 2.7,
+        "observations": [2.3, 2.1, 2.1, 2.5, 2.7]
+      },
+      "persistDurableSlotLogMs": {
+        "median": 103.6,
+        "worst": 108,
+        "observations": [103.6, 101.9, 108, 102, 104]
+      },
+      "partitionLookupCallsMs": {
+        "median": 2.9,
+        "worst": 2.9,
+        "observations": [2.9, 2.6, 2.7, 2.9, 2.9]
+      },
+      "applyLogFiltersMs": {
+        "median": 0,
+        "worst": 0,
+        "observations": [0, 0, 0, 0, 0]
+      },
+      "syncPeriodFiltersWithAvailableDataMs": {
+        "median": 0.3,
+        "worst": 0.3,
+        "observations": [0.2, 0.2, 0.3, 0.3, 0.3]
+      },
+      "renderMs": {
+        "median": 312.4,
+        "worst": 322.7,
+        "observations": [304.8, 315.5, 312.4, 306, 322.7]
+      },
+      "domMs": {
+        "median": 220.2,
+        "worst": 224.7,
+        "observations": [217.7, 224.7, 219.9, 220.2, 221.1]
+      },
+      "transferMs": {
+        "median": 780.6,
+        "worst": 783.2,
+        "observations": [750.3, 755.3, 780.6, 782, 783.2]
+      },
+      "startupMs": {
+        "median": 426.9,
+        "worst": 433.3,
+        "observations": [420.1, 426.9, 424.7, 433.3, 429.3]
+      },
+      "AMs": {
+        "median": 948.8,
+        "worst": 964,
+        "observations": [948.7, 964, 948.8, 950.2, 948.7]
+      },
+      "BMs": {
+        "median": 676,
+        "worst": 693.6,
+        "observations": [659.5, 660.4, 693.6, 692.8, 676]
+      },
+      "CMs": {
+        "median": 609.8,
+        "worst": 641.5,
+        "observations": [591.8, 609.8, 641.5, 608.8, 610.6]
+      },
+      "DMs": {
+        "median": 594.1,
+        "worst": 609.8,
+        "observations": [593.6, 609.3, 594.1, 593, 609.8]
+      },
+      "mainMs": {
+        "median": 347.4,
+        "worst": 347.8,
+        "observations": [331.6, 347.7, 347.4, 331.2, 347.8]
+      },
+      "logMs": {
+        "median": 196,
+        "worst": 196.4,
+        "observations": [196.2, 193.8, 196.4, 196, 178.8]
+      },
+      "filterMs": {
+        "median": 194,
+        "worst": 195.1,
+        "observations": [193.9, 195.1, 194.2, 194, 190.8]
+      },
+      "clearMs": {
+        "median": 143.6,
+        "worst": 144,
+        "observations": [143.1, 143, 144, 143.6, 143.6]
+      },
+      "all_callsignsMs": {
+        "median": 110.8,
+        "worst": 111.1,
+        "observations": [110.9, 110.8, 94.3, 111.1, 110.8]
+      },
+      "revisitMs": {
+        "median": 138.5,
+        "worst": 140.1,
+        "observations": [138.1, 138.3, 138.8, 138.5, 140.1]
+      },
+      "callsReadyMs": [45.6, 45.6, 45.9, 44.3, 45.6],
+      "calls_renderMs": [2.4, 2.2, 2.3, 2.3, 2.3],
+      "calls_domMs": [6.6, 6.4, 6.5, 6.3, 6.4],
+      "decodeBySlotMs": [
+        [1, 0.3, 0.7, 0.6],
+        [0.9, 0.3, 0.6, 0.6],
+        [0.8, 0.3, 0.6, 0.7],
+        [0.8, 0.6, 0.7, 0.7],
+        [0.8, 0.3, 0.6, 0.6]
+      ]
+    }
+  }
+}

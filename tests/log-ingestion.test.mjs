@@ -57,3 +57,11 @@ test('claimed scores distinguish missing or malformed values from genuine zero',
   assert.equal(core.parseClaimedScoreNumber('0'), 0);
   assert.equal(core.parseClaimedScoreNumber('125.5'), 126);
 });
+
+test('a truncated ADIF field cannot swallow the following contact', () => {
+  for (const length of [4, 5, 6, 7, 9999]) {
+    const rows = parse(`<CALL:5>K1ABC<COMMENT:${length}>abc<eor><CALL:5>K2XYZ<EOR>`);
+    assert.deepEqual(rows.map(row => row.call), ['K1ABC', 'K2XYZ']);
+    assert.equal(rows[0].comment, 'abc');
+  }
+});

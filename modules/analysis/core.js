@@ -1823,10 +1823,22 @@
       } else {
         const len = Number(length);
         if (!name || !Number.isSafeInteger(len) || len <= 0) continue;
-        // A declared value may itself contain literal <EOR> or <EOH> text.
-        rec[name] = raw.slice(i, i + len).trim();
+        // A complete embedded marker is field data. Recover when a broken length
+        // extends beyond EOF or ends partway through the record delimiter.
+        let end = i + len;
+        if (end > raw.length) {
+          const boundary = /<eor>/ig;
+          boundary.lastIndex = i;
+          end = boundary.exec(raw)?.index ?? raw.length;
+        } else if (raw[end] !== '<' && !/\s/.test(raw[end] || ' ')) {
+          const start = raw.lastIndexOf('<', end - 1);
+          if (start >= i && end - start < 5 && raw.slice(start, start + 5).toUpperCase() === '<EOR>') {
+            end = start;
+          }
+        }
+        rec[name] = raw.slice(i, end).trim();
         hasFields = true;
-        i += len;
+        i = end;
       }
     }
     if (hasFields) records.push(rec);

@@ -35,7 +35,7 @@
       const prefix = row?.prefixCode || info.prefixCode || '';
       const country = escapeAttr(info.country);
       const label = escapeHtml(info.country);
-      const percent = row && total ? ((100 * row.qsos) / total).toFixed(1) : '';
+      const percent = row && total ? ((row.qsos / total) * 100).toFixed(1) : '';
       const worked = bands.filter((band) => row?.bandCounts.get(band)).length;
       /** @param {number|undefined} value */
       const cell = (value, band = '', mode = '') =>

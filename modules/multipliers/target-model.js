@@ -1,4 +1,4 @@
-import { multiplierMode } from './overview-model.js?v=6.6.1';
+import { multiplierMode } from './overview-model.js?v=6.7.0';
 
 const token = (value) => String(value ?? '').trim().toUpperCase();
 const knownBands = ['2190M', '630M', '160M', '80M', '60M', '40M', '30M', '20M', '17M', '15M', '12M', '10M', '6M', '4M', '2M', '1.25M', '70CM', '33CM', '23CM', '13CM', '9CM', '6CM', '3CM', '1.25CM', '6MM', '4MM', '2.5MM', '2MM', '1MM'];

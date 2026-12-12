@@ -190,6 +190,9 @@ export function createNavigationRuntime(deps = {}) {
       if (inInput) return;
       if (evt.key === '/' || ((evt.ctrlKey || evt.metaKey) && evt.key.toLowerCase() === 'k')) {
         evt.preventDefault();
+        if (document.body.classList.contains('studio') && !dom.navSearchInput.getClientRects().length) {
+          document.body.classList.add('drawer-open');
+        }
         dom.navSearchInput.focus();
         dom.navSearchInput.select();
       }

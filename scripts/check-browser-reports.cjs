@@ -16,6 +16,7 @@ if (tests.length === 1 && tests[0] === '--critical') {
   tests.splice(
     0,
     1,
+    'design-switcher-smoke.html',
     'slot-replacement-smoke.html',
     'navigation-runtime-smoke.html',
     'report-log-drilldown-smoke.html',
@@ -76,7 +77,10 @@ async function run(browser, name, fixtures, base) {
     if (status === 'PASS' && name === 'session-roundtrip-smoke.html') {
       // Exercise the real app's shortcut after restore with browser keyboard events.
       const app = page.frameLocator('iframe');
-      await app.locator('#nextBtn:enabled').press('/', { timeout: 5000 });
+      // The narrow layout keeps Prev and Next inside the closed navigation drawer.
+      const next = app.locator('#nextBtn:enabled');
+      const trigger = (await next.isVisible()) ? next : app.locator('#drawer');
+      await trigger.press('/', { timeout: 5000 });
       const search = app.locator('#navSearchInput');
       await page.keyboard.type('countries');
       if ((await search.inputValue()) !== 'countries') throw Error('Shortcut lost focus');

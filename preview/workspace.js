@@ -1,5 +1,5 @@
-import { icon } from './icons.js?v=6.6.1';
-import { land } from './land.js?v=6.6.1';
+import { icon } from './icons.js?v=6.7.0';
+import { land } from './land.js?v=6.7.0';
 
 const number = (value) => Math.round(value).toLocaleString('en-US');
 const hour = 3600000;
@@ -82,7 +82,7 @@ function chart(data, cumulative, editorial) {
   const n = Math.max(...series.map((s) => s.length));
   const top = Math.max(...series.flat(), 1);
   const step = Math.pow(10, Math.floor(Math.log10(top / 4)));
-  const tick = Math.ceil(top / (4 * step)) * step;
+  const tick = Math.ceil(Math.ceil(top / (4 * step)) * step);
   const width = 720,
     height = 184;
   const y = (v) => height - (height * v) / (tick * 4);
@@ -112,15 +112,16 @@ function chart(data, cumulative, editorial) {
       plot += `<defs><linearGradient id="wash${j}" x2="0" y2="1"><stop stop-color="${color}" stop-opacity=".24"/><stop offset="1" stop-color="${color}" stop-opacity=".015"/></linearGradient></defs>
         <path d="${line} L${x(values.length - 1)} 184 L${x(0)} 184Z" fill="url(#wash${j})"/>
         <path d="${line}" stroke="${color}" stroke-linejoin="round" stroke-width="2.4" fill="none" vector-effect="non-scaling-stroke"/>`;
-      if (j === 0) {
+      if (j === 0 || n === 1) {
         const peak = values.indexOf(Math.max(...values));
         plot += `<circle cx="${x(peak)}" cy="${y(values[peak])}" r="4" fill="${color}" stroke="var(--card)" stroke-width="2"/>`;
       }
     }
   }
   const labels = Array.from({ length: Math.min(8, n) }, (_, i) => {
-    const date = new Date((data[0].start + Math.floor((i * n) / Math.min(8, n)) * data[0].interval) * hour);
-    return `<span>${date.getUTCHours() === 0 || n * data[0].interval > 96 ? date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : date.toISOString().slice(11, 16)}</span>`;
+    const bucket = Math.floor((i * n) / Math.min(8, n));
+    const date = new Date((data[0].start + bucket * data[0].interval) * hour);
+    return `<span style="left:${(100 * x(bucket)) / width}%">${date.getUTCHours() === 0 || n * data[0].interval > 96 ? date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : date.toISOString().slice(11, 16)}</span>`;
   }).join('');
   return `<div class="plot"><div class="plot-ticks">${marks}</div>
     <svg viewBox="0 0 720 184" preserveAspectRatio="none" aria-hidden="true">${grid}${plot}</svg>
@@ -171,25 +172,40 @@ export function createPreview(api) {
     cumulative = false;
   const body = document.body;
   const side = select('.sidebar');
-  const logo = select('.brand-logo');
+  const logo = select('.brand-logo-link');
+  const nav = select('.nav-buttons');
+  const navHome = nav.parentElement;
   const logoHome = logo.parentElement;
   const search = select('#navSearchInput');
   const label = select('.nav-search-label');
   const originalLabel = label.textContent;
   const originalPlaceholder = search.placeholder;
-  const usesDashboard = () => concept !== 'classic';
-  let active = [];
+  const usesDashboard = () => concept !== 'classic' && !!select('#contest-name');
+  let selection;
+  let demoSession = false;
+  function syncUrl(url) {
+    try {
+      history.replaceState(history.state, '', url);
+    } catch {
+      // A restricted frame can still change its appearance without updating the URL.
+    }
+  }
+
   function appearance() {
     const styled = usesDashboard();
     body.classList.remove('drawer-open');
     const choices = select('#design-choices');
     if (styled && !body.classList.contains('studio')) {
       side.prepend(logo);
+      select('.nav-tools').append(nav);
+      search.setAttribute('aria-label', originalLabel);
       select('#shade').before(choices);
       search.placeholder = 'Search reports';
       label.innerHTML = icon('search');
     } else if (!styled) {
       logoHome.append(logo);
+      navHome.append(nav);
+      search.removeAttribute('aria-label');
       select('.app-topbar-shell .nav-buttons').before(choices);
       search.placeholder = originalPlaceholder;
       label.textContent = originalLabel;
@@ -201,7 +217,7 @@ export function createPreview(api) {
     const url = new URL(location.href);
     url.searchParams.set('design', concept);
     url.searchParams.set('theme', dark ? 'dark' : 'light');
-    history.replaceState(null, '', url);
+    syncUrl(url);
     select('#shade').innerHTML = icon(dark ? 'sun' : 'moon', 18);
     select('#shade').title = dark ? 'Use light theme' : 'Use dark theme';
     document
@@ -210,27 +226,43 @@ export function createPreview(api) {
   }
 
   async function sample(slot, name) {
-    const path = 'CQWW/cw/2026/' + name + '.log';
-    let response = await fetch('./preview/' + name + '.log');
-    if (!response.ok)
-      response = await fetch(
-        'https://raw.githubusercontent.com/s53zo/Hamradio-Contest-logs-Archives/main/' + path
-      );
-    if (!response.ok) throw Error('Sample unavailable');
-    const text = await response.text();
-    await api.applyLoadedLogToSlot(slot, text, name + '.log', text.length, 'Demo', null, path);
+    if (api.slot(slot)?.qsoData || !api.isCurrentSlotLoad(slot, undefined)) return false;
+    const loadToken = api.beginSlotLoad(slot);
+    const current = () => api.isCurrentSlotLoad(slot, loadToken) && state.analysisMode !== 'dxer';
+    try {
+      const path = 'CQWW/cw/2026/' + name + '.log';
+      let response = await fetch('./preview/' + name + '.log');
+      if (!response.ok)
+        response = await fetch(
+          'https://raw.githubusercontent.com/s53zo/Hamradio-Contest-logs-Archives/main/' + path
+        );
+      if (!response.ok) throw Error('Sample unavailable');
+      const text = await response.text();
+      if (!current()) return false;
+      await api.applyLoadedLogToSlot(slot, text, name + '.log', text.length, 'Demo', null, path, {
+        loadToken
+      });
+      return current();
+    } catch (error) {
+      if (!current()) return false;
+      throw error;
+    }
   }
 
   async function start(demo) {
     if (demo) {
       const url = new URL(location.href);
       url.searchParams.set('demo', '1');
-      history.replaceState(null, '', url);
+      syncUrl(url);
     }
     const sheet = document.createElement('link');
     sheet.rel = 'stylesheet';
-    sheet.href = './preview/design.css';
-    document.head.append(sheet);
+    sheet.href = './preview/design.css?v=6.7.0';
+    await new Promise((resolve, reject) => {
+      sheet.onload = resolve;
+      sheet.onerror = reject;
+      document.head.append(sheet);
+    });
     body.insertAdjacentHTML(
       'afterbegin',
       `
@@ -258,7 +290,7 @@ export function createPreview(api) {
           if (concept === button.dataset.design) return;
           concept = button.dataset.design;
           appearance();
-          api.renderActiveReport();
+          refreshDesign();
           button.focus({ preventScroll: true });
         })
     );
@@ -270,21 +302,38 @@ export function createPreview(api) {
     });
     if (demo) {
       try {
-        await sample('A', 'tk0c');
-        go('main');
+        demoSession = await sample('A', 'tk0c');
+        if (demoSession) go('main');
       } catch {
         state.showLoadPanel = true;
         go('load_logs');
       }
-    } else api.renderActiveReport();
+    } else refreshDesign();
+  }
+
+  function refreshDesign() {
+    const id = api.currentReport();
+    if (id === 'main') api.renderActiveReport();
+    else bind(id);
+    window.dispatchEvent(new Event('resize'));
+  }
+
+  function restoreClassic() {
+    if (!select('#design-choices')) return;
+    concept = 'classic';
+    appearance();
+    select('#design-choices').remove();
+    select('.studio-bar').remove();
+    select('.studio-scrim').remove();
   }
 
   function overview(entries) {
-    active = entries
+    const active = entries
       .filter((entry) => entry.ready && entry.snapshot.derived)
       .map((entry, i) => model(entry, api, i));
     if (!active.length || !alignHours(active)) return api.renderOriginal();
     const m = active[0];
+    selection = { slot: m.entry.id, start: m.start, interval: m.interval };
     const bands = api.sortBands([...new Set(active.flatMap((d) => d.bands.map((b) => b.band)))]);
     const max = Math.max(1, ...active.flatMap((d) => d.bands.map((b) => b.qsos)));
     const dates = new Intl.DateTimeFormat('en-GB', {
@@ -299,7 +348,7 @@ export function createPreview(api) {
       ['QSOs', 'total', 'log'],
       ['Unique calls', 'unique', 'all_callsigns'],
       ['Countries', 'countries', 'countries'],
-      ['Peak QSOs / UTC hour', 'peak', 'rates']
+      ['Peak QSOs / UTC hour', 'peak', 'qs_by_hour_sheet']
     ];
     const kpis = items
       .map(
@@ -368,7 +417,18 @@ export function createPreview(api) {
     });
     const root = select('.overview');
     if (!root) return;
-    root.querySelectorAll('[data-report]').forEach((btn) => (btn.onclick = () => go(btn.dataset.report)));
+    root.querySelectorAll('[data-report]').forEach(
+      (btn) =>
+        (btn.onclick = () => {
+          const report = btn.dataset.report;
+          if (report === 'log') return api.openAll();
+          if (report === 'all_callsigns') {
+            state.allCallsignsCountryFilter = '';
+            state.allCallsignsSlot = '';
+          }
+          go(report);
+        })
+    );
     root.querySelectorAll('[data-chart]').forEach(
       (btn) =>
         (btn.onclick = () => {
@@ -385,15 +445,22 @@ export function createPreview(api) {
     );
     root
       .querySelectorAll('[data-entity]')
-      .forEach((btn) => (btn.onclick = () => api.openCountry(btn.dataset.entity, active[0].entry.id)));
+      .forEach((btn) => (btn.onclick = () => api.openCountry(btn.dataset.entity, selection.slot)));
     const compare = root.querySelector('#compare-demo');
     compare.onclick = async () => {
       compare.disabled = true;
       const enable = !state.compareEnabled;
+      if (state.analysisMode === 'dxer') return;
       if (enable && !api.slot('B')?.qsoData) {
         try {
-          await sample('B', '3b9kw');
+          if (!demoSession || !(await sample('B', '3b9kw'))) {
+            if (state.analysisMode === 'dxer' || !compare.isConnected) return;
+            api.setCompareCount(2, true);
+            select('#load-now').click();
+            return;
+          }
         } catch {
+          if (state.analysisMode === 'dxer' || !compare.isConnected) return;
           api.setCompareCount(2, true);
           select('#load-now').click();
           return;
@@ -412,8 +479,12 @@ export function createPreview(api) {
         marker.dataset.label = button.getAttribute('aria-label');
       };
       button.onmouseleave = button.onblur = () => (marker.hidden = true);
-      button.onclick = () => api.openHour(active[0].start + i * active[0].interval, active[0].interval);
+      button.onclick = () =>
+        api.openHour(
+          selection.start + (cumulative ? 0 : i) * selection.interval,
+          (cumulative ? i + 1 : 1) * selection.interval
+        );
     }
   }
-  return { start, overview, bind, usesDashboard };
+  return { start, restoreClassic, overview, bind, usesDashboard };
 }

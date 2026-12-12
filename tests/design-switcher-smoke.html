@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Design switch and dashboard regression</title>
+<p id="status">RUNNING</p><pre id="result"></pre><iframe src="../index.html" style="width:100%;height:90vh;border:0"></iframe>
+<script type="module">
+const frame = document.querySelector('iframe');
+const win = frame.contentWindow;
+const doc = () => frame.contentDocument;
+async function wait(read) {
+  const deadline = Date.now() + 30000;
+  while (Date.now() < deadline) {
+    const value = read();
+    if (value) return value;
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  throw Error('Timed out waiting for ' + read);
+}
+async function report(title) {
+  (await wait(() => [...doc().querySelectorAll('#navList [data-index]')].find(el => el.textContent.trim() === title))).click();
+  await wait(() => doc().querySelector('#viewTitle')?.textContent.trim() === title);
+}
+const text = [
+  'START-OF-LOG: 3.0', 'CONTEST: CQ-WW-CW', 'CALLSIGN: TK0C', 'CATEGORY-OPERATOR: SINGLE-OP',
+  'QSO: 21015 CW 2026-11-28 1530 TK0C 599 15 PZ5DX 599 09',
+  'QSO: 21020 CW 2026-11-29 1420 TK0C 599 15 PZ5TW 599 09',
+  'QSO: 14020 CW 2026-11-29 1425 TK0C 599 15 PZ5DX 599 09',
+  'QSO: 14020 CW 2026-12-06 1425 TK0C 599 15 PZ5DX/P 599 09',
+  'END-OF-LOG:'
+].join('\n');
+async function load(id, fixture = text) {
+  const transfer = new win.DataTransfer();
+  const source = id === 'B' ? fixture.replace('2026-11-29 1425', '2026-11-30 1425') : fixture;
+  const previous = win.SH6.getSlotById(id)?.derived;
+  transfer.items.add(new win.File([source], 'TK0C-' + id + '.log'));
+  const input = doc().getElementById(id === 'A' ? 'fileInput' : 'fileInputB');
+  input.files = transfer.files;
+  input.dispatchEvent(new win.Event('change', {bubbles:true}));
+  await wait(() => {
+    const derived = win.SH6.getSlotById(id)?.derived;
+    return derived !== previous && derived?.countrySummary?.length;
+  });
+}
+const find = selector => doc().querySelector(selector);
+try {
+  await wait(() => find('[data-design="analytics"][aria-pressed="true"]'));
+  if (!find('#navSearchInput').getAttribute('aria-label')) throw Error('Missing search label');
+  await load('A');
+  await report('Main');
+  await wait(() => find('.metric[data-report="log"] b')?.textContent === '4');
+  find('[data-chart="total"]').click();
+  await wait(() => find('[data-chart="total"][aria-pressed="true"]'));
+  const buttons = doc().querySelectorAll('[data-index-hour]');
+  buttons[buttons.length-1].click();
+  await wait(() => find('[data-virtual-body="log"]')?.textContent.includes('PZ5DX/P'));
+  if (!find('[data-virtual-body="log"]').textContent.includes('PZ5TW')) throw Error('Cumulative selection lost earlier QSOs');
+  await report('Countries');
+  const table = await wait(() => find('[data-virtual-body="countries"]'));
+  for (const design of ['classic', 'minimalistic', 'analytics']) {
+    find('[data-design="' + design + '"]').click();
+    if (!table.isConnected || doc().body.dataset.look !== design) throw Error('Design replaced report');
+    if (design !== 'classic' && win.getComputedStyle(await wait(() => table.querySelector('.td1 td, .td0 td'))).borderRightWidth !== '1px') throw Error('Missing column divider');
+  }
+  await report('Main');
+  (await wait(() => find('#compare-demo'))).click();
+  await wait(() => find('#dropZoneB')?.offsetWidth);
+  if (win.SH6.getSlotById('B')?.qsoData) throw Error('Unexpected sample log');
+  document.querySelector('#status').textContent = 'PASS';
+} catch (error) {
+  document.querySelector('#status').textContent = 'FAIL';
+  document.querySelector('#result').textContent = error.stack;
+}
+</script></html>

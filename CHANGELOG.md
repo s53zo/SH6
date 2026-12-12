@@ -2,6 +2,13 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.7.0 (2026-12-12)
+
+- Open in Analytics by default. Switch between Classic, Analytics and Minimalistic without reloading logs. Analytics and Minimalistic include light and dark themes and vertical table dividers.
+- Explore QSO activity, bands, approximate contact locations and countries from Main. Expand Full station report for the original details.
+- Keep sample auto-loading on the local design server. Compare logs opens the loader when a second log is needed.
+- See the [design audit](docs/engineering/design-audit.md) for fixes, checks and rollback.
+
 ## v6.6.1 (2026-12-12)
 
 - Size report columns to their contents, wrap long labels and keep sticky headings aligned when rows change height.

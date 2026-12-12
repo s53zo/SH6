@@ -1,4 +1,4 @@
-import { contestDayOrigins } from '../compare/contest-days.js?v=6.6.1';
+import { contestDayOrigins } from '../compare/contest-days.js?v=6.7.0';
 
 export function createRbnCompareChartRuntime(deps = {}) {
   const {

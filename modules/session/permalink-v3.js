@@ -1,4 +1,4 @@
-import { deflateSync, Inflate } from '../../vendor/fflate-raw.js?v=6.6.1';
+import { deflateSync, Inflate } from '../../vendor/fflate-raw.js?v=6.7.0';
 
 export const PERMALINK_V3_PREFIX = 'v3.';
 export const PERMALINK_POSITIONAL_SCHEMA_VERSION = 3;

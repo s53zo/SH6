@@ -1,4 +1,4 @@
-import {counterpartPermalink} from './permalink.js?v=6.6.1';
+import {counterpartPermalink} from './permalink.js?v=6.7.0';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const utc=m=>new Date(m*60000).toISOString().slice(0,16).replace('T',' ')+'Z';
 const table=(heads,rows)=>`<div class="table-wrap"><table class="mtc"><thead><tr>${heads.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;

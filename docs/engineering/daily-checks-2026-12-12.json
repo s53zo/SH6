@@ -1,0 +1,330 @@
+{
+  "node": [
+    {
+      "check": "fixtures",
+      "seconds": 0.12,
+      "exit": 0,
+      "incomplete": []
+    },
+    {
+      "check": "asset versions",
+      "seconds": 1.77,
+      "exit": 0
+    },
+    {
+      "check": "entry syntax",
+      "seconds": 0.1,
+      "exit": 0
+    },
+    {
+      "check": "quality",
+      "seconds": 3.94,
+      "exit": 0
+    },
+    {
+      "check": "dependency tree",
+      "seconds": 0.76,
+      "exit": 0
+    },
+    {
+      "check": "unit",
+      "seconds": 5.7,
+      "exit": 0,
+      "counts": {
+        "tests": 149,
+        "failed": 0,
+        "passed": 149,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "topLevel": 149,
+        "suites": 0
+      },
+      "failures": []
+    },
+    {
+      "check": "analysis-core",
+      "seconds": 0.35,
+      "exit": 0
+    },
+    {
+      "check": "compare-core",
+      "seconds": 0.27,
+      "exit": 0
+    },
+    {
+      "check": "competitor-coach",
+      "seconds": 0.12,
+      "exit": 0
+    },
+    {
+      "check": "edi",
+      "seconds": 0.1,
+      "exit": 0
+    },
+    {
+      "check": "multiplier-opportunities",
+      "seconds": 0.12,
+      "exit": 0
+    },
+    {
+      "check": "operating-style",
+      "seconds": 0.15,
+      "exit": 0
+    },
+    {
+      "check": "qtc",
+      "seconds": 0.21,
+      "exit": 0
+    },
+    {
+      "check": "radio",
+      "seconds": 0.26,
+      "exit": 0
+    },
+    {
+      "check": "session",
+      "seconds": 0.16,
+      "exit": 0
+    },
+    {
+      "check": "resolver",
+      "seconds": 0.42,
+      "exit": 0
+    },
+    {
+      "check": "check-protected-scoring-baseline",
+      "seconds": 0.08,
+      "exit": 0
+    },
+    {
+      "check": "run-archive-callsign-regression",
+      "seconds": 0.07,
+      "exit": 0
+    },
+    {
+      "check": "run-log-exchange-columns-regression",
+      "seconds": 0.1,
+      "exit": 0
+    },
+    {
+      "check": "run-permalink-size-diagnostics",
+      "seconds": 0.14,
+      "exit": 0
+    },
+    {
+      "check": "benchmark-history",
+      "seconds": 1.79,
+      "exit": 0
+    }
+  ],
+  "rust": [
+    {
+      "check": "rust test",
+      "seconds": 5.04,
+      "exit": 0,
+      "failures": [],
+      "passed": 28
+    },
+    {
+      "check": "rust build",
+      "seconds": 4.47,
+      "exit": 0
+    }
+  ],
+  "performance": [
+    {
+      "check": "performance",
+      "seconds": 28.15,
+      "exit": 0,
+      "milliseconds": {
+        "100": {
+          "parse": 1.31,
+          "derive": 8.21
+        },
+        "2000": {
+          "parse": 16.83,
+          "derive": 71.36
+        },
+        "20000": {
+          "parse": 165.38,
+          "derive": 632.55
+        }
+      },
+      "comparison": {
+        "totalQsos": 160000,
+        "durationMs": 21.46,
+        "counts": [
+          40000,
+          40000,
+          40000,
+          40000
+        ],
+        "firstBucketKey": "6-143"
+      }
+    }
+  ],
+  "browser": [
+    {
+      "check": "fixtures",
+      "seconds": 0.08,
+      "exit": 0,
+      "incomplete": []
+    },
+    {
+      "check": "browser",
+      "seconds": 73.51,
+      "exit": 0,
+      "pages": [
+        "PASS advanced-analysis-smoke.html 1819ms",
+        "PASS analysis-controls-runtime-smoke.html 253ms",
+        "PASS archive-search-runtime-smoke.html 405ms",
+        "PASS canvas-zoom-runtime-smoke.html 251ms",
+        "PASS coach-runtime-smoke.html 253ms",
+        "PASS compare-controller-runtime-smoke.html 283ms",
+        "PASS compare-insights-model-smoke.html 260ms",
+        "PASS compare-insights-view-smoke.html 339ms",
+        "PASS compare-workspace-layout-smoke.html 252ms",
+        "PASS continents-parity-smoke.html 2494ms",
+        "PASS countries-parity-smoke.html 3848ms",
+        "PASS cq-api-browser-smoke.html 277ms",
+        "PASS cq-parity-smoke.html 1650ms",
+        "PASS cq-zone-review-smoke.html 1119ms",
+        "PASS cqww-ms-audit-ui-smoke.html 2107ms",
+        "PASS design-switcher-smoke.html 1216ms",
+        "PASS dxer-mode-smoke.html 245ms",
+        "PASS export-runtime-smoke.html 388ms",
+        "PASS init-navigation-resilience-smoke.html 249ms",
+        "PASS investigation-actions-runtime-smoke.html 281ms",
+        "PASS itu-parity-smoke.html 1619ms",
+        "PASS load-panel-runtime-smoke.html 258ms",
+        "PASS log-integrity-ui-smoke.html 3485ms",
+        "PASS log-selection-guide-smoke.html 1078ms",
+        "PASS menu-visibility-smoke.html 274ms",
+        "PASS multiplier-formula-matrix-smoke.html 447ms",
+        "PASS multiplier-print-smoke.html 351ms",
+        "PASS multiplier-ui-smoke.html 4775ms",
+        "PASS navigation-runtime-smoke.html 420ms",
+        "PASS operating-rules-audit-ui-smoke.html 12491ms",
+        "PASS operating-time-image-ui-smoke.html 2524ms",
+        "PASS operating-time-reference-ui-smoke.html 3561ms",
+        "PASS operating-time-ui-smoke.html 2519ms",
+        "PASS permalink-v3-browser-smoke.html 277ms",
+        "PASS propagation-log-smoke.html 6679ms",
+        "PASS radio-ui-smoke.html 2783ms",
+        "PASS rbn-compare-chart-runtime-smoke.html 266ms",
+        "PASS rbn-compare-model-runtime-smoke.html 250ms",
+        "PASS rbn-compare-runtime-smoke.html 246ms",
+        "PASS rbn-compare-view-runtime-smoke.html 269ms",
+        "PASS rbn-signal-export-runtime-smoke.html 263ms",
+        "PASS report-cleanup-normalizer-smoke.html 235ms",
+        "PASS report-log-drilldown-smoke.html 2686ms",
+        "PASS retained-runtime-smoke.html 608ms",
+        "PASS scoring-regression-smoke.html 671ms",
+        "PASS session-roundtrip-smoke.html 1010ms",
+        "PASS slot-replacement-smoke.html 888ms",
+        "PASS source-status-security-smoke.html 324ms",
+        "PASS spot-hunter-retry-smoke.html 247ms",
+        "PASS spots-actions-runtime-smoke.html 253ms",
+        "PASS spots-charts-runtime-smoke.html 240ms",
+        "PASS spots-coach-summary-runtime-smoke.html 248ms",
+        "PASS spots-compare-runtime-smoke.html 244ms",
+        "PASS spots-data-runtime-smoke.html 247ms",
+        "PASS spots-diagnostics-runtime-smoke.html 255ms",
+        "PASS spots-drilldown-runtime-smoke.html 252ms",
+        "PASS storage-runtime-smoke.html 736ms"
+      ]
+    }
+  ],
+  "firefox": [
+    {
+      "check": "browser firefox desktop",
+      "seconds": 20.16,
+      "exit": 0,
+      "pages": [
+        "PASS design-switcher-smoke.html 4688ms",
+        "PASS log-selection-guide-smoke.html 5038ms",
+        "PASS slot-replacement-smoke.html 1575ms",
+        "PASS navigation-runtime-smoke.html 583ms",
+        "PASS report-log-drilldown-smoke.html 3429ms",
+        "PASS session-roundtrip-smoke.html 1737ms",
+        "PASS export-runtime-smoke.html 638ms"
+      ]
+    },
+    {
+      "check": "browser firefox tablet",
+      "seconds": 15.94,
+      "exit": 0,
+      "pages": [
+        "PASS design-switcher-smoke.html 3317ms",
+        "PASS log-selection-guide-smoke.html 3048ms",
+        "PASS slot-replacement-smoke.html 1385ms",
+        "PASS navigation-runtime-smoke.html 595ms",
+        "PASS report-log-drilldown-smoke.html 3469ms",
+        "PASS session-roundtrip-smoke.html 1361ms",
+        "PASS export-runtime-smoke.html 576ms"
+      ]
+    },
+    {
+      "check": "browser firefox mobile",
+      "seconds": 17.29,
+      "exit": 0,
+      "pages": [
+        "PASS design-switcher-smoke.html 3009ms",
+        "PASS log-selection-guide-smoke.html 3463ms",
+        "PASS slot-replacement-smoke.html 1674ms",
+        "PASS navigation-runtime-smoke.html 1032ms",
+        "PASS report-log-drilldown-smoke.html 3368ms",
+        "PASS session-roundtrip-smoke.html 1888ms",
+        "PASS export-runtime-smoke.html 675ms"
+      ]
+    }
+  ],
+  "webkit": [
+    {
+      "check": "browser webkit desktop",
+      "seconds": 15.21,
+      "exit": 0,
+      "pages": [
+        "PASS design-switcher-smoke.html 2491ms",
+        "PASS log-selection-guide-smoke.html 2701ms",
+        "PASS slot-replacement-smoke.html 1532ms",
+        "PASS navigation-runtime-smoke.html 566ms",
+        "PASS report-log-drilldown-smoke.html 3671ms",
+        "PASS session-roundtrip-smoke.html 2444ms",
+        "PASS export-runtime-smoke.html 697ms"
+      ]
+    },
+    {
+      "check": "browser webkit tablet",
+      "seconds": 15.56,
+      "exit": 0,
+      "pages": [
+        "PASS design-switcher-smoke.html 3227ms",
+        "PASS log-selection-guide-smoke.html 3964ms",
+        "PASS slot-replacement-smoke.html 1617ms",
+        "PASS navigation-runtime-smoke.html 565ms",
+        "PASS report-log-drilldown-smoke.html 3214ms",
+        "PASS session-roundtrip-smoke.html 1419ms",
+        "PASS export-runtime-smoke.html 521ms"
+      ]
+    },
+    {
+      "check": "browser webkit mobile",
+      "seconds": 12.0,
+      "exit": 0,
+      "pages": [
+        "PASS design-switcher-smoke.html 1909ms",
+        "PASS log-selection-guide-smoke.html 2456ms",
+        "PASS slot-replacement-smoke.html 1314ms",
+        "PASS navigation-runtime-smoke.html 550ms",
+        "PASS report-log-drilldown-smoke.html 3163ms",
+        "PASS session-roundtrip-smoke.html 1384ms",
+        "PASS export-runtime-smoke.html 527ms"
+      ]
+    }
+  ],
+  "initialChromeFailure": [
+    "FAIL operating-time-image-ui-smoke.html 2573ms assertion failed"
+  ]
+}

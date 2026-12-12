@@ -1,5 +1,5 @@
-import { mergeRbnSkimmerRankings } from './rbn-compare-model-runtime.js?v=6.8.0';
-import { contestDayOrigins } from '../compare/contest-days.js?v=6.8.0';
+import { mergeRbnSkimmerRankings } from './rbn-compare-model-runtime.js?v=6.8.1';
+import { contestDayOrigins } from '../compare/contest-days.js?v=6.8.1';
 
 export function createRbnCompareViewRuntime(deps = {}) {
   const {

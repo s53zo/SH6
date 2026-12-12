@@ -2,6 +2,14 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.8.1 (2026-12-12)
+
+- Follow compact log selection prompts on the first ten page loads. The guide moves through up to four log sources. Keyboard users can explore the source tabs and open the file picker.
+- Restore mobile navigation focus and prevent an older session from replacing a newer selection. Release unused comparison data after a failed restore.
+- Correct ARRL DX mobile scoring, IARU 145 MHz EDI locator validation, RUN rates, RBN mode matching and opening delays.
+- Validate encoded live RBN record sizes in proxy source. Running proxy deployments are separate.
+- See the [day-wide audit](docs/engineering/daily-audit-2026-12-12.md) for all 92 reviewed commits, verification, limitations and rollback.
+
 ## v6.8.0 (2026-12-12)
 
 - Open Advanced Test Analysis in Contester mode for eleven reports covering score gaps, shared and exclusive calls, openings, propagation replay, signal comparisons, band changes, RUNs, operators, multiplier repeats, planning and spot impact.

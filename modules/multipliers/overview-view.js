@@ -1,8 +1,8 @@
-import { csvCell as cell } from '../export/csv.js?v=6.8.0';
+import { csvCell as cell } from '../export/csv.js?v=6.8.1';
 export { contestDayOrigins };
-import { contestDayOrigins } from '../compare/contest-days.js?v=6.8.0';
-import { multiplierRollingRates, multiplierEfficiency, multiplierCumulativeSeries, multiplierCompatibility, multiplierPeriodHighlights } from './overview-model.js?v=6.8.0';
-import { buildTradeoff, multiplierHourlyScoreGrowth, multiplierValueProgress, multiplierEfficiencyGrowth } from './tradeoff-model.js?v=6.8.0';
+import { contestDayOrigins } from '../compare/contest-days.js?v=6.8.1';
+import { multiplierRollingRates, multiplierEfficiency, multiplierCumulativeSeries, multiplierCompatibility, multiplierPeriodHighlights } from './overview-model.js?v=6.8.1';
+import { buildTradeoff, multiplierHourlyScoreGrowth, multiplierValueProgress, multiplierEfficiencyGrowth } from './tradeoff-model.js?v=6.8.1';
 
 export const OVERVIEW_VIEWS = [
   ['hourly', 'Overview / hourly'], ['rate', 'Multiplier rate'], ['cumulative', 'Cumulative progress'],

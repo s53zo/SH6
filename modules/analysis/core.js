@@ -2710,6 +2710,14 @@
     return match ? match[0] : '';
   }
 
+  function isContestDuplicate(q, seen) {
+    if (!q.call) return false;
+    const key = `${q.call}|${q.band || ''}|${q.mode || ''}`;
+    if (seen.has(key)) return true;
+    seen.set(key, true);
+    return false;
+  }
+
   function markDupes(qsos, analysisMode = ANALYSIS_MODE_CONTESTER) {
     const seen = new Map();
     const dupes = [];
@@ -2728,6 +2736,11 @@
       }
     }
     for (const q of ordered) {
+      if (!isDxer) {
+        q.isDupe = isContestDuplicate(q, seen);
+        if (q.isDupe) dupes.push(q);
+        continue;
+      }
       if (!q.call) {
         q.isDupe = false;
         continue;
@@ -2735,26 +2748,14 @@
       const call = q.call;
       const band = q.band || '';
       const key = `${call}|${band}`;
-      if (isDxer) {
-        const lastTs = seen.get(key);
-        if (Number.isFinite(q.ts) && Number.isFinite(lastTs) && (q.ts - lastTs) <= DUPE_WINDOW_MS && (q.ts - lastTs) >= 0) {
-          q.isDupe = true;
-          dupes.push(q);
-        } else {
-          q.isDupe = false;
-        }
-        if (Number.isFinite(q.ts)) seen.set(key, q.ts);
-        continue;
-      }
-      const mode = q.mode || '';
-      const strictKey = `${key}|${mode}`;
-      if (seen.has(strictKey)) {
+      const lastTs = seen.get(key);
+      if (Number.isFinite(q.ts) && Number.isFinite(lastTs) && (q.ts - lastTs) <= DUPE_WINDOW_MS && (q.ts - lastTs) >= 0) {
         q.isDupe = true;
         dupes.push(q);
       } else {
         q.isDupe = false;
-        seen.set(strictKey, true);
       }
+      if (Number.isFinite(q.ts)) seen.set(key, q.ts);
     }
     return dupes;
   }
@@ -7824,6 +7825,7 @@
   }
 
   const api = {
+    isContestDuplicate,
     missingCategoryOptions,
     parseCtyDat,
     parseMasterDta,

@@ -9643,7 +9643,7 @@
     const lists = slots.map((entry) => {
       if (state.logReportSlot && entry.id !== state.logReportSlot) return [];
       if (state.multiplierLogFocus) return getMultiplierFocusedQsos(entry.id);
-      return entry.slot?.qsoData ? applyLogFilters(entry.slot.qsoData.qsos, filters) : [];
+      return entry.slot?.qsoData ? globalThis.SH6CompareCore.applyCompareLogFilters(entry.slot.qsoData.qsos, filters) : [];
     });
     return globalThis.SH6CompareCore.bucketFilteredLogs(lists, {
       indexGetter: q => Number.isFinite(q.id) ? q.id : Number.isFinite(q.qsoNumber) ? q.qsoNumber - 1 : null

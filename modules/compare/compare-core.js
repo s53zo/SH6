@@ -182,8 +182,18 @@
     return allKeys.has('unknown') ? numericSorted.concat(['unknown']) : numericSorted;
   }
 
+  function applyCompareLogFilters(list, filters) {
+    if (!filters.radioFilter || !filters.rangeFilter?.excludeDupes) return applyLogFilters(list, filters);
+    // Compare holds whole-log flags. Rates marks duplicates after selecting
+    // the radio, before narrowing to the peak. Preserve the source rows.
+    const seen = new Map();
+    const scoped = applyLogFilters(list, { radioFilter: filters.radioFilter, bandFilter: filters.bandFilter });
+    const unique = scoped.filter(q => !globalScope.SH6AnalysisCore.isContestDuplicate(q, seen));
+    return applyLogFilters(unique, { ...filters, rangeFilter: { ...filters.rangeFilter, excludeDupes: false } });
+  }
+
   function buildCompareBucketPayload(logs = [], filters = {}, options = {}) {
-    const filtered = logs.map((list) => applyLogFilters(list || [], filters));
+    const filtered = logs.map((list) => applyCompareLogFilters(list || [], filters));
     return bucketFilteredLogs(filtered, options);
   }
 
@@ -211,6 +221,7 @@
     modeBucket,
     classifyCallStructure,
     applyLogFilters,
+    applyCompareLogFilters,
     buildTenMinuteBuckets,
     buildCompareBucketOrder,
     buildOrderedBucketKeys: buildCompareBucketOrder,

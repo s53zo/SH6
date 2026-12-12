@@ -1,8 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../modules/compare/compare-core.js';
+import '../modules/analysis/core.js';
+import '../modules/engine/compare-log.js';
 
 const core = globalThis.SH6CompareCore;
+
+test('Rates in Compare resolves duplicates within the selected radio before the peak window', () => {
+  const source = [
+    'START-OF-LOG: 3.0', 'CONTEST: CQ-WW-CW', 'CALLSIGN: TK0C', 'CATEGORY-OPERATOR: MULTI-OP',
+    'QSO: 21015 CW 2026-11-28 0200 TK0C 599 15 PZ5DX 599 09 0',
+    'QSO: 21015 CW 2026-11-28 0201 TK0C 599 15 PZ5DX 599 09 1',
+    'QSO: 21015 CW 2026-11-28 0202 TK0C 599 15 PZ5DX 599 09 1',
+    'QSO: 21015 CW 2026-11-28 0203 TK0C 599 15 PZ5TW 599 09 1',
+    'END-OF-LOG:'
+  ].join('\n');
+  const rows = SH6AnalysisCore.analyzeLogText(source, 'radio.log').qsoData.qsos;
+  assert.deepEqual(rows.map(q => q.isDupe), [false, true, true, false]);
+  const filters = {
+    radioFilter: '1', rangeFilter: { start: 2, end: 4, excludeDupes: true },
+    timeRange: { startTs: rows[1].ts, endTs: rows[3].ts }
+  };
+  for (const list of [rows, SH6CompareProjection.buildCompareLog(rows)]) {
+    list.forEach(Object.freeze);
+    const ids = f => core.buildCompareBucketPayload([[], list], f).buckets.flatMap(b => b.lists[1]);
+    assert.deepEqual(ids(filters), [1, 3]);
+    assert.deepEqual(ids({ ...filters, timeRange: { startTs: rows[2].ts, endTs: rows[3].ts } }), [3]);
+    assert.deepEqual(ids({ ...filters, radioFilter: '' }), [3]);
+  }
+});
 
 test('UTC bucket keys match Date for a full week on either side of 1970', () => {
   for (const year of [1955, 2026]) {

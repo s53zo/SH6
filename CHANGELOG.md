@@ -2,6 +2,16 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.3.76 (2026-12-12, engineering branch)
+
+- Validate session contents and analyze replacements before switching logs. Protect original archive entries and keep local file metadata out of analytics events.
+- Use exchanged IARU HF zones when unambiguous. Recalculate geography after reference changes, respect ADIF lengths and UTC dates, and apply the DXer duplicate window chronologically.
+- Keep report filters independent across stations, sort virtual callsign tables and render visible rows in large comparisons. Skip unchanged lookup recalculations.
+- Protect spreadsheet text cells. Verify optional library downloads and allow recovery from failed initialization.
+- Isolate cached RBN results. Validate archive data before retiring live records, bound scan work and report missing days to consumers.
+
+For measured tradeoffs, changed example scores and separate proxy rollout requirements, see the [engineering review](docs/engineering/README.md).
+
 ## v6.3.75 (2026-12-11)
 
 - Open the matching contacts from worked-country, continent, zone, and other report counts, including rows revealed by scrolling.

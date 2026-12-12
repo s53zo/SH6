@@ -148,8 +148,8 @@ fn json_string(value: &str) -> String {
 
 fn json_opt_f64(value: Option<f64>) -> String {
     match value {
-        Some(num) => num.to_string(),
-        None => "null".to_string(),
+        Some(num) if num.is_finite() => num.to_string(),
+        _ => "null".to_string(),
     }
 }
 
@@ -331,7 +331,7 @@ fn days_in_month(year: i32, month: i32) -> i32 {
 }
 
 fn days_since_epoch(year: i32, month: i32, day: i32) -> Option<i64> {
-    if year < 1970 || month < 1 || month > 12 || day < 1 || day > 31 {
+    if !(1970..=9999).contains(&year) || day < 1 || day > days_in_month(year, month) {
         return None;
     }
     let mut days: i64 = 0;
@@ -425,7 +425,7 @@ fn parse_ts(date_str: &str) -> Option<i64> {
 }
 
 fn parse_float(value: &str) -> Option<f64> {
-    value.trim().parse::<f64>().ok()
+    value.trim().parse::<f64>().ok().filter(|v| v.is_finite())
 }
 
 fn regex_escape(value: &str) -> String {
@@ -774,7 +774,7 @@ fn parse_live_cursor(value: &str) -> Option<(String, u64)> {
     let mut parts = value.splitn(2, ':');
     let day = parts.next()?.trim();
     let offset = parts.next()?.trim().parse::<u64>().ok()?;
-    if day.len() != 8 || !day.chars().all(|ch| ch.is_ascii_digit()) {
+    if !valid_day(day) {
         return None;
     }
     Some((day.to_string(), offset))
@@ -1138,47 +1138,58 @@ fn start_live_finalize_thread() {
     });
 }
 
-fn percent_decode(value: &str) -> String {
-    let bytes = value.as_bytes();
-    let mut out: Vec<u8> = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        match bytes[i] {
-            b'%' if i + 2 < bytes.len() => {
-                let hex = &value[i + 1..i + 3];
-                if let Ok(num) = u8::from_str_radix(hex, 16) {
-                    out.push(num);
-                    i += 3;
-                    continue;
-                }
-                out.push(bytes[i]);
+fn percent_decode(value: &str) -> Option<String> {
+    let mut bytes = value.bytes();
+    let mut out = Vec::with_capacity(value.len());
+    while let Some(byte) = bytes.next() {
+        out.push(match byte {
+            b'%' => {
+                let hi = (bytes.next()? as char).to_digit(16)?;
+                let lo = (bytes.next()? as char).to_digit(16)?;
+                (hi * 16 + lo) as u8
             }
-            b'+' => out.push(b' '),
-            _ => out.push(bytes[i]),
-        }
-        i += 1;
+            b'+' => b' ',
+            other => other,
+        });
     }
-    String::from_utf8_lossy(&out).into_owned()
+    String::from_utf8(out).ok()
 }
 
-fn parse_query(url: &str) -> (String, HashMap<String, String>) {
-    let mut parts = url.splitn(2, '?');
-    let path = parts.next().unwrap_or("").to_string();
-    let query = parts.next().unwrap_or("");
+fn parse_query(url: &str) -> Option<(String, HashMap<String, String>)> {
+    let (path, query) = url.split_once('?').unwrap_or((url, ""));
     let mut params = HashMap::new();
-    for pair in query.split('&') {
-        if pair.is_empty() {
-            continue;
-        }
-        let mut kv = pair.splitn(2, '=');
-        let key = kv.next().unwrap_or("").to_string();
-        let value = kv.next().unwrap_or("");
-        if key.is_empty() {
-            continue;
-        }
-        params.entry(key).or_insert_with(|| percent_decode(value));
+    for pair in query.split('&').filter(|pair| !pair.is_empty()) {
+        let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
+        params.entry(percent_decode(key)?).or_insert(percent_decode(value)?);
     }
-    (path, params)
+    Some((path.to_string(), params))
+}
+
+fn valid_day(day: &str) -> bool {
+    if day.len() != 8 || !day.bytes().all(|byte| byte.is_ascii_digit()) {
+        return false;
+    }
+    let year = day[..4].parse::<i32>().unwrap_or(0);
+    let month = day[4..6].parse::<i32>().unwrap_or(0);
+    let date = day[6..].parse::<i32>().unwrap_or(0);
+    year >= 1970 && (1..=days_in_month(year, month)).contains(&date)
+}
+
+fn request_days(params: &HashMap<String, String>) -> Result<Vec<String>, &'static str> {
+    let input = params.get("days").or_else(|| params.get("date")).ok_or("Missing days")?;
+    let mut days = Vec::new();
+    for day in input.split(',').map(str::trim) {
+        if !valid_day(day) {
+            return Err("Invalid date");
+        }
+        if !days.iter().any(|existing| existing == day) {
+            if days.len() >= MAX_DAYS {
+                return Err("Too many days (max 2)");
+            }
+            days.push(day.to_owned());
+        }
+    }
+    Ok(days)
 }
 
 fn remaining_time(deadline: Instant) -> io::Result<Duration> {
@@ -1409,15 +1420,7 @@ fn try_history_lock<'a>(lock: &'a Mutex<()>, stream: &mut TcpStream) -> Option<M
 }
 
 fn handle_archive_request(day: &str, stream: &mut TcpStream) {
-    if day.len() != 8 || !day.bytes().all(|byte| byte.is_ascii_digit()) {
-        respond_json(stream, 400, "Bad Request", r#"{"error":"Expected YYYYMMDD"}"#);
-        return;
-    }
-
-    let year = day[..4].parse::<i32>().unwrap_or(0);
-    let month = day[4..6].parse::<i32>().unwrap_or(0);
-    let date = day[6..].parse::<i32>().unwrap_or(0);
-    if year < 1970 || date < 1 || date > days_in_month(year, month) {
+    if !valid_day(day) {
         respond_json(stream, 400, "Bad Request", r#"{"error":"Invalid date"}"#);
         return;
     }
@@ -1476,7 +1479,10 @@ fn handle_request(method: &str, url: &str, stream: &mut TcpStream) {
         respond_text(stream, 405, "Method Not Allowed", "method not allowed");
         return;
     }
-    let (path, params) = parse_query(url);
+    let Some((path, params)) = parse_query(url) else {
+        respond_json(stream, 400, "Bad Request", r#"{"error":"Invalid query encoding"}"#);
+        return;
+    };
     if path == "/health" {
         respond_text(stream, 200, "OK", "ok");
         return;
@@ -1517,37 +1523,13 @@ fn handle_request(method: &str, url: &str, stream: &mut TcpStream) {
     }
 
     let call = call_raw;
-    let days_param = params.get("days").cloned().unwrap_or_default();
-    let date_param = params.get("date").cloned().unwrap_or_default();
-    let mut days: Vec<String> = Vec::new();
-
-    if !days_param.is_empty() {
-        days = days_param
-            .split(',')
-            .map(|d| d.trim().to_string())
-            .filter(|d| d.len() == 8 && d.chars().all(|c| c.is_ascii_digit()))
-            .collect();
-    } else if !date_param.is_empty() {
-        if date_param.len() == 8 && date_param.chars().all(|c| c.is_ascii_digit()) {
-            days.push(date_param);
+    let days = match request_days(&params) {
+        Ok(days) => days,
+        Err(error) => {
+            respond_json(stream, 400, "Bad Request", &format!(r#"{{"error":{}}}"#, json_string(error)));
+            return;
         }
-    }
-
-    if days.is_empty() {
-        respond_json(stream, 400, "Bad Request", r#"{"error":"Missing call or days"}"#);
-        return;
-    }
-
-    if days.len() > MAX_DAYS {
-        respond_json(
-            stream,
-            400,
-            "Bad Request",
-            &format!(r#"{{"error":"Too many days (max {})"}}"#, MAX_DAYS),
-        );
-        return;
-    }
-
+    };
     let mut of_us: Vec<Spot> = Vec::new();
     let mut by_us: Vec<Spot> = Vec::new();
     let mut total = 0usize;
@@ -1783,20 +1765,13 @@ fn handle_batch_request(params: &HashMap<String,String>, stream: &mut TcpStream)
     let calls = match parse_batch_calls(params.get("calls").map(String::as_str).unwrap_or("")) {
         Ok(calls)=>calls, Err(error)=>{respond_json(stream,400,"Bad Request",&format!(r#"{{"error":{}}}"#,json_string(&error)));return;}
     };
-    let mut days=Vec::new();
-    for day in params.get("days").or_else(||params.get("date")).map(String::as_str).unwrap_or("").split(',') {
-        if day.len()!=8 || !day.bytes().all(|c|c.is_ascii_digit()) {
-            respond_json(stream,400,"Bad Request",r#"{"error":"Invalid days"}"#);return;
+    let days = match request_days(params) {
+        Ok(days) => days,
+        Err(error) => {
+            respond_json(stream, 400, "Bad Request", &format!(r#"{{"error":{}}}"#, json_string(error)));
+            return;
         }
-        let year=day[..4].parse::<i32>().unwrap_or(0);
-        let month=day[4..6].parse::<i32>().unwrap_or(0);
-        let date=day[6..].parse::<i32>().unwrap_or(0);
-        if year<1970 || date<1 || date>days_in_month(year,month) {
-            respond_json(stream,400,"Bad Request",r#"{"error":"Invalid date"}"#);return;
-        }
-        if !days.contains(&day.to_string()) {days.push(day.to_string());}
-    }
-    if days.len()>MAX_DAYS {respond_json(stream,400,"Bad Request",r#"{"error":"Too many days (max 2)"}"#);return;}
+    };
     let of_us_only=match params.get("ofUsOnly").map(String::as_str) {
         None|Some("0")|Some("false")=>false,Some("1")|Some("true")=>true,
         _=>{respond_json(stream,400,"Bad Request",r#"{"error":"Invalid ofUsOnly"}"#);return;}
@@ -1866,9 +1841,7 @@ fn read_request_line(stream: &mut TcpStream, deadline: Instant) -> Option<(Strin
     if data.is_empty() {
         return None;
     }
-    let request_text = String::from_utf8_lossy(&data);
-    let mut lines = request_text.split("\r\n");
-    let request_line = lines.next().unwrap_or("");
+    let request_line = std::str::from_utf8(data.split(|&byte| byte == b'\r').next()?).ok()?;
     let mut parts = request_line.split_whitespace();
     let method = parts.next().unwrap_or("").to_string();
     let url = parts.next().unwrap_or("").to_string();
@@ -1955,6 +1928,30 @@ mod tests {
         drop(cache_guard);
         drop(scan_guard);
         for waiter in waiters { waiter.join().unwrap(); }
+    }
+
+    #[test]
+    fn query_decoding_and_calendar_dates_are_strict() {
+        for url in ["/rbn?x=%", "/rbn?x=%FF", "/rbn?x=%2é", "/rbn?%xx=y"] {
+            assert!(parse_query(url).is_none());
+        }
+        let (_, params) = parse_query("/rbn?call=TK%2FS53F&days=20240229,20240229,20240301").unwrap();
+        assert_eq!(params["call"], "TK/S53F");
+        assert_eq!(request_days(&params).unwrap(), ["20240229", "20240301"]);
+        for value in ["20250229", "20250431", "20250001", "20250101,bad", "20250101,20250102,20250103"] {
+            assert!(request_days(&parse_query(&format!("/rbn?days={value}")).unwrap().1).is_err());
+        }
+        assert!(parse_ts("2026-02-29 12:00:00").is_none());
+        assert!(parse_live_cursor("20260001:0").is_none());
+    }
+
+    #[test]
+    fn nonfinite_numbers_never_reach_json() {
+        for value in ["NaN", "inf", "-inf", "1e400"] {
+            assert!(parse_float(value).is_none());
+            assert_eq!(json_opt_f64(value.parse().ok()), "null");
+        }
+        assert_eq!(json_opt_f64(parse_float("7.5")), "7.5");
     }
 
     #[test]

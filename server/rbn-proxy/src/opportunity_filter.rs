@@ -144,7 +144,7 @@ mod tests {
     use std::io::Cursor;
 
     fn select(query: &str, calls: &[String]) -> Result<Option<OpportunityFilter>, String> {
-        OpportunityFilter::parse(&parse_query(&format!("/rbn?{}", query)).1, calls, true)
+        OpportunityFilter::parse(&parse_query(&format!("/rbn?{}", query)).unwrap().1, calls, true)
     }
 
     #[test]
@@ -157,7 +157,7 @@ mod tests {
                 .is_some()
         );
         assert!(
-            OpportunityFilter::parse(&parse_query("/rbn?filterVersion=1").1, &calls, false)
+            OpportunityFilter::parse(&parse_query("/rbn?filterVersion=1").unwrap().1, &calls, false)
                 .is_err()
         );
         for query in [

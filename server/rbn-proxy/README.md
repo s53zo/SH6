@@ -61,3 +61,7 @@ The production service is `rbn-proxy.service`, executable `/usr/local/lib/sh6/rb
 Real historical comparison on 20251129: EF8R, CQ9A and PJ2T returned identical records/counts to three single calls; one batch took 2.183 seconds versus 6.132 seconds combined for the single calls (warm daily ZIP cache, one observation).
 
 Deployment on 2026-11-05 passed public batch, existing live-feed, and SH6 ingestion checks. The pre-upgrade rollback copy is `/opt/SH6/rbn-proxy/backup-batch-20261105T130601Z` on S50DXS.
+
+## Input validation
+
+Single-call and batch queries use the same calendar validation. Either `date` or `days` accepts at most two distinct UTC dates since 1970. Repeated dates count once. Invalid tokens, malformed URL encoding and impossible calendar dates return 400 before admission. Missing or nonfinite numeric spot metadata is represented as JSON null.

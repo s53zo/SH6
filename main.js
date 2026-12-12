@@ -12183,9 +12183,20 @@
     return week ? `${key}-${week}` : key;
   }
 
-  function buildHourBucketMap(qsos, pointsByIndex = null, useUtcTimestamp = false) {
+  function comparisonHourMaps(slots, lists, wpx = false) {
+    // Use full log dates to keep late starters aligned through band and time filters.
+    const origins = multiplierOverviewRuntime ? comparisonChartOrigins(slots) : new Map();
+    const sharedStart = getFiniteTimestampRange(lists.map(list => list.qsos))?.min || 0;
+    return lists.map(({ qsos, pointsByIndex }, index) => {
+      const firstHour = Math.floor((origins.get(slots[index].id) ?? sharedStart) / 3600000);
+      return wpx ? buildWpxHourBucketMap(qsos, firstHour)
+        : buildHourBucketMap(qsos, pointsByIndex, false, firstHour);
+    });
+  }
+
+  function buildHourBucketMap(qsos, pointsByIndex = null, useUtcTimestamp = false, firstHour = null) {
     const map = new Map();
-    const firstHour = Math.floor((getFiniteTimestampRange([qsos])?.min || 0) / 3600000);
+    firstHour ??= Math.floor((getFiniteTimestampRange([qsos])?.min || 0) / 3600000);
     (qsos || []).forEach((q, idx) => {
       if (!Number.isFinite(q.ts)) return;
       const d = new Date(q.ts);
@@ -12240,9 +12251,9 @@
     return keys.sort((a, b) => position(a) - position(b));
   }
 
-  function buildWpxHourBucketMap(qsos) {
+  function buildWpxHourBucketMap(qsos, firstHour = null) {
     const map = new Map();
-    const firstHour = Math.floor((getFiniteTimestampRange([qsos])?.min || 0) / 3600000);
+    firstHour ??= Math.floor((getFiniteTimestampRange([qsos])?.min || 0) / 3600000);
     (qsos || []).forEach((q) => {
       if (!Number.isFinite(q?.ts)) return;
       const prefix = (q.wpxPrefix || '').trim().toUpperCase();
@@ -12392,7 +12403,7 @@
       getEffectivePointsByIndex(entry.snapshot.derived, entry.snapshot.qsoData?.qsos || []),
       range
     ));
-    const maps = filtered.map((entry) => buildHourBucketMap(entry.qsos, entry.pointsByIndex));
+    const maps = comparisonHourMaps(slots, filtered);
     const order = buildHourKeyOrderFromMapsList(maps, filtered.map((entry) => entry.qsos));
     if (!order.length) {
       const message = range ? 'No QSOs inside the locked time range.' : 'No QSOs to analyze.';
@@ -12473,7 +12484,7 @@
       getEffectivePointsByIndex(entry.snapshot.derived, entry.snapshot.qsoData?.qsos || []),
       range
     ));
-    const maps = filtered.map((entry) => buildHourBucketMap(entry.qsos, entry.pointsByIndex));
+    const maps = comparisonHourMaps(slots, filtered);
     const order = buildHourKeyOrderFromMapsList(maps, filtered.map((entry) => entry.qsos));
     if (!order.length) {
       const message = range ? 'No points inside the locked time range.' : 'No points to analyze.';
@@ -12566,7 +12577,7 @@
       null,
       range
     ));
-    const maps = filtered.map((entry) => buildWpxHourBucketMap(entry.qsos));
+    const maps = comparisonHourMaps(slots, filtered, true);
     const order = buildHourKeyOrderFromMapsList(maps, filtered.map((entry) => entry.qsos));
     if (!order.length) {
       const message = range ? 'No WPX QSOs inside the locked time range.' : 'No WPX QSOs to analyze.';
@@ -15597,7 +15608,9 @@
       const pointsByIndex = points ? getEffectivePointsByIndex(snapshot.derived, qsos) : null;
       return lock ? filterQsosAndPointsByTsRange(qsos, pointsByIndex, lock) : { qsos, pointsByIndex };
     });
-    const maps = lists.map(({ qsos, pointsByIndex }) => buildHourBucketMap(qsos, pointsByIndex, joined));
+    const maps = joined
+      ? lists.map(({ qsos, pointsByIndex }) => buildHourBucketMap(qsos, pointsByIndex, true))
+      : comparisonHourMaps(slots, lists);
     const metric = points ? 'points' : 'qsos';
     const value = bucket => bandKey
       ? ((points ? bucket.bandPoints : bucket.bands).get(bandKey) || 0)

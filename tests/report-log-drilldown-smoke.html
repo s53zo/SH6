@@ -28,7 +28,8 @@ const text = [
 ].join('\n');
 async function load(id) {
   const transfer = new win.DataTransfer();
-  transfer.items.add(new win.File([text], 'TK0C-' + id + '.log'));
+  const source = id === 'B' ? text.replace('2026-11-29 1425', '2026-11-30 1425') : text;
+  transfer.items.add(new win.File([source], 'TK0C-' + id + '.log'));
   const input = doc().getElementById(id === 'A' ? 'fileInput' : 'fileInputB');
   input.files = transfer.files;
   input.dispatchEvent(new win.Event('change', {bubbles:true}));
@@ -92,6 +93,10 @@ try {
   await wait(() => doc().querySelector(hourTotals));
   const count = [...doc().querySelectorAll(hourTotals)].reduce((sum, el) => sum + Number(el.textContent), 0);
   if (count !== 2) throw Error('The comparison hour sheet ignored the selected 20m band');
+  const finalHour = id => [...doc().querySelectorAll(`[data-report-slot="${id}"] .log-hour`)]
+    .find(el => Number(el.dataset.hour) === Date.UTC(2026, 11, 6, 14) / 3600000);
+  const finalKey = id => finalHour(id)?.closest('tr')?.dataset.compareRowKey;
+  if (!finalKey('A') || finalKey('A') !== finalKey('B')) throw Error('Late starter shifted the second Sunday');
   doc().querySelector(hourTotals).click();
   await wait(() => /Log A: 0 QSOs.*Log B: 1 QSOs/.test(view()));
   await report('Qs per station');

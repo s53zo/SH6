@@ -100,7 +100,7 @@
         document.body.appendChild(scrollFixture);
         const compactController = virtualTableModule.mountVirtualTable({
           scrollHost: scrollFixture, tableBody: scrollFixture.querySelector('tbody'),
-          rows: Array.from({length:200},(_,i)=>`<tr><td style="padding:0;font:12px/16px sans-serif">${i}</td></tr>`),
+          rows: Array.from({length:200},(_,i)=>`<tr><td style="padding:0;font:12px/16px sans-serif"><a href="#">${i}</a></td></tr>`),
           rowHeight:30, overscan:2, columnCount:1
         });
         scrollFixture.scrollTop = 45*30;
@@ -112,6 +112,11 @@
           compactRows.every(row=>Math.abs(row.getBoundingClientRect().height-30)<1)
           && compactRows[0].getBoundingClientRect().top<=viewport.top
           && compactRows.at(-1).getBoundingClientRect().bottom>=viewport.bottom);
+        compactRows[5].querySelector('a').focus({preventScroll:true});
+        scrollFixture.scrollTop += 30;
+        scrollFixture.dispatchEvent(new Event('scroll'));
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        add('Scrolling preserves focus on the same visible contact', document.activeElement.textContent === compactRows[5].textContent);
         compactController.destroy();
         scrollFixture.remove();
 

@@ -231,6 +231,10 @@ export function mountVirtualTable(config = {}) {
 
     if (bottomSpacer) fragment.append(bottomSpacer);
 
+    const active = documentRef.activeElement;
+    const focusedCell = tableBody.contains(active) ? active.closest('td') : null;
+    const focusedRow = focusedCell?.parentElement?.getAttribute('aria-rowindex');
+    const controlIndex = focusedCell ? [...focusedCell.querySelectorAll('a, button')].indexOf(active) : -1;
     tableBody.replaceChildren(fragment);
     // Spacer arithmetic assumes this minimum height. Compact theme cells must
     // not shrink real rows below it, leaving unrendered gaps in the viewport.
@@ -241,6 +245,17 @@ export function mountVirtualTable(config = {}) {
         row.style.height = `${state.rowHeight}px`;
       }
     });
+    if (focusedRow && controlIndex >= 0) {
+      const row = tableBody.querySelector(`tr[aria-rowindex="${focusedRow}"]`);
+      const replacement = row?.cells[focusedCell.cellIndex]?.querySelectorAll('a, button')[controlIndex];
+      if (replacement) {
+        replacement.focus({ preventScroll: true });
+      } else {
+        // A newly visible row is a better Tab starting point than the page header.
+        const firstVisible = leadingRows + range.visibleStart + 1;
+        tableBody.querySelector(`tr[aria-rowindex="${firstVisible}"] a, tr[aria-rowindex="${firstVisible}"] button`)?.focus({ preventScroll: true });
+      }
+    }
   }
 
   function render(force = false) {

@@ -6,7 +6,8 @@ let printableHtml='';
 const check=(name,value)=>{checks.push({name,passed:Boolean(value)});if(!value)throw new Error(name);};
 const wait=async fn=>{const end=Date.now()+30000;while(Date.now()<end){if(fn())return;await new Promise(r=>setTimeout(r,80));}throw new Error('Timeout');};
 try {
- const frame=document.getElementById('app');await new Promise(r=>frame.addEventListener('load',r,{once:true}));
+ const frame=document.getElementById('app');
+ await wait(()=>frame.contentWindow.SH6 && frame.contentDocument.readyState==='complete');
  const win=frame.contentWindow,doc=frame.contentDocument;
  // Exercise export creation without saving test files to the user's Downloads.
  const testDownloads=[],nativeAnchorClick=win.HTMLAnchorElement.prototype.click;
@@ -20,7 +21,10 @@ try {
  lines.push('END-OF-LOG:');const text=lines.join('\n');
  const upload=async id=>{const dt=new win.DataTransfer();dt.items.add(new win.File([text],`dual-${id}.log`));const input=doc.getElementById(id==='A'?'fileInput':`fileInput${id}`);input.files=dt.files;input.dispatchEvent(new win.Event('change',{bubbles:true}));await wait(()=>win.SH6.getSlotById(id)?.qsoData?.qsos?.length===16);};
  const report=async title=>{await wait(()=>doc.getElementById('viewContainer').getAttribute('aria-busy')!=='true');const el=Array.from(doc.querySelectorAll('#navList [data-index]')).find(el=>el.textContent.trim()===title);if(!el)throw new Error(title);el.click();await wait(()=>doc.getElementById('viewTitle').textContent.trim()===title && doc.getElementById('viewContainer').getAttribute('aria-busy')==='false');};
+ const stage=name=>document.getElementById('status').dataset.stage=name;
+ stage('upload-A');
  await upload('A');await report('RUN vs S&P vs INBAND');
+ await wait(()=>doc.querySelector('.operating-time-image[data-slot="A"][data-format="png"]'));
  for (const format of ['jpg','png']) {
   const button=doc.querySelector(`.operating-time-image[data-format="${format}"]`);
   check(`${format} timeline download button available`,Boolean(button));
@@ -36,10 +40,13 @@ try {
   check(`${type} encoding succeeds`,blob?.type===type && blob.size>1000);
  }
 
+ stage('comparison');
  const compare=doc.querySelector('input[name="compareCount"][value="4"]');compare.checked=true;compare.dispatchEvent(new win.Event('change',{bubbles:true}));
- await wait(()=>doc.getElementById('fileInputD'));
+ await wait(()=>doc.body.classList.contains('compare-count-4'));
  for(const id of ['B','C','D'])await upload(id);
  await report('RUN vs S&P vs INBAND');
+ // The title can still match the earlier one-log render during an asynchronous comparison redraw.
+ await wait(()=>doc.querySelector('.operating-time-image[data-slot="D"][data-format="png"]'));
  check('each comparison timeline has JPG and PNG buttons',doc.querySelectorAll('.operating-time-image').length===8);
  for(const id of ['A','B','C','D']) {
   const before=testDownloads.length;

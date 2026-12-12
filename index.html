@@ -382,7 +382,10 @@
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
-    gtag('config', 'G-N11FPFQNJG');
+    gtag('config', 'G-N11FPFQNJG', {
+      page_location: location.origin + location.pathname,
+      page_referrer: ''
+    });
     window.addEventListener('load', function loadAnalytics() {
       var script = document.createElement('script');
       script.async = true;

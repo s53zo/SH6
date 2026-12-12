@@ -75,6 +75,10 @@
     inputB.files = transferB.files;
     inputB.dispatchEvent(new win.Event('change', { bubbles: true }));
     await waitFor(() => win.SH6.getSlotById('B')?.qsoData?.qsos?.length === 3);
+    // The CBF input omits the entry category. Complete the dialog before testing keyboard focus.
+    const category = await waitFor(() => doc.querySelector('.log-category-dialog[data-slot="B"][open]'));
+    category.querySelector('button[value="apply"]').click();
+    await waitFor(() => !category.isConnected);
     await clickReport('Log');
     const compareHeaders = Array.from(doc.querySelectorAll('.compare-log-table tr.thc')).at(-1)?.querySelectorAll('th') || [];
     check('Compare Log keeps Radio as each slot’s final available column', Array.from(compareHeaders).filter((el) => el.textContent.trim() === 'Radio').length === 2 && Array.from(compareHeaders).at(-1)?.textContent.trim() === 'Radio');
@@ -115,7 +119,10 @@
     compareSettings.open = true;
     const syncControl = compareSettings.querySelector('[data-compare-toggle="sync"]');
     const previousSync = syncControl.getAttribute('aria-pressed');
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    frame.focus();
     syncControl.focus();
+    check('Sync control receives focus before activating it', doc.activeElement === syncControl);
     syncControl.click();
     await waitFor(() => doc.querySelector('[data-compare-toggle="sync"]')?.getAttribute('aria-pressed') !== previousSync
       && doc.getElementById('viewContainer').getAttribute('aria-busy') === 'false');

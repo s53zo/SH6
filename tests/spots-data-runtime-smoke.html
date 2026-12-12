@@ -252,6 +252,7 @@
           if (String(url).startsWith('https://rbn.example.test/query')) {
             if (rbnUnavailable) return new Response(null, {status: 500});
             return new Response(JSON.stringify({
+              call: 'S55OO',
               total: 2,
               totalOfUs: 1,
               totalByUs: 1,

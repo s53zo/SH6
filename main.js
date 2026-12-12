@@ -623,7 +623,21 @@
     };
   }
 
+  // Start before reading the file or requesting the archive. A later selection
+  // or reset invalidates all earlier work for this slot, including errors.
+  const slotLoads = new Map();
+  function beginSlotLoad(slotId) {
+    const token = Symbol();
+    slotLoads.set(String(slotId || 'A').toUpperCase(), token);
+    return token;
+  }
+
+  function isCurrentSlotLoad(slotId, token) {
+    return slotLoads.get(String(slotId || 'A').toUpperCase()) === token;
+  }
+
   function resetMainSlot() {
+    beginSlotLoad('A');
     clearOpportunityPropagation();
     propagationUI?.stop('A');
     closeCategoryPrompt('A');
@@ -655,15 +669,17 @@
   }
 
   function resetCompareSlot(slotId) {
+    beginSlotLoad(slotId);
     const idx = COMPARE_SLOT_IDS.indexOf(String(slotId || '').toUpperCase());
     if (idx < 0) return;
     clearOpportunityPropagation();
     propagationUI?.stop(COMPARE_SLOT_IDS[idx]);
     closeCategoryPrompt(COMPARE_SLOT_IDS[idx]);
-    if (state.compareSlots[idx]) {
-      state.compareSlots[idx].analysisSeq = (state.compareSlots[idx].analysisSeq || 0) + 1;
-    }
+    // Keep versions monotonic across resets so queued worker messages cannot
+    // match a replacement just because both are the first log in this slot.
+    const resetVersion = (state.compareSlots[idx]?.logVersion || 0) + 1;
     state.compareSlots[idx] = createEmptyCompareSlot();
+    state.compareSlots[idx].logVersion = resetVersion;
     clearOpportunityRbn();
     multiplierOpportunitiesModelCache = null;
     clearEngineCompareSlots([String(slotId || '').toUpperCase()]);
@@ -1121,37 +1137,104 @@
     `;
   }
 
-  function migrateSessionPayload(raw) {
-    if (!raw || typeof raw !== 'object') return null;
+  function migrateSessionPayload(raw, fromPermalink = false) {
+    const record = value => value && typeof value === 'object' && !Array.isArray(value);
+    const invalid = () => { throw new Error('Invalid or unsupported SH6 session.'); };
+    if (!record(raw)) invalid();
     const payload = { ...raw };
-    const version = Number.isFinite(payload.version) ? payload.version : 0;
-    if (version <= 0) {
-      if (!payload.slots && payload.compareSlots) {
-        payload.slots = payload.compareSlots;
-      }
-      if (payload.filters && !payload.logFilters) {
-        payload.logFilters = payload.filters;
-      }
+    const version = payload.version === undefined ? 0 : payload.version;
+    if (!Number.isInteger(version) || version < 0 || version > SESSION_VERSION) invalid();
+    if (version === 0) {
+      payload.slots ??= payload.compareSlots;
+      payload.logFilters ??= payload.filters;
       payload.version = 1;
+    }
+    if (!Array.isArray(payload.slots) || !payload.slots.length || payload.slots.length > 4) invalid();
+    if (payload.compareCount != null && ![1, 2, 3, 4].includes(payload.compareCount)) invalid();
+    if (payload.logFilters != null && !record(payload.logFilters)) invalid();
+    for (const key of ['globalBandFilter', 'globalRadioFilter']) {
+      if (payload[key] != null && typeof payload[key] !== 'string') invalid();
+    }
+    const ids = new Set();
+    for (const slot of payload.slots) {
+      if (!record(slot) || typeof slot.id !== 'string' || !/^[ABCD]$/i.test(slot.id)) invalid();
+      const id = slot.id.toUpperCase();
+      if (ids.has(id)) invalid();
+      ids.add(id);
+      if (slot.empty != null && typeof slot.empty !== 'boolean') invalid();
+      if (slot.file != null && !record(slot.file)) invalid();
+      if (slot.file?.name != null && typeof slot.file.name !== 'string') invalid();
+      for (const key of ['rawText', 'rawBytesBase64', 'archivePath']) {
+        if (slot[key] != null && typeof slot[key] !== 'string') invalid();
+      }
+      if (slot.sourceType != null && !['archive', 'local'].includes(slot.sourceType)) invalid();
+      if (slot.empty) {
+        if (slot.rawText || slot.archivePath) invalid();
+      } else if (!slot.rawText && !slot.archivePath && !(fromPermalink && slot.sourceType === 'local')) {
+        // A slot ID alone cannot establish the identity of a cached local file.
+        invalid();
+      }
     }
     return payload;
   }
 
+  let sessionFileRead = 0;
+  async function readSessionFile(file) {
+    const read = ++sessionFileRead;
+    const before = ['A', 'B', 'C', 'D'].map(id => [id, slotLoads.get(id)]);
+    const text = await file.text();
+    if (read !== sessionFileRead || before.some(([id, token]) => !isCurrentSlotLoad(id, token))) return false;
+    await applySessionPayload(JSON.parse(text));
+    return true;
+  }
+
+  async function prepareSessionSlots(payload, analysisMode, fromPermalink) {
+    const slots = new Map(payload.slots.map(slot => [slot.id.toUpperCase(), slot]));
+    const plan = ['A', 'B', 'C', 'D'].map(id => ({
+      id, data: slots.get(id), token: beginSlotLoad(id)
+    }));
+    for (const entry of plan) {
+      const { id, data } = entry;
+      if (!data || data.empty || (fromPermalink && data.sourceType === 'local')) continue;
+      const path = data.archivePath || '';
+      const text = data.rawText || (await fetchArchiveLogText(path))?.text;
+      if (!text) throw new Error('Could not read the session log for slot ' + id);
+      const filename = data.file?.name || path.split('/').pop() || id + '.log';
+      entry.prepared = await prepareSlotLog(id, text, filename, data.file?.size || text.length,
+        data.rawText ? 'Session' : 'Archive', path, {
+          analysisMode, entryCategory: data.file?.entryCategory,
+          scoringRuleOverride: data.scoringRuleOverride || '',
+          rawBytes: decodeRawBytes(data.rawBytesBase64)
+        });
+      if (!entry.prepared) throw new Error('Could not analyze the session log for slot ' + id);
+    }
+    return plan;
+  }
+
   async function applySessionPayload(payload, options = {}) {
-    const migrated = migrateSessionPayload(payload);
-    if (!migrated || typeof migrated !== 'object') return;
     const shouldShowRestoreOverlay = options.fromPermalink === true;
-    clearAnalysisModeSuggestion();
+    const migrated = migrateSessionPayload(payload, shouldShowRestoreOverlay);
     const hadAnalysisMode = Object.prototype.hasOwnProperty.call(migrated, 'analysisMode');
     const pendingPermalinkLocalUploads = [];
     if (shouldShowRestoreOverlay) {
       showSessionRestoreOverlay('Restoring permalink...', 'SH6 is loading logs and rebuilding the session view.');
     }
-    state.sessionNotice = [];
-    state.allCallsignsSlot = '';
-    state.allCallsignsCountryFilter = '';
     try {
-      state.analysisMode = normalizeAnalysisMode(migrated.analysisMode) || ANALYSIS_MODE_DEFAULT;
+      const analysisMode = normalizeAnalysisMode(migrated.analysisMode) || ANALYSIS_MODE_DEFAULT;
+      const plan = await prepareSessionSlots(migrated, analysisMode, shouldShowRestoreOverlay);
+      if (plan.some(({ id, token }) => !isCurrentSlotLoad(id, token))) {
+        throw new Error('Session restore superseded by a newer load.');
+      }
+      // A reference dataset may have changed while the other slots were loading.
+      // Refresh all staged results before replacing any slot, then commit without yielding.
+      for (const { prepared } of plan) {
+        if (prepared) refreshPreparedSlotLog(prepared, analysisMode);
+      }
+      clearAnalysisModeSuggestion();
+      state.sessionNotice = [];
+      state.allCallsignsSlot = '';
+      state.allCallsignsCountryFilter = '';
+      state.analysisMode = analysisMode;
       state.compareScoreMode = normalizeCompareScoreMode(migrated.compareScoreMode);
       const opportunitySettings = migrated.multiplierOpportunities || {};
       state.multiplierOverview = getSessionCodec().normalizeMultiplierSettings(migrated.multiplierOverview);
@@ -1210,10 +1293,7 @@
       const restoredRadioFilter = state.globalRadioFilter || state.logRadioFilter || '';
       state.globalRadioFilter = restoredRadioFilter;
       state.logRadioFilter = restoredRadioFilter;
-      const slotPayloads = Array.isArray(migrated.slots) ? migrated.slots : [];
-      const payloadMap = new Map(slotPayloads.map((s) => [String(s.id || '').toUpperCase(), s]));
-      for (const id of ['A', 'B', 'C', 'D']) {
-        const data = payloadMap.get(id);
+      for (const { id, data, prepared, token } of plan) {
         if (!data || data.empty) {
           if (id === 'A') resetMainSlot();
           else resetCompareSlot(id);
@@ -1235,42 +1315,8 @@
           else resetCompareSlot(id);
           continue;
         }
-        if (data.rawText) {
-          await applyLoadedLogToSlot(id, data.rawText, data.file?.name || `${id}.log`, data.file?.size || data.rawText.length, 'Session', null, data.archivePath || '', {
-            deferUiRefresh: true,
-            entryCategory: data.file?.entryCategory, scoringRuleOverride: data.scoringRuleOverride || '',
-            rawBytes: decodeRawBytes(data.rawBytesBase64)
-          });
-          applySpotSettings(getSlotById(id), data);
-          continue;
-        }
-        if (data.sourceType === 'local') {
-          const cachedRaw = await loadDurableRawLog(id);
-          if (cachedRaw && cachedRaw.text) {
-            await applyLoadedLogToSlot(id, cachedRaw.text, data.file?.name || `${id}.log`, data.file?.size || cachedRaw.text.length, 'Autosave', null, data.archivePath || '', {
-              deferUiRefresh: true,
-              entryCategory: data.file?.entryCategory, scoringRuleOverride: data.scoringRuleOverride || '',
-              rawBytes: decodeRawBytes(cachedRaw.rawBytesBase64)
-            });
-            applySpotSettings(getSlotById(id), data);
-            continue;
-          }
-        }
-        if (data.archivePath) {
-          const result = await fetchArchiveLogText(data.archivePath);
-          if (result && result.text) {
-            const name = data.file?.name || data.archivePath.split('/').pop() || `${id}.log`;
-            await applyLoadedLogToSlot(id, result.text, name, result.text.length, 'Archive', null, data.archivePath, {
-              deferUiRefresh: true,
-              entryCategory: data.file?.entryCategory, scoringRuleOverride: data.scoringRuleOverride || ''
-            });
-            applySpotSettings(getSlotById(id), data);
-          } else {
-            state.sessionNotice.push(`Failed to load archive log for slot ${id}.`);
-            if (id === 'A') resetMainSlot();
-            else resetCompareSlot(id);
-          }
-        }
+        commitPreparedSlotLog(prepared, null, { deferUiRefresh: true, preflighted: true, loadToken: token });
+        applySpotSettings(getSlotById(id), data);
       }
       state.allCallsignsSlot = migrated.logFilters?.callsignsSlot || '';
       state.allCallsignsCountryFilter = migrated.logFilters?.callsignsCountry || '';
@@ -1708,9 +1754,21 @@
   }
 
   function trackEvent(name, params) {
-    if (typeof window.gtag === 'function') {
-      window.gtag('event', name, params || {});
+    if (typeof window.gtag !== 'function') return;
+    // Keep uploaded identifiers, filenames, paths and free-form errors out of analytics.
+    const safe = {};
+    for (const key of ['compareCount', 'compare_count', 'qso_count', 'qtc_count', 'cohort_rows']) {
+      if (Number.isSafeInteger(params?.[key]) && params[key] >= 0) safe[key] = params[key];
     }
+    for (const [key, values] of Object.entries({
+      slot: ['A', 'B', 'C', 'D'], log_slot: ['A', 'B', 'C', 'D'],
+      compare: ['yes', 'no'], method: ['clipboard', 'download', 'prompt'],
+      source: ['Archive', 'Session', 'Uploaded', 'Demo', 'Dropped'],
+      log_type: ['CABRILLO', 'ADIF', 'CBF', 'EDI'], export_type: ['items', 'series']
+    })) {
+      if (values.includes(params?.[key])) safe[key] = params[key];
+    }
+    window.gtag('event', name, safe);
   }
 
   const dom = {
@@ -2204,6 +2262,8 @@
               return client.queryRowsByCallsign(callsign);
             },
             fetchArchiveLogText,
+            beginSlotLoad,
+            isCurrentSlotLoad,
             applyLoadedLogToSlot
           });
           return archiveSearchRuntime;
@@ -2349,6 +2409,8 @@
             trackEvent,
             setCompareCount,
             setSlotAction,
+            beginSlotLoad,
+            isCurrentSlotLoad,
             applyLoadedLogToSlot,
             getStatusElBySlot
           });
@@ -3077,10 +3139,6 @@
     return getStorageRuntime().ensureDurableStorageReady();
   }
 
-  async function loadDurableRawLog(slotId) {
-    return getStorageRuntime().loadDurableRawLog(slotId);
-  }
-
   function persistDurableSlotLog(slotId, slot, text) {
     return getStorageRuntime().persistDurableSlotLog(slotId, slot, text);
   }
@@ -3240,7 +3298,7 @@
     const scoringSource = state.scoringSource || '';
     const scoringStatus = state.scoringStatus || 'pending';
     const scoringError = state.scoringError || '';
-    const analysisMode = state.analysisMode || ANALYSIS_MODE_DEFAULT;
+    const analysisMode = options.analysisMode || state.analysisMode || ANALYSIS_MODE_DEFAULT;
     const callsignGridCache = state.callsignGridCache instanceof Map ? state.callsignGridCache : null;
     const cached = analysisResourcesCache;
     if (!cached
@@ -3288,7 +3346,7 @@
   }
 
   async function analyzeLogWithEngine(text, filename, context = {}, slotId = '') {
-    const analysis = buildAnalysisResourcesPayload();
+    const analysis = buildAnalysisResourcesPayload({ analysisMode: context.analysisMode });
     const analysisResourceVersion = Number.isFinite(analysis.__analysisResourceVersion) ? analysis.__analysisResourceVersion : null;
     const startedAt = performanceNow();
     try {
@@ -3432,8 +3490,11 @@
 
   function withStaticVirtualTableRender(fn) {
     integrityStaticDepth++;
-    try {return invokeOptionalRuntime('retained runtime', () => getRetainedRuntime().withStaticVirtualTableRender(fn), (typeof fn === 'function' ? fn() : undefined));}
-    finally {integrityStaticDepth--;}
+    try {
+      return getRetainedRuntime().withStaticVirtualTableRender(fn);
+    } finally {
+      integrityStaticDepth--;
+    }
   }
 
   function renderRetainedVirtualTable(reportId, options = {}) {
@@ -3812,7 +3873,7 @@
         const key = `${entry.slot.logVersion || 0}|${derivedRecomputeSeq}|${analysisResourcesVersion}|${radio}`;
         let cached = entry.slot.radioDerivedCache.get(key);
         if (!cached) {
-          const qsos = getRadioRuntime().filterQsosByRadio(source, radio);
+          const qsos = getRadioRuntime().filterQsosByRadio(source, radio).map(copyReportRecord);
           const derived = buildDerived(qsos, {
             logFile: entry.slot.logFile,
             sourcePath: entry.slot.logFile?.path || '',
@@ -5185,6 +5246,9 @@
   function makeTablesSortable(container) {
     const tables = Array.from(container.querySelectorAll('table.mtc, table.log-table'));
     tables.forEach((table) => {
+      // These rows belong to the virtual model and are mounted after binding.
+      // Reordering a snapshot of the DOM cannot sort the complete report.
+      if (Array.from(table.tBodies).some(body => body.hasAttribute('data-virtual-body'))) return;
       const rows = Array.from(table.rows);
       if (!rows.length) return;
       let dataRowSeen = false;
@@ -5219,8 +5283,15 @@
         th.dataset.sortableReady = '1';
         th.dataset.sortCol = String(colIndex);
         th.classList.add('sortable');
-        const inner = th.innerHTML;
-        th.innerHTML = `<button type="button" class="sort-link" aria-label="Sort by ${label}">${inner}<span class="sort-indicator"></span></button>`;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'sort-link';
+        button.setAttribute('aria-label', 'Sort by ' + label);
+        button.append(...th.childNodes);
+        const indicator = document.createElement('span');
+        indicator.className = 'sort-indicator';
+        button.append(indicator);
+        th.append(button);
       });
 
       const handleSortClick = (evt) => {
@@ -5234,9 +5305,11 @@
         const order = th.dataset.sortOrder === 'asc' ? 'desc' : 'asc';
         headerCells.forEach((cell) => {
           if (cell.dataset.sortOrder) delete cell.dataset.sortOrder;
+          cell.removeAttribute('aria-sort');
           cell.classList.remove('sorted-asc', 'sorted-desc');
         });
         th.dataset.sortOrder = order;
+        th.setAttribute('aria-sort', order === 'asc' ? 'ascending' : 'descending');
         th.classList.toggle('sorted-asc', order === 'asc');
         th.classList.toggle('sorted-desc', order === 'desc');
 
@@ -6726,6 +6799,7 @@
 
   async function loadLogFile(file, slotId, statusEl, sourceLabel) {
     if (!file) return;
+    const loadToken = beginSlotLoad(slotId);
     if (!isSupportedLogFile(file)) {
       if (statusEl) statusEl.textContent = `Unsupported file type. Please use ${LOG_EXTENSIONS_LABEL}.`;
       showInvalidFileAlert(`Invalid file type. Please upload ${LOG_EXTENSIONS_LABEL}.`);
@@ -6741,6 +6815,7 @@
       const startedAt = performanceNow();
       recordPerformanceEvent('file_load_start', { inputBytes: Number(file.size) || 0, slotId: String(slotId || 'A') });
       const fileBytes = await file.arrayBuffer();
+      if (!isCurrentSlotLoad(slotId, loadToken)) return null;
       const isEdiFile = /\.edi$/i.test(String(file.name || ''));
       const text = new TextDecoder(isEdiFile ? 'windows-1252' : 'utf-8', { fatal: false }).decode(fileBytes);
       recordPerformanceEvent('file_read_ready', {
@@ -6750,15 +6825,9 @@
       });
       const pending = permalinkLogPromptQueue.find(entry => entry.id === String(slotId || 'A').toUpperCase());
       const parsed = await applyLoadedLogToSlot(slotId, text, file.name, file.size, sourceLabel || 'Uploaded', statusEl, undefined, {
-        rawBytes: fileBytes, entryCategory: pending?.settings?.file?.entryCategory, scoringRuleOverride: pending?.settings?.scoringRuleOverride
+        loadToken, rawBytes: fileBytes, entryCategory: pending?.settings?.file?.entryCategory, scoringRuleOverride: pending?.settings?.scoringRuleOverride
       });
-      if (parsed && parsed.type === 'unknown') {
-        showInvalidFileAlert('Invalid log file. The format could not be recognized.');
-        return null;
-      } else if (parsed && parsed.qsos && parsed.qsos.length === 0) {
-        showInvalidFileAlert('No QSOs parsed. Check that the file is a valid EDI, ADIF, CBF, or Cabrillo log.');
-        return null;
-      }
+      if (!isCurrentSlotLoad(slotId, loadToken)) return null;
       if (parsed && pending) {
         applySpotSettings(getSlotById(slotId), pending.settings);
         resolvePermalinkLogPromptForSlot(slotId);
@@ -6768,11 +6837,12 @@
       }
       return parsed || null;
     } catch (err) {
+      if (!isCurrentSlotLoad(slotId, loadToken)) return null;
       console.error('File parse failed:', err);
       if (statusEl) {
         statusEl.textContent = `Failed to parse ${file.name}: ${err && err.message ? err.message : 'unknown error'}`;
       }
-      showInvalidFileAlert('Failed to read the log file. Please try a different file.');
+      showInvalidFileAlert(err?.name === 'InvalidLogError' ? err.message : 'Failed to read the log file. Please try a different file.');
       return null;
     }
   }
@@ -6856,7 +6926,7 @@
     runEngineTask('clearCompareSlots', { slotIds: Array.isArray(slotIds) ? slotIds : [] }).catch(() => {});
   }
 
-function syncEngineCompareLogForSlot(slot) {
+  function syncEngineCompareLogForSlot(slot) {
     if (!slot?.qsoData || !Array.isArray(slot.qsoData.qsos)) return;
     if (!ensureEngineTaskWorker()) return;
     const compareIndex = state.compareSlots.indexOf(slot);
@@ -6906,13 +6976,79 @@ function syncEngineCompareLogForSlot(slot) {
     }).catch(error => console.error('Log category selection failed', error));
   }
 
-  async function applyLoadedLogToSlot(slotId, text, filename, size, sourceLabel, statusEl, sourcePath, renderOptions = {}) {
-    const loadStartedAt = performanceNow();
-    const safeSize = Number.isFinite(size) ? size : text.length;
+  let nextAnalysisStage = 0;
+  async function prepareSlotLog(slotId, text, filename, size, sourceLabel, sourcePath, renderOptions = {}) {
     const slotKey = String(slotId || 'A').toUpperCase();
-    const deferUiRefresh = renderOptions && renderOptions.deferUiRefresh === true;
-    const target = getSlotById(slotId);
+    const loadStartedAt = performanceNow();
+    const logFile = { name: filename, size: Number.isFinite(size) ? size : text.length, source: sourceLabel || '' };
+    if (renderOptions.entryCategory) logFile.entryCategory = renderOptions.entryCategory;
+    if (sourcePath) logFile.path = sourcePath;
+    if (sourcePath?.startsWith('RECONSTRUCTED_LOGS/')) logFile.reconstructed = true;
+    const analysisMode = renderOptions.analysisMode || state.analysisMode;
+    const scoringRuleOverride = renderOptions.scoringRuleOverride === 'standard'
+      ? 'standard' : normalizeScoringRuleOverride(renderOptions.scoringRuleOverride);
+    const stageId = ++nextAnalysisStage;
+    const analyzed = await analyzeLogWithEngine(text, filename, {
+      logFile, sourcePath: sourcePath || '', analysisMode, scoringRuleOverride, stageId
+    }, slotKey);
+    const qsoData = analyzed?.qsoData;
+    if (!qsoData || qsoData.type === 'unknown' || !qsoData.qsos?.length) {
+      const error = new Error(!qsoData || qsoData.type === 'unknown'
+        ? 'Invalid log file. The format could not be recognized.'
+        : 'No QSOs parsed. Check that the file is a valid EDI, ADIF, CBF, or Cabrillo log.');
+      error.name = 'InvalidLogError';
+      throw error;
+    }
+    const bytes = renderOptions.rawBytes;
+    const rawLogBytes = bytes instanceof ArrayBuffer ? new Uint8Array(bytes)
+      : ArrayBuffer.isView(bytes) ? new Uint8Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)) : null;
+    return {
+      slotKey, loadStartedAt, logFile, analysisMode, scoringRuleOverride, stageId,
+      text, rawLogBytes, qsoData, derived: analyzed.derived,
+      resourceVersion: analyzed.__analysisResourceVersion, worker: analyzed.__engineTaskSource === 'worker'
+    };
+  }
+
+  async function applyLoadedLogToSlot(slotId, text, filename, size, sourceLabel, statusEl, sourcePath, renderOptions = {}) {
+    const loadToken = renderOptions.loadToken ?? beginSlotLoad(slotId);
+    if (!isCurrentSlotLoad(slotId, loadToken)) return null;
+    const status = statusEl || getStatusElBySlot(slotId);
+    if (status) status.textContent = `Analyzing ${filename} (${formatNumberSh6(size ?? text.length)} bytes)...`;
+    let prepared;
+    try {
+      prepared = await prepareSlotLog(slotId, text, filename, size, sourceLabel, sourcePath, renderOptions);
+    } catch (error) {
+      if (!isCurrentSlotLoad(slotId, loadToken)) return null;
+      if (status) status.textContent = 'Failed to parse log.';
+      throw error;
+    }
+    return commitPreparedSlotLog(prepared, status, { ...renderOptions, loadToken });
+  }
+
+  function refreshPreparedSlotLog(prepared, analysisMode = state.analysisMode) {
+    const resources = buildAnalysisResourcesPayload({ analysisMode });
+    if (prepared.derived && prepared.analysisMode === analysisMode
+      && prepared.resourceVersion === resources.__analysisResourceVersion) return;
+    const { logFile, scoringRuleOverride, qsoData } = prepared;
+    prepared.derived = getAnalysisCore().buildDerived(qsoData.qsos, {
+      logFile, analysisMode, scoringRuleOverride,
+      qtcs: qsoData.qtcs || [], events: qsoData.events || qsoData.qsos
+    }, resources);
+    prepared.analysisMode = analysisMode;
+    prepared.resourceVersion = resources.__analysisResourceVersion;
+    prepared.worker = false;
+  }
+
+  function commitPreparedSlotLog(prepared, statusEl = null, renderOptions = {}) {
+    const { slotKey, loadStartedAt, logFile, scoringRuleOverride, text, rawLogBytes, qsoData } = prepared;
+    const { name: filename, size: safeSize, source: sourceLabel, path: sourcePath } = logFile;
+    const slotId = slotKey;
+    const loadToken = renderOptions.loadToken ?? beginSlotLoad(slotKey);
+    if (!isCurrentSlotLoad(slotKey, loadToken)) return null;
+    const target = getSlotById(slotKey);
     if (!target) return null;
+    const deferUiRefresh = renderOptions.deferUiRefresh === true;
+    if (!renderOptions.preflighted) refreshPreparedSlotLog(prepared);
     clearOpportunityPropagation();
     clearOpportunityRbn();
     propagationUI?.stop(slotKey);
@@ -6924,13 +7060,15 @@ function syncEngineCompareLogForSlot(slot) {
     target.spotsState = createSpotsState();
     target.rbnState = createRbnState();
     target.apiEnrichment = createApiEnrichmentState();
-    const reconstructed = typeof sourcePath === 'string' && sourcePath.startsWith('RECONSTRUCTED_LOGS/');
-    target.logFile = { name: filename, size: safeSize, source: sourceLabel || '' };
-    analyzingPropagationFiles.add(target.logFile);
     closeCategoryPrompt(slotKey);
-    if (renderOptions.entryCategory) target.logFile.entryCategory = renderOptions.entryCategory;
-    if (sourcePath) target.logFile.path = sourcePath;
-    if (reconstructed) target.logFile.reconstructed = true;
+    target.logFile = logFile;
+    target.rawLogText = text;
+    target.rawLogBytes = rawLogBytes;
+    target.scoringRuleOverride = scoringRuleOverride;
+    target.analysisSeq = (target.analysisSeq || 0) + 1;
+    target.logVersion = (target.logVersion || 0) + 1;
+    target.qsoData = qsoData;
+    target.derived = prepared.derived;
     target.logPage = 0;
     if (target === state) {
       state.notInMasterPage = 0;
@@ -6941,50 +7079,6 @@ function syncEngineCompareLogForSlot(slot) {
       state.competitorCoach = createCompetitorCoachState(state.competitorCoach);
     }
     const statusTarget = statusEl || getStatusElBySlot(slotId);
-    target.rawLogText = text;
-    target.rawLogBytes = renderOptions?.rawBytes instanceof ArrayBuffer
-      ? new Uint8Array(renderOptions.rawBytes)
-      : (ArrayBuffer.isView(renderOptions?.rawBytes)
-        ? new Uint8Array(renderOptions.rawBytes.buffer.slice(renderOptions.rawBytes.byteOffset, renderOptions.rawBytes.byteOffset + renderOptions.rawBytes.byteLength))
-        : null);
-    target.scoringRuleOverride = renderOptions?.scoringRuleOverride === 'standard'
-      ? 'standard'
-      : normalizeScoringRuleOverride(renderOptions?.scoringRuleOverride);
-    const analysisSeq = (target.analysisSeq || 0) + 1;
-    const slotLogVersion = (target.logVersion || 0) + 1;
-    target.analysisSeq = analysisSeq;
-    target.logVersion = slotLogVersion;
-    if (statusTarget) statusTarget.textContent = `Analyzing ${filename} (${formatNumberSh6(safeSize)} bytes)...`;
-    const analyzed = await analyzeLogWithEngine(text, filename, {
-      logFile: target.logFile,
-      sourcePath: target.logFile?.path || '',
-      analysisMode: state.analysisMode,
-      scoringRuleOverride: target.scoringRuleOverride,
-      slotLogVersion
-    }, slotKey);
-    if (target.analysisSeq !== analysisSeq) return null;
-    target.qsoData = analyzed?.qsoData || { type: 'unknown', qsos: [] };
-    const analyzedResourceVersion = Number.isFinite(analyzed?.__analysisResourceVersion)
-      ? analyzed.__analysisResourceVersion
-      : null;
-    const latestResourceVersion = Number.isFinite(buildAnalysisResourcesPayload().__analysisResourceVersion)
-      ? buildAnalysisResourcesPayload().__analysisResourceVersion
-      : null;
-    const derivedContext = {
-      logFile: target.logFile,
-      analysisMode: state.analysisMode,
-      scoringRuleOverride: target.scoringRuleOverride,
-      qtcs: target.qsoData.qtcs || [],
-      events: target.qsoData.events || target.qsoData.qsos || []
-    };
-    const rebuiltWithLatestResources = analyzedResourceVersion != null
-      && latestResourceVersion != null
-      && analyzedResourceVersion !== latestResourceVersion;
-    if (rebuiltWithLatestResources) {
-      target.derived = getAnalysisCore().buildDerived(target.qsoData.qsos, derivedContext, buildAnalysisResourcesPayload());
-    } else {
-      target.derived = analyzed?.derived || buildDerived(target.qsoData.qsos, derivedContext);
-    }
     queueCallsignGridLookup(target.qsoData.qsos);
     const suggestedMode = target === state || !state.qsoData ? resolveAnalysisModeSuggestion(target.qsoData, target.derived) : null;
     if (target === state || !state.qsoData) {
@@ -6996,10 +7090,14 @@ function syncEngineCompareLogForSlot(slot) {
     target.qsoLite = null;
     target.fullQsoData = target.qsoData;
     target.fullDerived = target.derived;
-    analyzingPropagationFiles.delete(target.logFile);
     target.bandDerivedCache = new Map();
     target.periodFilterCache = new Map();
-    if (analyzed?.__engineTaskSource === 'fallback' || rebuiltWithLatestResources) {
+    if (prepared.worker) {
+      const slotLogVersion = target.logVersion;
+      runEngineTask('commitCompareLog', { slotId, stageId: prepared.stageId, slotLogVersion }).catch(() => {
+        if (target.qsoData === qsoData && target.logVersion === slotLogVersion) syncEngineCompareLogForSlot(target);
+      });
+    } else {
       syncEngineCompareLogForSlot(target);
     }
     if (target === state) {
@@ -7014,14 +7112,8 @@ function syncEngineCompareLogForSlot(slot) {
       }
       state.kmzUrls = {};
     }
-    if (!target.qsoData.qsos.length) {
-      const qtcCount = target.qsoData.qtcs?.length || 0;
-      if (statusTarget) {
-        statusTarget.textContent = qtcCount
-          ? `Loaded ${filename} (${formatNumberSh6(safeSize)} bytes) – parsed 0 QSOs and ${formatNumberSh6(qtcCount)} QTCs as ${target.qsoData.type}`
-          : `Loaded ${filename} (${formatNumberSh6(safeSize)} bytes) – parsed 0 QSOs. Check file format.`;
-      }
-    } else if (statusTarget) {
+    if (statusTarget) {
+      statusTarget.title = '';
       const qtcCount = target.qsoData.qtcs?.length || 0;
       const qtcSuffix = qtcCount ? ` and ${formatNumberSh6(qtcCount)} QTCs` : '';
       const warningCount = Array.isArray(target.qsoData.warnings) ? target.qsoData.warnings.length : 0;
@@ -7038,7 +7130,6 @@ function syncEngineCompareLogForSlot(slot) {
     trackEvent('upload_log', {
       log_slot: slotId || 'A',
       source: sourceLabel || 'unknown',
-      file_name: filename || '',
       qso_count: target.qsoData.qsos.length || 0,
       log_type: target.qsoData.type || ''
     });
@@ -7101,9 +7192,10 @@ function syncEngineCompareLogForSlot(slot) {
       const target = evt.target instanceof HTMLElement ? evt.target.closest('button') : null;
       if (!target || !pendingDropFile) return;
       const slotId = target.dataset.slot || 'A';
+      const file = pendingDropFile;
       hideDropReplacePrompt();
       setSlotAction(slotId, 'upload');
-      loadLogFile(pendingDropFile, slotId, getStatusElBySlot(slotId), 'Dropped');
+      loadLogFile(file, slotId, getStatusElBySlot(slotId), 'Dropped');
     });
     if (dom.dropReplaceCancel) {
       dom.dropReplaceCancel.addEventListener('click', (evt) => {
@@ -7446,55 +7538,54 @@ function syncEngineCompareLogForSlot(slot) {
     return `${sourceKey}|y:${yearKey}|m:${monthKey}|b:${bandKey}|r:${radioKey}`;
   }
 
+  // Analysis annotates records (callCount, isDupe, operatingStyleRole, etc.).
+  // Keep the annotations and event references local to each cached report.
+  function copyReportRecord(record) {
+    return { ...record };
+  }
+
+  function buildReportContext(qsos, qtcs) {
+    const records = qsos.map(copyReportRecord);
+    const messages = qtcs.map(copyReportRecord);
+    const events = [...records, ...messages].sort((a, b) => (a?.ts || 0) - (b?.ts || 0));
+    const derived = buildDerived(records, {
+      logFile: state.logFile,
+      sourcePath: state.logFile?.path || '',
+      analysisMode: state.analysisMode,
+      qtcs: messages,
+      events
+    });
+    return { qsos: records, qtcs: messages, events, derived };
+  }
+
+  function withReportContext(context, fn) {
+    const { qsoData, derived } = state;
+    const { qsos, qtcs, events } = context;
+    state.qsoData = { ...qsoData, qsos, qtcs, events };
+    state.derived = context.derived;
+    try {
+      return fn();
+    } finally {
+      state.qsoData = qsoData;
+      state.derived = derived;
+    }
+  }
+
   function withPeriodContext(reportId, fn) {
     if (!shouldPeriodFilterReport(reportId)) return fn();
     syncPeriodFiltersWithAvailableData();
     const years = normalizePeriodYears(state.globalYearsFilter);
     const months = normalizePeriodMonths(state.globalMonthsFilter);
     if (!years.length && !months.length) return fn();
-    const baseQsos = state.qsoData?.qsos || [];
-    const baseQtcs = state.qsoData?.qtcs || [];
-    const cache = state.periodFilterCache || new Map();
-    if (!state.periodFilterCache) state.periodFilterCache = cache;
-    const cacheKey = buildPeriodFilterCacheKey(years, months, state.globalBandFilter);
-    let cached = cache.get(cacheKey);
-    let filteredQsos = cached && Array.isArray(cached.qsos) ? cached.qsos : null;
-    let filteredQtcs = cached && Array.isArray(cached.qtcs) ? cached.qtcs : null;
-    let periodDerived = cached && cached.derived ? cached.derived : null;
-    if (!filteredQsos || !filteredQtcs || !periodDerived) {
-      filteredQsos = getPeriodFilteredQsosFromList(baseQsos, years, months);
-      filteredQtcs = getPeriodFilteredQsosFromList(baseQtcs, years, months);
-      const filteredEvents = [...filteredQsos, ...filteredQtcs].sort((a, b) => (a?.ts || 0) - (b?.ts || 0));
-      periodDerived = buildDerived(filteredQsos, {
-        logFile: state.logFile,
-        sourcePath: state.logFile?.path || '',
-        analysisMode: state.analysisMode,
-        qtcs: filteredQtcs,
-        events: filteredEvents
-      });
-      cache.set(cacheKey, { qsos: filteredQsos, qtcs: filteredQtcs, events: filteredEvents, derived: periodDerived });
+    const cache = state.periodFilterCache ||= new Map();
+    const key = buildPeriodFilterCacheKey(years, months, state.globalBandFilter);
+    if (!cache.has(key)) {
+      cache.set(key, buildReportContext(
+        getPeriodFilteredQsosFromList(state.qsoData?.qsos || [], years, months),
+        getPeriodFilteredQsosFromList(state.qsoData?.qtcs || [], years, months)
+      ));
     }
-    const prevQsoData = state.qsoData;
-    const prevDerived = state.derived;
-    const filteredEvents = cached && Array.isArray(cached.events)
-      ? cached.events
-      : [...filteredQsos, ...filteredQtcs].sort((a, b) => (a?.ts || 0) - (b?.ts || 0));
-    state.qsoData = { ...(state.fullQsoData || prevQsoData), qsos: filteredQsos, qtcs: filteredQtcs, events: filteredEvents };
-    state.derived = periodDerived;
-    const out = fn();
-    state.qsoData = prevQsoData;
-    state.derived = prevDerived;
-    return out;
-  }
-
-  function getBandFilteredQsos(band) {
-    const source = state.fullQsoData?.qsos || state.qsoData?.qsos || [];
-    return source.filter((q) => q.band && q.band.toUpperCase() === band);
-  }
-
-  function getBandFilteredQtcs(band) {
-    const source = state.fullQsoData?.qtcs || state.qsoData?.qtcs || [];
-    return source.filter((qtc) => qtc.band && qtc.band.toUpperCase() === band);
+    return withReportContext(cache.get(key), fn);
   }
 
   function getBandFilteredQsosFrom(qsos, band) {
@@ -7504,75 +7595,31 @@ function syncEngineCompareLogForSlot(slot) {
   }
 
   function withBandContext(reportId, fn) {
-    const band = state.globalBandFilter && shouldBandFilterReport(reportId) ? state.globalBandFilter : '';
-    const radio = state.globalRadioFilter && shouldRadioFilterReport(reportId) ? state.globalRadioFilter : '';
-    if (!band && !radio) {
-      return withPeriodContext(reportId, fn);
+    const band = shouldBandFilterReport(reportId) ? state.globalBandFilter : '';
+    const radio = shouldRadioFilterReport(reportId) ? state.globalRadioFilter : '';
+    if (!band && !radio) return withPeriodContext(reportId, fn);
+    const cache = state.bandDerivedCache ||= new Map();
+    const key = `band:${band || '*'}|radio:${radio || '*'}`;
+    if (!cache.has(key)) {
+      const source = state.fullQsoData || state.qsoData;
+      let qsos = getBandFilteredQsosFrom(source?.qsos, band);
+      if (radio) qsos = getRadioRuntime().filterQsosByRadio(qsos, radio);
+      // QTC records do not contain a transmitter identifier.
+      const qtcs = radio ? [] : getBandFilteredQsosFrom(source?.qtcs, band);
+      cache.set(key, buildReportContext(qsos, qtcs));
     }
-    const cache = state.bandDerivedCache || new Map();
-    if (!state.bandDerivedCache) state.bandDerivedCache = cache;
-    const cacheKey = `band:${band || '*'}|radio:${radio || '*'}`;
-    let derived = cache.get(cacheKey);
-    let qsos = state.fullQsoData?.qsos || state.qsoData?.qsos || [];
-    let qtcs = state.fullQsoData?.qtcs || state.qsoData?.qtcs || [];
-    if (band) {
-      qsos = getBandFilteredQsosFrom(qsos, band);
-      qtcs = getBandFilteredQsosFrom(qtcs, band);
-    }
-    if (radio) {
-      qsos = getRadioRuntime().filterQsosByRadio(qsos, radio);
-      // QTC records do not contain a transmitter identifier and cannot be assigned safely.
-      qtcs = [];
-    }
-    if (!derived) {
-      const events = [...qsos, ...qtcs].sort((a, b) => (a?.ts || 0) - (b?.ts || 0));
-      derived = buildDerived(qsos, {
-        logFile: state.logFile,
-        sourcePath: state.logFile?.path || '',
-        analysisMode: state.analysisMode,
-        qtcs,
-        events
-      });
-      cache.set(cacheKey, derived);
-    }
-    const prevQso = state.qsoData;
-    const prevDerived = state.derived;
-    state.qsoData = {
-      ...(state.fullQsoData || prevQso),
-      qsos,
-      qtcs,
-      events: [...qsos, ...qtcs].sort((a, b) => (a?.ts || 0) - (b?.ts || 0))
-    };
-    state.derived = derived;
-    const out = withPeriodContext(reportId, () => fn());
-    state.qsoData = prevQso;
-    state.derived = prevDerived;
-    return out;
+    return withReportContext(cache.get(key), () => withPeriodContext(reportId, fn));
   }
 
   function withRadioTimeContext(fn) {
     const range = cloneTsRange(state.compareEnabled ? state.compareTimeRangeLock : state.logTimeRange)
       || cloneTsRange(state.logTimeRange);
     if (!range) return fn();
-    const prevQsoData = state.qsoData;
-    const prevDerived = state.derived;
-    const qsos = (prevQsoData?.qsos || []).filter((q) => Number.isFinite(q?.ts) && q.ts >= range.startTs && q.ts <= range.endTs);
-    const qtcs = (prevQsoData?.qtcs || []).filter((qtc) => Number.isFinite(qtc?.ts) && qtc.ts >= range.startTs && qtc.ts <= range.endTs);
-    const events = [...qsos, ...qtcs].sort((a, b) => (a?.ts || 0) - (b?.ts || 0));
-    state.qsoData = { ...(prevQsoData || {}), qsos, qtcs, events };
-    state.derived = buildDerived(qsos, {
-      logFile: state.logFile,
-      sourcePath: state.logFile?.path || '',
-      analysisMode: state.analysisMode,
-      qtcs,
-      events
-    });
-    try {
-      return fn();
-    } finally {
-      state.qsoData = prevQsoData;
-      state.derived = prevDerived;
-    }
+    const inRange = (q) => Number.isFinite(q?.ts) && q.ts >= range.startTs && q.ts <= range.endTs;
+    return withReportContext(buildReportContext(
+      (state.qsoData?.qsos || []).filter(inRange),
+      (state.qsoData?.qtcs || []).filter(inRange)
+    ), fn);
   }
 
   async function fetchResource(url, onStatus, options = {}) {
@@ -7974,6 +8021,7 @@ function syncEngineCompareLogForSlot(slot) {
     const pending = Array.from(callsignGridPending);
     if (!pending.length) return;
     callsignGridPending.clear();
+    const initialGridVersion = callsignGridResourceVersion;
     callsignGridInFlight = true;
     let hadRateLimit = false;
     let retryAfterMs = 0;
@@ -8027,9 +8075,11 @@ function syncEngineCompareLogForSlot(slot) {
         console.warn('Callsign lookup warnings:', warnings.join(' | '));
       }
       updateDataStatus();
-      recomputeDerived('lookup').catch((err) => {
-        console.warn('Lookup-driven rederive failed:', err);
-      });
+      if (callsignGridResourceVersion !== initialGridVersion) {
+        recomputeDerived('lookup').catch((err) => {
+          console.warn('Lookup-driven rederive failed:', err);
+        });
+      }
       if (callsignGridPending.size) {
         scheduleCallsignGridLookup();
       }
@@ -13199,7 +13249,7 @@ function syncEngineCompareLogForSlot(slot) {
       monthOfYear: state.logMonthOfYear, searchKind: state.logSearchKind,
       search: (state.logSearch || '').trim().toUpperCase(),
       fieldFilter: (state.logFieldFilter || '').trim().toUpperCase(),
-      bandFilter: (state.logBandFilter || '').trim().toUpperCase(),
+      bandFilter: (state.logBandFilter || state.globalBandFilter || '').trim().toUpperCase(),
       modeFilter: (state.logModeFilter || '').trim(),
       radioFilter: (state.logRadioFilter || state.globalRadioFilter || '').trim().toUpperCase(),
       opFilter: (state.logOpFilter || '').trim().toUpperCase(),
@@ -13234,23 +13284,27 @@ function syncEngineCompareLogForSlot(slot) {
         : slotId === 'D'
           ? dom.fileStatusD
           : dom.fileStatus;
+    const loadToken = beginSlotLoad(slotId);
     const startDemo = async () => {
       if (statusEl) statusEl.textContent = `Loading demo log (${DEMO_ARCHIVE_LABEL})...`;
       const result = await fetchArchiveLogText(DEMO_ARCHIVE_PATH);
+      if (!isCurrentSlotLoad(slotId, loadToken)) return;
       if (!result || !result.text) {
         if (statusEl) statusEl.textContent = 'Demo log download failed.';
         return;
       }
       const name = DEMO_ARCHIVE_PATH.split('/').pop() || 'demo.log';
-      await applyLoadedLogToSlot(slotId, result.text, name, result.text.length, 'Demo', statusEl, DEMO_ARCHIVE_PATH);
+      await applyLoadedLogToSlot(slotId, result.text, name, result.text.length, 'Demo', statusEl, DEMO_ARCHIVE_PATH, { loadToken });
+      if (!isCurrentSlotLoad(slotId, loadToken)) return;
       if (statusEl && result.source) statusEl.title = result.source;
       showOverlayNotice('Demo log loaded! Explore the reports using the menu on the left.', 2250);
     };
-    startDemo();
+    startDemo().catch(() => {
+      if (statusEl && isCurrentSlotLoad(slotId, loadToken)) statusEl.textContent = 'Demo log load failed.';
+    });
   }
 
   let propagationUI = null;
-  const analyzingPropagationFiles = new WeakSet();
 
   function propagationPeer(entries, id) {
     if (entries.length !== 2 || !entries.every(({ slot }) => slot?.logFile && slot.qsoData)) return null;
@@ -13260,7 +13314,6 @@ function syncEngineCompareLogForSlot(slot) {
   function propagationControls(entries = [{ id: 'A', slot: state }]) {
     if (integrityStaticDepth) return '';
     const loaded = entries.filter(({ slot }) => slot?.logFile && slot.qsoData);
-    const pending = entries.some(({ slot }) => analyzingPropagationFiles.has(slot?.logFile));
     const enabled = loaded.length > 0 && loaded.every(({ slot, id }) =>
       propagationUI?.active(slot, id, propagationPeer(entries, id)));
     const legend = propagationPeer(entries, 'A')
@@ -13269,14 +13322,13 @@ function syncEngineCompareLogForSlot(slot) {
     const help = enabled ? legend
       : 'Sends the loaded QSOs’ callsigns, available grids, times, frequencies and modes to SondaML on azure.s53m.com.';
     return `<div class="no-print log-propagation-controls">
-      <button type="button" class="button" aria-describedby="propagationHelp" ${pending ? 'disabled' : ''} data-toggle-propagation="${enabled ? 'hide' : 'show'}">${enabled ? 'Hide propagation' : 'Show propagation'}</button>
+      <button type="button" class="button" aria-describedby="propagationHelp" data-toggle-propagation="${enabled ? 'hide' : 'show'}">${enabled ? 'Hide propagation' : 'Show propagation'}</button>
       <span id="propagationHelp">${help}</span>
     </div>`;
   }
 
   async function toggleLogPropagation(button) {
     const entries = getActiveCompareSlots().map(entry => ({ ...entry, file: entry.slot?.logFile }));
-    if (entries.some(({ file }) => analyzingPropagationFiles.has(file))) return;
     button.disabled = true;
     try {
       if (!propagationUI) {
@@ -13286,7 +13338,7 @@ function syncEngineCompareLogForSlot(slot) {
       if (!button.isConnected) return;
       const current = getActiveCompareSlots();
       if (current.length !== entries.length || entries.some(({ id, file }, index) =>
-        current[index].id !== id || current[index].slot?.logFile !== file || analyzingPropagationFiles.has(file))) {
+        current[index].id !== id || current[index].slot?.logFile !== file)) {
         refreshCurrentReportView('log');
         return;
       }
@@ -13341,8 +13393,9 @@ function syncEngineCompareLogForSlot(slot) {
     let columns = LOG_COMPARE_COLUMNS.map((c) => c.id).filter(id => id !== 'propagation');
     let timeOnly = false;
     if (total >= 4) {
-      columns = showRadio ? ['num', 'time', 'band', 'mode', 'call', 'radio'] : ['num', 'time', 'band', 'mode', 'freq', 'call'];
+      columns = showRadio ? ['num', 'time', 'band', 'mode', 'call'] : ['num', 'time', 'band', 'mode', 'freq', 'call'];
       columns.push('cq', 'itu', 'grid');
+      if (showRadio) columns.push('radio');
       timeOnly = true;
     } else if (total === 3) {
       columns = columns.filter((c) => !['exchSent', 'exchRcvd', 'country', 'op', 'flags'].includes(c));
@@ -13757,7 +13810,7 @@ function syncEngineCompareLogForSlot(slot) {
       ${windowNote}
       <div class="log-controls">
         <form id="logSearchForm" class="no-print log-search">
-          Callsign:
+          <label for="logSearchInput">Callsign:</label>
           <input id="logSearchInput" type="text" value="${escapeAttr(filters.search || '')}">
           <input type="submit" value="Search">
           <button type="button" id="logSearchClear">Clear</button>
@@ -13978,7 +14031,7 @@ function syncEngineCompareLogForSlot(slot) {
       ${emptyNote}
       <div class="log-controls">
         <form id="logSearchForm" class="no-print log-search">
-          Callsign:
+          <label for="logSearchInput">Callsign:</label>
           <input id="logSearchInput" type="text" value="${escapeAttr(search || '')}">
           <input type="submit" value="Search">
           <button type="button" id="logSearchClear">Clear</button>
@@ -18051,7 +18104,7 @@ function syncEngineCompareLogForSlot(slot) {
     `;
   }
 
-  function renderAllCallsignsContent() {
+  function renderAllCallsignsContent(slotId = '') {
     if (!state.derived) return renderPlaceholder({ id: 'all_callsigns', title: 'All callsigns' });
     const countryFilter = (state.allCallsignsCountryFilter || '').trim().toUpperCase();
     const bandCols = getDisplayBandList();
@@ -18071,7 +18124,7 @@ function syncEngineCompareLogForSlot(slot) {
       });
       list = Array.from(byCall.values()).sort((a, b) => a.call.localeCompare(b.call));
     }
-    const rowList = list.map((c, idx) => {
+    const renderRow = (c, idx) => {
       const call = escapeHtml(c.call || '');
       const callAttr = escapeAttr(c.call || '');
       const renderBandCell = (band) => {
@@ -18088,7 +18141,7 @@ function syncEngineCompareLogForSlot(slot) {
         <td><a href="#" class="log-call" data-call="${callAttr}" data-country="${escapeAttr(countryFilter)}">${formatNumberSh6(c.qsos)}</a></td>
       </tr>
     `;
-    });
+    };
     const filterNote = countryFilter
       ? `<p>Country filter: <b>${escapeHtml(countryFilter)}</b> (<a href="#" class="all-calls-clear-country">clear</a>)</p>`
       : '';
@@ -18098,7 +18151,9 @@ function syncEngineCompareLogForSlot(slot) {
       ${filterNote}
       ${note}
       ${renderRetainedVirtualTable('all_callsigns', {
-        rows: rowList,
+        slotId,
+        rows: list,
+        renderRow,
         rowHeight: 28,
         overscan: 12,
         columnCount: bandCols.length + 3,
@@ -18110,7 +18165,7 @@ function syncEngineCompareLogForSlot(slot) {
 
   function renderAllCallsignsCompareContent() {
     return renderRetainedComparePanels('all_callsigns', entry => state.allCallsignsSlot && state.allCallsignsSlot !== entry.id
-      ? '' : renderAllCallsignsContent());
+      ? '' : renderAllCallsignsContent(entry.id), { virtualize: true });
   }
 
   function renderAllCallsignsReportContent() {
@@ -18535,57 +18590,46 @@ function syncEngineCompareLogForSlot(slot) {
   }
 
   let leafletLoadPromise = null;
+  let leafletReady = false;
 
   function ensureLeafletLoaded() {
-    if (window.L) return Promise.resolve(window.L);
     if (leafletLoadPromise) return leafletLoadPromise;
 
-    const cssPromise = new Promise((resolve, reject) => {
-      const existing = document.getElementById('sh6-leaflet-css');
-      if (existing) {
-        if (existing.sheet) resolve();
-        else {
-          existing.addEventListener('load', resolve, { once: true });
-          existing.addEventListener('error', reject, { once: true });
+    function loadAsset(css) {
+      const id = css ? 'sh6-leaflet-css' : 'sh6-leaflet-js';
+      const existing = document.getElementById(id);
+      if (css ? existing?.sheet : window.L) return Promise.resolve();
+      const element = existing || document.createElement(css ? 'link' : 'script');
+      return new Promise((resolve, reject) => {
+        const fail = () => {
+          element.remove();
+          reject(new Error(`Leaflet ${css ? 'stylesheet' : 'script'} failed to load.`));
+        };
+        element.addEventListener('load', () => css || window.L ? resolve() : fail(), { once: true });
+        element.addEventListener('error', fail, { once: true });
+        if (existing) return;
+        element.id = id;
+        element.crossOrigin = 'anonymous';
+        if (css) {
+          element.rel = 'stylesheet';
+          element.integrity = 'sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H';
+          element.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+        } else {
+          element.integrity = 'sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH';
+          element.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
         }
-        return;
-      }
-      const link = document.createElement('link');
-      link.id = 'sh6-leaflet-css';
-      link.rel = 'stylesheet';
-      link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-      link.addEventListener('load', resolve, { once: true });
-      link.addEventListener('error', () => reject(new Error('Leaflet stylesheet failed to load.')), { once: true });
-      document.head.appendChild(link);
-    });
+        document.head.appendChild(element);
+      });
+    }
 
-    const scriptPromise = new Promise((resolve, reject) => {
-      const existing = document.getElementById('sh6-leaflet-js');
-      if (existing) {
-        if (window.L) resolve(window.L);
-        else {
-          existing.addEventListener('load', () => resolve(window.L), { once: true });
-          existing.addEventListener('error', reject, { once: true });
-        }
-        return;
-      }
-      const script = document.createElement('script');
-      script.id = 'sh6-leaflet-js';
-      script.async = true;
-      script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-      script.addEventListener('load', () => resolve(window.L), { once: true });
-      script.addEventListener('error', () => reject(new Error('Leaflet script failed to load.')), { once: true });
-      document.head.appendChild(script);
-    });
-
-    leafletLoadPromise = Promise.all([cssPromise, scriptPromise])
+    leafletLoadPromise = Promise.all([loadAsset(true), loadAsset(false)])
       .then(() => {
-        if (!window.L) throw new Error('Leaflet loaded without exposing its API.');
+        leafletReady = true;
         return window.L;
       })
-      .catch((err) => {
-        window.SH6LeafletFailed = true;
-        throw err;
+      .catch(error => {
+        leafletLoadPromise = null;
+        throw error;
       });
     return leafletLoadPromise;
   }
@@ -18593,11 +18637,7 @@ function syncEngineCompareLogForSlot(slot) {
   function initLeafletMap(ctx) {
     const mapEl = document.getElementById('map');
     if (!mapEl) return;
-    if (!window.L) {
-      if (window.SH6LeafletFailed) {
-        mapEl.innerHTML = '<div class="state-card state-error"><p>Map library could not be loaded. Check the network connection, then reload SH6.</p></div>';
-        return;
-      }
+    if (!leafletReady) {
       mapEl.innerHTML = '<div class="state-card"><p>Loading map library…</p></div>';
       ensureLeafletLoaded()
         .then(() => {
@@ -18607,7 +18647,7 @@ function syncEngineCompareLogForSlot(slot) {
         })
         .catch(() => {
           if (mapEl.isConnected && document.getElementById('map') === mapEl) {
-            mapEl.innerHTML = '<div class="state-card state-error"><p>Map library could not be loaded. Check the network connection, then reload SH6.</p></div>';
+            mapEl.innerHTML = '<div class="state-card state-error"><p>Map library could not be loaded. Check the network connection, then reopen the map.</p></div>';
           }
         });
       return;
@@ -19896,11 +19936,13 @@ function syncEngineCompareLogForSlot(slot) {
     return merged;
   }
 
-  function renderRetainedComparePanels(reportId, renderSlotContent) {
+  function renderRetainedComparePanels(reportId, renderSlotContent, { virtualize = false } = {}) {
     const slots = getActiveCompareSnapshots();
     const htmlBlocks = slots.map((entry) => (
       entry.ready
-        ? withSlotState(entry.snapshot, () => withBandContext(reportId, () => withStaticVirtualTableRender(() => renderSlotContent(entry))), { slotId: entry.id })
+        ? withSlotState(entry.snapshot, () => withBandContext(reportId, () => (
+          virtualize ? renderSlotContent(entry) : withStaticVirtualTableRender(() => renderSlotContent(entry))
+        )), { slotId: entry.id })
         : `<p>No ${entry.label} loaded.</p>`
     ));
     return renderComparePanels(slots, htmlBlocks, reportId);
@@ -19989,7 +20031,7 @@ function syncEngineCompareLogForSlot(slot) {
   }
 
   function buildMultiplierOpportunitiesSlots() {
-    return getActiveCompareSnapshots({ applyGlobalRadio: false }).filter((entry) => entry.ready && !analyzingPropagationFiles.has(entry.snapshot.logFile)).map((entry) => {
+    return getActiveCompareSnapshots({ applyGlobalRadio: false }).filter((entry) => entry.ready).map((entry) => {
       const fullDerived = entry.snapshot.fullDerived || entry.snapshot.derived;
       const fullQsoData = entry.snapshot.fullQsoData || entry.snapshot.qsoData;
       const stationCallsign = fullDerived?.contestMeta?.stationCallsign || entry.snapshot.logFile?.name || entry.id;
@@ -20009,9 +20051,6 @@ function syncEngineCompareLogForSlot(slot) {
   }
 
   function getMultiplierOpportunitiesModel() {
-    if (getActiveCompareSlots().some(({ slot }) => analyzingPropagationFiles.has(slot?.logFile))) {
-      return { supported: false, reason: 'Waiting for the selected logs to finish loading.', candidates: [] };
-    }
     const slots = buildMultiplierOpportunitiesSlots();
     const loadedIds = new Set(slots.map((slot) => slot.id));
     let referenceSlotId = String(state.multiplierOpportunitiesReferenceSlotId || 'A').toUpperCase();
@@ -20082,7 +20121,7 @@ function syncEngineCompareLogForSlot(slot) {
 
   async function loadOpportunityPropagation(model) {
     clearOpportunityPropagation();
-    if (!model.supported || analyzingPropagationFiles.has(getSlotById(model.referenceSlotId)?.logFile)) return;
+    if (!model.supported) return;
     const job = { model, status: 'loading', done: 0, total: 0, controller: new AbortController() };
     opportunityPropagation = job;
     refreshOpportunityReport();
@@ -22019,9 +22058,7 @@ function syncEngineCompareLogForSlot(slot) {
             trackEvent('session_load_start', {
               size: file.size || 0
             });
-            const text = await file.text();
-            const payload = JSON.parse(text);
-            await applySessionPayload(payload, { fromPermalink: false });
+            if (!await readSessionFile(file)) return;
             trackEvent('session_load_success', {
               size: file.size || 0
             });
@@ -22494,6 +22531,10 @@ function syncEngineCompareLogForSlot(slot) {
         evt.preventDefault();
         const band = (target.dataset.band || '').trim().toUpperCase();
         state.globalBandFilter = band;
+        // A ribbon choice supersedes the band inherited from a report cell.
+        state.logBandFilter = '';
+        if (state.logOperatingStyleFilter) state.logOperatingStyleFilter.band = band || 'ALL';
+        state.logPage = 0;
         const pills = dom.bandRibbon.querySelectorAll('.band-pill');
         pills.forEach((pill) => {
           pill.classList.toggle('active', (pill.dataset.band || '').trim().toUpperCase() === band);
@@ -22600,7 +22641,12 @@ function syncEngineCompareLogForSlot(slot) {
     const hasPermalinkState = new URLSearchParams(window.location.search || '').has('state');
     const permalinkState = canRestoreSession ? parsePermalinkState() : null;
     if (permalinkState) {
-      await applySessionPayload(permalinkState, { fromPermalink: true });
+      try {
+        await applySessionPayload(permalinkState, { fromPermalink: true });
+      } catch {
+        setActiveReport(0);
+        showOverlayNotice('Unable to restore the permalink. Check its logs and settings.', 6000);
+      }
     } else {
       setActiveReport(0);
       if (hasPermalinkState) {

@@ -116,7 +116,8 @@
         // Analysis mode scaffolding
         expect(mainSource, "const ANALYSIS_MODE_CONTESTER = 'contester';", 'Has contester mode constant');
         expect(mainSource, "const ANALYSIS_MODE_DXER = 'dxer';", 'Has DXer mode constant');
-        expect(mainSource, "const DUPE_WINDOW_MS = 15 * 60 * 1000;", 'Has DXer duplicate window constant');
+        const analysisSource = await (await fetch('../modules/analysis/core.js')).text();
+        expect(analysisSource, "const DUPE_WINDOW_MS = 15 * 60 * 1000;", 'Has DXer duplicate window constant');
         expect(mainSource, 'resolveAnalysisModeSuggestion', 'Has analysis-mode suggestion function');
         expect(mainSource, 'setAnalysisModeSuggestion', 'Has analysis-mode suggestion setter');
         expect(mainSource, 'analysisModeSuggestion: null', 'State has analysisModeSuggestion');
@@ -131,7 +132,8 @@
         expect(mainSource, 'function loadSessionCodecModule()', 'Main.js loads the session codec module');
         expect(sessionCodecSource, 'if (payload.analysisMode === analysisModeDxer) compact.am = payload.analysisMode;', 'Compact payload saves analysisMode');
         expect(sessionCodecSource, 'const analysisMode = normalizeAnalysisMode(compact.am);', 'Compact payload restores analysisMode');
-        expect(mainSource, 'state.analysisMode = normalizeAnalysisMode(migrated.analysisMode)', 'Session load restores analysisMode');
+        expect(mainSource, 'const analysisMode = normalizeAnalysisMode(migrated.analysisMode)', 'Session mode is normalized before staging');
+        expect(mainSource, 'state.analysisMode = analysisMode;', 'Session load restores analysisMode');
         expect(mainSource, 'const hadAnalysisMode = Object.prototype.hasOwnProperty.call(migrated, \'analysisMode\');', 'Legacy session load fallback path handles missing mode');
 
         // DXER report visibility

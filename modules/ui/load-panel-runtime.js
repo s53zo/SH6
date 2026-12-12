@@ -173,8 +173,9 @@ export function createLoadPanelRuntime(deps = {}) {
       evt.preventDefault();
       const reports = Array.isArray(getReports?.()) ? getReports() : [];
       const mainIndex = reports.findIndex((report) => report?.id === 'main');
-      if (mainIndex >= 0) {
-        setActiveReport?.(mainIndex);
+      const target = mainIndex >= 0 ? mainIndex : reports.findIndex(report => report?.id === 'log');
+      if (target >= 0) {
+        setActiveReport?.(target);
         return;
       }
       const container = getViewContainer?.() || document.getElementById('viewContainer');

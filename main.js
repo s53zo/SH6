@@ -16891,7 +16891,11 @@
     return renderComparePanels(slots, htmlBlocks, report.id);
   }
 
+  let designPreview;
   function renderReport(report) {
+    if (designPreview && !integrityStaticDepth && report.id === 'main' && state.derived) {
+      return designPreview.overview(getFilteredCompareSnapshots('main'));
+    }
     return window.SH6ReportCleanup(renderReportContent(report));
   }
 
@@ -17174,6 +17178,7 @@
   }
 
   function bindReportInteractions(reportId) {
+    designPreview?.bind(reportId);
     if (reportId !== 'log') propagationAction++;
     updateActiveFilterBanner();
     updateDataStatus();
@@ -18494,6 +18499,26 @@
       console.warn('SH6 loaded with limited features due to runtime preload failures:', initRuntimeWarnings);
     }
     recordPerformanceEvent('init_complete', { warningCount: initRuntimeWarnings.length });
+    const concept = new URLSearchParams(location.search).get('design');
+    if (concept === 'A' || concept === 'C') {
+      const { createPreview } = await import('./preview/workspace.js?v=6.6.1');
+      designPreview = createPreview({
+        state, concept, escapeHtml, lookupPrefix, sortBands, setCompareCount, slot: getSlotById,
+        openCountry: (countryFilter, id) => {
+          applySessionFilters({ countryFilter, reportSlot: state.compareEnabled ? id : '' });
+          state.logPage = 0;
+          setActiveReportById('log');
+        },
+        openHour: (start, length) => {
+          applySessionFilters({ timeRange: { startTs: start * 3600000, endTs: (start + length) * 3600000 - 1 } });
+          state.logPage = 0;
+          setActiveReportById('log');
+        },
+        applyLoadedLogToSlot, setActiveReportById, renderActiveReport, formatContestCategoryDisplay,
+        renderOriginal: () => renderReportContent({ id: 'main', title: 'Main' })
+      });
+      await designPreview.start(!hasPermalinkState);
+    }
   }
 
   window.SH6 = Object.assign(window.SH6 || {}, {

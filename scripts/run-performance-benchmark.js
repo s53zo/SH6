@@ -94,28 +94,8 @@ function measureTiming(fn, iterations) {
   return measure(fn, iterations).timing;
 }
 
-function buildCompareLog(qsos) {
-  return (qsos || []).map((q, index) => ({
-    i: index,
-    call: q.call || '',
-    grid: q.grid || '',
-    band: q.band || '',
-    mode: q.mode || '',
-    op: q.op || '',
-    country: q.country || '',
-    continent: q.continent || '',
-    cqZone: q.cqZone,
-    ituZone: q.ituZone,
-    qsoNumber: q.qsoNumber,
-    ts: q.ts,
-    bearing: q.bearing,
-    distance: q.distance,
-    callCount: q.callCount,
-    isDupe: Boolean(q.isDupe),
-    operatingStyleRole: q.operatingStyleRole || '',
-    operatingStyleBand: q.operatingStyleBand || q.band || ''
-  }));
-}
+require(path.join(rootDir, 'modules/engine/compare-log.js'));
+const { buildCompareLog } = globalThis.SH6CompareProjection;
 
 const options = parseArgs(process.argv.slice(2));
 const resourceStartedAt = performance.now();

@@ -4,6 +4,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -15,6 +16,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class QuietServer(SimpleHTTPRequestHandler):
+    def copyfile(self, source, outputfile):
+        try:
+            super().copyfile(source, outputfile)
+        except (BrokenPipeError, ConnectionResetError):
+            # A browser can cancel outstanding resources on navigation.
+            pass
+
     def log_message(self, *args):
         pass
 
@@ -29,6 +37,14 @@ def run(label, *command, **environment):
         data = output.read().decode(errors="replace")
     seconds = round(time.monotonic() - start, 2)
     entry = dict(check=label, seconds=seconds, exit=result.returncode)
+    if label == "unit":
+        summary = json.loads((Path(temp_dir) / "unit.json").read_text())
+        entry.update(summary)
+    if label == "rust test":
+        entry["failures"] = re.findall(r"^test ([a-zA-Z0-9_:]+) \.\.\. FAILED$", data, re.M)
+        entry["passed"] = len(re.findall(r"^test [a-zA-Z0-9_:]+ \.\.\. ok$", data, re.M))
+    if label == "fixtures":
+        entry["incomplete"] = [line for line in data.splitlines() if line.startswith("INCOMPLETE ")]
     if label == "browser":
         entry["pages"] = [line for line in data.splitlines()
                           if line.startswith(("PASS ", "FAIL ", "INCOMPLETE ")) and "-smoke.html" in line]
@@ -49,13 +65,14 @@ def run(label, *command, **environment):
 
 
 def node_checks():
-    run("fixtures", "node", "scripts/prepare-browser-fixtures.cjs", "--check")
     run("asset versions", "node", "scripts/check-release.mjs")
     run("entry syntax", "node", "--check", "main.js")
     run("quality", "npm", "run", "quality")
     run("dependency tree", "npm", "ls", "--all", "--offline")
     tests = sorted(str(path.relative_to(ROOT)) for path in (ROOT / "tests").glob("*.test.mjs"))
-    run("unit", "node", "--test", *tests)
+    run("unit", "node", "--test", "--test-reporter=spec", "--test-reporter-destination=stdout",
+        "--test-reporter=./scripts/verification-reporter.mjs",
+        "--test-reporter-destination=" + str(Path(temp_dir) / "unit.json"), *tests)
     for name in ("analysis-core", "compare-core", "competitor-coach", "edi",
                  "multiplier-opportunities", "operating-style", "qtc", "radio"):
         run(name, "bash", f"scripts/run-{name}-regression.sh")
@@ -95,12 +112,17 @@ gates = dict(node=node_checks, rust=rust_checks, browser=browser_checks, perform
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("gate", nargs="?", choices=[*gates, "all"], default="all")
 parser.add_argument("--report", type=Path)
+parser.add_argument("--prepare-fixtures", action="store_true", help="Allow the explicit fixture preparation step")
 args = parser.parse_args()
 results = []
 try:
-    for name, check in gates.items():
-        if args.gate in ("all", name):
-            check()
+    with tempfile.TemporaryDirectory() as temp_dir:
+        if args.gate in ("all", "node", "browser"):
+            flags = [] if args.prepare_fixtures else ["--check"]
+            run("fixtures", "node", "scripts/prepare-browser-fixtures.cjs", *flags)
+        for name, check in gates.items():
+            if args.gate in ("all", name):
+                check()
 finally:
     if args.report:
         args.report.write_text(json.dumps(results, indent=2) + "\n")

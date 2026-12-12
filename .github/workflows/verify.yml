@@ -23,6 +23,8 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          # The multiplier parity test inspects the historical scorer at 1537003.
+          fetch-depth: ${{ matrix.gate == 'node' && '0' || '1' }}
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         if: matrix.gate != 'rust'
         with:
@@ -31,9 +33,6 @@ jobs:
       - name: Install locked developer tools
         if: matrix.gate == 'node' || matrix.gate == 'browser'
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Verify public fixtures
-        if: matrix.gate == 'node' || matrix.gate == 'browser'
-        run: node scripts/prepare-browser-fixtures.cjs
       - name: Install Chromium
         if: matrix.gate == 'browser'
         run: node_modules/.bin/playwright-core install --with-deps chromium
@@ -45,7 +44,7 @@ jobs:
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
           cargo fetch --locked --manifest-path server/rbn-proxy/Cargo.toml
       - name: Run offline gate
-        run: python3 scripts/verify.py "${{ matrix.gate }}" --report "$RUNNER_TEMP/results.json"
+        run: python3 scripts/verify.py --prepare-fixtures "${{ matrix.gate }}" --report "$RUNNER_TEMP/results.json"
       - name: Store timings and outcomes
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

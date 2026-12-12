@@ -175,8 +175,8 @@ for (const [label, transformed] of [
 
 // The real file is deliberately optional for CI, but when it is present this is a
 // strict reconciliation of the public sample used by the EDI implementation task.
-const realPath = process.env.SH6_EDI_REAL_FILE || path.join(process.env.HOME || '', 'Downloads', 'aavhf2020.edi');
-if (fs.existsSync(realPath)) {
+const realPath = process.env.SH6_EDI_REAL_FILE;
+if (realPath) {
   const realText = fs.readFileSync(realPath, 'utf8');
   const real = core.parseLogFile(realText, path.basename(realPath));
   const declared = Number((realText.match(/^\[QSORecords;(\d+)\]/mi) || [])[1]);
@@ -189,7 +189,7 @@ if (fs.existsSync(realPath)) {
   check('real file preserves 144 MHz band declaration', /144\s*MHZ/i.test(String(value(real, 'PBand'))), metadata(real));
   const firstReal = real.qsos?.[0] || {};
   check('real file resolves first record to 2020-08-02 06:00 UTC', Number(qsoValue(firstReal, 'ts', 'timestamp')) === dateUtc(2020, 8, 2, 6, 0), firstReal);
-  console.log(`[edi-regression] real file: ${realPath} declared=${declared} parsed=${qsoCount}`);
+  console.log(`[edi-regression] real file declared=${declared} parsed=${qsoCount}`);
 } else {
   console.log(`[edi-regression] SKIP real-file reconciliation; set SH6_EDI_REAL_FILE to an EDI sample`);
 }

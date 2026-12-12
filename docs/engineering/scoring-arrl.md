@@ -26,6 +26,10 @@ A reciprocal 20 m K1ABC–ZL1ABC check earns 3 × 1 = **3** from both perspectiv
 
 The [ARRL Canadian multiplier table](https://contests.arrl.org/contestmultipliers.php?a=ve) lists NF and LB. Both contests separate Labrador. For compatibility the scorer treats the generic NL spelling as NF and requires LB for the separate Labrador credit. The synthetic VO1ABC (NL), VO1XYZ (NF) and VO2ABC (LB) contacts therefore earn two credits on 10 m CW. The DX result is 9 × 2 = **18** and the 10-Meter result is 12 × 2 = **24**. Treating NL as a third province inflated those scores to 27 and 36.
 
+## Repeats after rejected contacts
+
+Only an eligible contact reserves a call on a DX band or in a 10-Meter mode. The former generic duplicate check blocked the first valid contact after a rejected row. In the 10-Meter test, W1AW at 28.300 MHz on CW earns zero, the next contact at 28.002 earns CT and a later repeat earns zero. The score rises from 0 to **4**. In the DX test, W1AW with an invalid state and a source-marked duplicate of N9RV earn zero. Their valid contacts on rows 2 and 4 earn CT and MT for 6 × 2 = **12**. The test injects the source duplicate flag after parsing.
+
 ## Prior regression comparison
 
 The synthetic S50A log in `multiplier-bundle.test.mjs` previously scored 48 for DX and 64 for 10 m. All counterparts are on the DX side, so DX scores zero. Only the final HB2T is on 10 m, for 4 × 1 = **4**. That test pins both previous scores and checks every corrected point. Other bundle variants retain the original comparison. The protected rule and alias files are unchanged.

@@ -9,7 +9,7 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 const env = { ctyTable: core.parseCtyDat(read('cty.dat')), scoringSpec: JSON.parse(read('data/contest_scoring_spec.json')) };
 const archive = 'ARRL/arrl_international_dx_cw_contest/2025.log';
 
-function check({ station, sent, band, date, rows, contest = 'ARRL-DX-CW', mode = 'CW', power = 'LOW' },
+function check({ station, sent, band, date, rows, sourceDuplicates = [], contest = 'ARRL-DX-CW', mode = 'CW', power = 'LOW' },
   { points, total, credits, score, perspective, variant = 'arrl_dx' }, path = 'test.log') {
   const log = ['START-OF-LOG: 3.0', 'CONTEST: ' + contest, 'CALLSIGN: ' + station,
     'CATEGORY-OPERATOR: SINGLE-OP', 'CATEGORY-ASSISTED: NON-ASSISTED', 'CATEGORY-POWER: ' + power,
@@ -19,6 +19,7 @@ function check({ station, sent, band, date, rows, contest = 'ARRL-DX-CW', mode =
       return `QSO: ${freq} ${txMode} ${date} ${time} ${station} ${rst} ${sent || i + 1} ${call} ${report || rst} ${received}`;
     }), 'END-OF-LOG:'].join('\n');
   const parsed = core.parseLogFile(log, 'test.log');
+  for (const row of sourceDuplicates) parsed.qsos[row - 1].sourceDuplicate = true;
   const context = { logFile: { name: 'test.log', path }, events: parsed.events, qtcs: parsed.qtcs };
   const { scoring: result } = core.buildDerived(parsed.qsos, context, env);
   assert.equal(result.bundle?.subeventId, variant);
@@ -26,6 +27,7 @@ function check({ station, sent, band, date, rows, contest = 'ARRL-DX-CW', mode =
   assert.deepEqual(result.computedPointsByIndex, points);
   assert.equal(result.computedQsoPointsTotal, total);
   assert.deepEqual(result.multiplierCredits.map(c => [c.qsoNumber, c.scopeKey, c.entityKey]), credits);
+  assert.ok(result.multiplierCredits.every(c => !c.duplicate));
   assert.equal(result.computedMultiplierTotal, credits.length);
   assert.equal(result.computedScore, score);
 }
@@ -152,4 +154,27 @@ test('ARRL DX and 10 m do not create a third multiplier for Newfoundland and Lab
       credits: [[1, scope, 'NF'], [3, scope, 'LB']]
     });
   }
+});
+
+test('ARRL 10 m credits the first eligible CW contact after a frequency rejection', () => {
+  check({
+    station: 'S50A', band: '10M', date: '2026-12-12', contest: 'ARRL-10',
+    rows: [['1400', 28300, 'W1AW', 'CT'], ['1401', 28002, 'W1AW', 'CT'], ['1402', 28003, 'W1AW', 'CT']]
+  }, {
+    variant: 'arrl_10m', points: [0, 4, 0], total: 4, score: 4, perspective: 'common',
+    credits: [[2, 'CW', 'CT']]
+  });
+});
+
+test('ARRL DX skips invalid states and source duplicates before counting call per band', () => {
+  check({
+    station: 'S50A', sent: 100, band: 'ALL', date: '2025-02-16', sourceDuplicates: [3],
+    rows: [
+      ['1400', 14000, 'W1AW', 'ZZ'], ['1401', 14001, 'W1AW', 'CT'],
+      ['1402', 14002, 'N9RV', 'MT'], ['1403', 14003, 'N9RV', 'MT'], ['1404', 14004, 'N9RV', 'MT']
+    ]
+  }, {
+    points: [0, 3, 0, 3, 0], total: 6, score: 12, perspective: 'non_w_ve',
+    credits: [[2, '20M', 'CT'], [4, '20M', 'MT']]
+  });
 });

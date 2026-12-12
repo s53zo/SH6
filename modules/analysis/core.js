@@ -6409,14 +6409,14 @@
         targetDescriptors: { version: 1, groups: group ? [{ id: group, capacity: null }] : [], bands: null, modes: null, countingScope: scope, bandWeights: null,
           limitation: 'Existing bundled scorer uses heuristic rules. These are hypothetical new-credit units under that implementation, not verified organizer eligibility or target availability.' } },
       contribution(index, facts, extra = {}) { contributions[index] = { band: facts.bandNorm, mode: facts.modeKey, qsoCount: facts.isQtc ? 0 : 1, ...extra }; },
-      add(set, key, entityKey, scopeKey, facts, q, index) {
+      add(set, key, entityKey, scopeKey, facts, q, index, duplicate = Boolean(q?.isDupe)) {
         const seen = set.has(key);
         // Keep the scorer's original Set operation and identity exactly.
         set.add(key);
         const record = { ruleId: resolved.ruleId, group, entityKey, entityLabel: entityKey, countingScope: scope, scopeKey,
           band: facts.bandNorm || 'UNKNOWN', mode: facts.modeKey || 'UNKNOWN', qsoIndex: index,
           qsoNumber: Number(q?.qsoNumber || index + 1), callsign: facts.call || '', timestamp: q?.ts == null ? null : Number(q.ts),
-          source: 'scoring_engine_bundle', validQso: Boolean(facts.validQso), duplicate: Boolean(q?.isDupe) };
+          source: 'scoring_engine_bundle', validQso: Boolean(facts.validQso), duplicate };
         if (seen) rejections.push({ ...record, reason: 'already_credited' });
         else credits.push({ ...record, rawCredit: 1, weight: 1, weightedCredit: 1 });
       }
@@ -6465,6 +6465,9 @@
     const dx = subeventId === 'arrl_dx';
     if (dx) station.stationIsWVe = ARRL_W_VE.has(station.stationCountryKey);
     const tenMeter = subeventId === 'arrl_10m';
+    // Generic duplicate flags include rejected rows. Only an eligible contact
+    // consumes a call on this DX band or in this 10-Meter mode.
+    const worked = dx || tenMeter ? new Set() : null;
     // Derived meta may infer a category from the first ADIF contact.
     // Only explicit category declarations restrict the rest of the log.
     const header = qsos?.[0]?.raw || {};
@@ -6478,7 +6481,7 @@
 
     (qsos || []).forEach((q, idx) => {
       const facts = buildQsoScoringFacts(q, station, runtime);
-      if (q?.isDupe && !scoreDuplicates) return;
+      if (worked ? q?.sourceDuplicate : q?.isDupe && !scoreDuplicates) return;
       if (!facts.validQso) {
         markScoringRuntime(facts, runtime);
         return;
@@ -6496,6 +6499,9 @@
         }
         location = arrlLocation(facts, tenMeter);
         if (!location) return;
+        const key = `${facts.call}|${dx ? facts.bandNorm : facts.modeKey}`;
+        if (worked.has(key)) return;
+        worked.add(key);
       }
       const uniqueCallBonus = uniqueCalls.has(facts.call) ? 0 : 100;
       uniqueCalls.add(facts.call);
@@ -6504,14 +6510,14 @@
       let points = 0;
       if (subeventId === 'arrl_dx') {
         points = 3;
-        analytical.add(multPerBand, `${facts.bandNorm}|${location}`, location, facts.bandNorm, facts, q, idx);
+        analytical.add(multPerBand, `${facts.bandNorm}|${location}`, location, facts.bandNorm, facts, q, idx, false);
       } else if (subeventId === 'arrl_sweepstakes') {
         points = 2;
         const multVal = facts.exchangeWVeQth || facts.exchangeRegion;
         if (multVal) analytical.add(multOnce, multVal, multVal, 'ALL', facts, q, idx);
       } else if (subeventId === 'arrl_10m') {
         points = facts.modeKey === 'CW' ? 4 : 2;
-        analytical.add(multPerMode[facts.modeKey], location, location, facts.modeKey, facts, q, idx);
+        analytical.add(multPerMode[facts.modeKey], location, location, facts.modeKey, facts, q, idx, false);
       } else if (subeventId === 'arrl_160m') {
         points = (station.stationIsWVe && facts.qIsWVe) ? 2 : 5;
         const multVal = station.stationIsWVe ? (facts.exchangeWVeQth || facts.qCountryKey) : (facts.exchangeWVeQth || '');

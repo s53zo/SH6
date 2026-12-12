@@ -13,6 +13,9 @@ export function createStorageRuntime(deps = {}) {
 
   function encodeRawBytes(bytes) {
     if (!(bytes instanceof Uint8Array) || !bytes.length || typeof btoa !== 'function') return '';
+    if (typeof bytes.toBase64 === 'function') {
+      return bytes.toBase64({ alphabet: 'base64url', omitPadding: true });
+    }
     let binary = '';
     const chunkSize = 0x8000;
     for (let offset = 0; offset < bytes.length; offset += chunkSize) {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createArchiveClient } from '../modules/archive/client.js';
+import { createSessionCodec } from '../modules/session/codec.js';
 import { createStorageRuntime } from '../modules/storage/runtime.js';
 
 test('archive refresh ignores legacy snapshots and slot persistence leaves the downloaded entry intact', async t => {
@@ -54,4 +55,28 @@ test('same-slot durable writes complete in order without blocking other slots', 
   release();
   await Promise.all([first, second]);
   assert.deepEqual(writes.slice(1), [['A', 'first'], ['A', 'second']]);
+});
+
+test('session and storage preserve unpadded URL-safe raw bytes with both encoders', async () => {
+  const saved = [];
+  const runtime = createStorageRuntime({ createStorage: async () => ({
+    saveRawLog: async (_, text, meta) => saved.push(meta.rawBytesBase64)
+  }) });
+  const slot = { qsoData: {}, logFile: {}, rawLogBytes: new Uint8Array([0xfb, 0xff]) };
+  const codec = createSessionCodec({
+    getState: () => ({ compareCount: 1 }), sessionVersion: 1, cloneTsRange: () => null,
+    getSlotById: id => id === 'A' ? slot : null
+  });
+  let calls = 0;
+  for (const native of [false, true]) {
+    slot.rawLogBytes.toBase64 = native ? function (options) {
+      calls++;
+      assert.deepEqual(options, { alphabet: 'base64url', omitPadding: true });
+      return Buffer.from(this).toString('base64url');
+    } : undefined;
+    await runtime.persistDurableSlotLog('A', slot, 'text');
+    assert.equal(codec.buildSessionPayload(true).slots[0].rawBytesBase64, '-_8');
+  }
+  assert.equal(calls, 2);
+  assert.deepEqual(saved, ['-_8', '-_8']);
 });

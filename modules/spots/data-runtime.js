@@ -1,4 +1,4 @@
-import { contestDayOrigins } from '../compare/contest-days.js';
+import { contestDayOrigins } from '../compare/contest-days.js?v=6.3.76';
 
 export function createSpotsDataRuntime(deps = {}) {
   const {

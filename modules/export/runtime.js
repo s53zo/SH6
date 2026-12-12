@@ -1,4 +1,4 @@
-import { multiplierFocusedQsos, multiplierRadio } from '../multipliers/overview-model.js';
+import { multiplierFocusedQsos, multiplierRadio } from '../multipliers/overview-model.js?v=6.3.76';
 
 export function createExportRuntime(deps = {}) {
   const {

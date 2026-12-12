@@ -1935,7 +1935,7 @@
 
   function loadAgentRuntimeModule() {
     if (!agentRuntimeModulePromise) {
-      agentRuntimeModulePromise = import('./modules/agents/runtime.js')
+      agentRuntimeModulePromise = import('./modules/agents/runtime.js?v=6.3.76')
         .catch(() => null);
     }
     return agentRuntimeModulePromise;
@@ -2031,7 +2031,7 @@
 
   function loadDurableStorageModule() {
     if (!durableStorageModulePromise) {
-      durableStorageModulePromise = import('./modules/storage/persistence.js')
+      durableStorageModulePromise = import('./modules/storage/persistence.js?v=6.3.76')
         .catch(() => null);
     }
     return durableStorageModulePromise;

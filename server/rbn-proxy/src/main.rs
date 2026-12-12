@@ -1,3 +1,5 @@
+mod archive;
+use archive::Budget;
 mod opportunity_filter;
 use opportunity_filter::OpportunityFilter;
 mod scan_queue;
@@ -9,7 +11,7 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 use std::sync::{Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -270,16 +272,35 @@ fn prune_cache(keep: Option<&Path>) {
     }
 }
 
-fn fetch_zip(day: &str) -> Result<PathBuf, String> {
+// CACHE_LOCK serializes publication and verification. Limit the memo even when
+// the cache is pruned or replaced externally.
+fn verified_zip(path: &Path, day: &str, budget: &Budget) -> Result<bool, String> {
+    lazy_static! {
+        static ref VERIFIED: Mutex<HashMap<String, (SystemTime, u64)>> = Mutex::new(HashMap::new());
+    }
+    let metadata = fs::metadata(path).map_err(|e| e.to_string())?;
+    if metadata.len() == 0 || metadata.len() > MAX_CACHE_BYTES {
+        return Ok(false);
+    }
+    let stamp = (metadata.modified().map_err(|e| e.to_string())?, metadata.len());
+    let mut verified = VERIFIED.lock().map_err(|_| "Archive verification lock poisoned")?;
+    if verified.get(day) == Some(&stamp) {
+        return Ok(true);
+    }
+    if !archive::validate(path, day, budget)? {
+        return Ok(false);
+    }
+    if verified.len() >= 256 { verified.clear(); }
+    verified.insert(day.to_string(), stamp);
+    Ok(true)
+}
+
+fn fetch_zip(day: &str, budget: &Budget) -> Result<PathBuf, String> {
     ensure_cache_dir().map_err(|e| e.to_string())?;
     let path = PathBuf::from(CACHE_DIR).join(format!("{}.zip", day));
     prune_cache(Some(&path));
-    if path.exists() {
-        if let Ok(meta) = fs::metadata(&path) {
-            if meta.len() > 0 {
-                return Ok(path);
-            }
-        }
+    if path.exists() && verified_zip(&path, day, budget)? {
+        return Ok(path);
     }
     let url = format!("{}/{}.zip", BASE_URL, day);
     let nanos = SystemTime::now()
@@ -287,26 +308,21 @@ fn fetch_zip(day: &str) -> Result<PathBuf, String> {
         .unwrap_or(Duration::from_secs(0))
         .as_nanos();
     let tmp_path = PathBuf::from(CACHE_DIR).join(format!("{}.{}.part", day, nanos));
-    let timeout_str = TIMEOUT_SECS.to_string();
-    let status = Command::new("curl")
-        .args(&[
-            "-fL",
-            "-sS",
-            "--connect-timeout",
-            "30",
-            "--max-time",
-            &timeout_str,
-            "-o",
-            tmp_path.to_str().unwrap_or(""),
-            &url,
-        ])
-        .status()
-        .map_err(|e| e.to_string())?;
-    if !status.success() {
+    let download = || -> Result<(), String> {
+        let fetched = archive::run(Command::new("curl")
+            .args(["-fL", "-sS", "--connect-timeout", "30", "--max-time"])
+            .arg(TIMEOUT_SECS.to_string())
+            .arg("--max-filesize").arg(MAX_CACHE_BYTES.to_string())
+            .arg("-o").arg(&tmp_path).arg(&url), budget)?;
+        if !fetched || !verified_zip(&tmp_path, day, budget)? {
+            return Err("Archive fetch or validation failed".into());
+        }
+        fs::rename(&tmp_path, &path).map_err(|e| e.to_string())
+    };
+    if let Err(error) = download() {
         let _ = fs::remove_file(&tmp_path);
-        return Err("Fetch failed".to_string());
+        return Err(error);
     }
-    fs::rename(&tmp_path, &path).map_err(|e| e.to_string())?;
     prune_cache(Some(&path));
     Ok(path)
 }
@@ -540,52 +556,16 @@ fn band_from_freq_khz(freq_khz: f64) -> String {
 }
 
 fn scan_day(
+    budget: &Budget,
     day: &str,
     call: &str,
     cap_of_us: usize,
     cap_by_us: usize,
 ) -> Result<(Vec<Spot>, Vec<Spot>, usize, usize, usize, bool, bool), String> {
-    let _cache_guard = CACHE_LOCK.lock().map_err(|_| "Archive cache lock poisoned")?;
-    let zip_path = fetch_zip(day)?;
-    let name = format!("{}.csv", day);
     let pattern = archive_call_pattern(std::iter::once(call));
-    let mut unzip_child = Command::new("unzip")
-        .args(&["-p", zip_path.to_str().unwrap_or(""), &name])
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|e| e.to_string())?;
-    let unzip_stdout = unzip_child
-        .stdout
-        .take()
-        .ok_or_else(|| "Missing unzip stdout".to_string())?;
-    let mut rg_child = Command::new("rg")
-        .args(&["--no-messages", "-e", &pattern])
-        .stdin(unzip_stdout)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|e| e.to_string())?;
-    let rg_stdout = rg_child
-        .stdout
-        .take()
-        .ok_or_else(|| "Missing rg stdout".to_string())?;
-    let reader = BufReader::new(rg_stdout);
-
-    let result = collect_single(reader, parse_archive_spot, call, cap_of_us, cap_by_us);
-    if result.is_err() {
-        let _ = rg_child.kill();
-        let _ = unzip_child.kill();
-    }
-    let rg_status = rg_child.wait().map_err(|e| e.to_string())?;
-    let unzip_status = unzip_child.wait().map_err(|e| e.to_string())?;
-    if !unzip_status.success() {
-        return Err(format!("Unzip failed for {}", day));
-    }
-    if !rg_status.success() && rg_status.code() != Some(1) {
-        return Err(format!("rg failed for {}", day));
-    }
-    result
+    archive::scan(day, &pattern, budget, |reader| {
+        collect_single(reader, parse_archive_spot, call, cap_of_us, cap_by_us)
+    })
 }
 
 fn parse_archive_spot(line: &str) -> Option<Spot> {
@@ -952,26 +932,6 @@ fn start_telnet_ingest_thread() {
     });
 }
 
-fn validate_zip_contains_day_csv(zip_path: &Path, day: &str) -> bool {
-    let output = match Command::new("unzip")
-        .args(&["-Z1", zip_path.to_str().unwrap_or("")])
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .output()
-    {
-        Ok(output) => output,
-        Err(_) => return false,
-    };
-
-    if !output.status.success() {
-        return false;
-    }
-
-    let member = format!("{}.csv", day);
-    let listing = String::from_utf8_lossy(&output.stdout);
-    listing.lines().any(|line| line.trim() == member)
-}
-
 fn maybe_finalize_yesterday_live() {
     let day = yesterday_utc_day();
     let live_path = live_day_path(&day);
@@ -983,12 +943,7 @@ fn maybe_finalize_yesterday_live() {
         Ok(guard) => guard,
         Err(_) => return,
     };
-    let zip_path = match fetch_zip(&day) {
-        Ok(path) => path,
-        Err(_) => return,
-    };
-
-    if !validate_zip_contains_day_csv(&zip_path, &day) {
+    if fetch_zip(&day, &Budget::new(None, Instant::now())).is_err() {
         return;
     }
 
@@ -1304,7 +1259,7 @@ fn handle_archive_request(day: &str, stream: &mut TcpStream) {
             Some(guard) => guard,
             None => return,
         };
-        fetch_zip(day).and_then(|path| fs::File::open(path).map_err(|err| err.to_string()))
+        fetch_zip(day, &Budget::new(Some(stream), Instant::now())).and_then(|path| fs::File::open(path).map_err(|err| err.to_string()))
     };
     let (mut archive, length) = match archive.and_then(|file| {
         let length = file.metadata().map_err(|err| err.to_string())?.len();
@@ -1409,18 +1364,22 @@ fn handle_request(method: &str, url: &str, stream: &mut TcpStream) {
 
     let today_utc = current_utc_day();
 
+    let start = Instant::now();
     let _guard = match acquire_scan(stream) {
         Some(guard) => guard,
         None => return,
     };
+    let budget = Budget::new(Some(stream), start);
     for day in &days {
         let cap_of_us = MAX_SPOTS_PER_SIDE.saturating_sub(of_us.len());
         let cap_by_us = MAX_SPOTS_PER_SIDE.saturating_sub(by_us.len());
 
-        let result = if day == &today_utc {
+        let result = if let Err(error) = budget.check() {
+            Err(error)
+        } else if day == &today_utc {
             scan_live_day(day, &call, cap_of_us, cap_by_us)
         } else {
-            scan_day(day, &call, cap_of_us, cap_by_us)
+            scan_day(&budget, day, &call, cap_of_us, cap_by_us)
         };
 
         match result {
@@ -1556,7 +1515,7 @@ fn commit_batch_day(
     Ok(())
 }
 
-fn scan_batch_day(day: &str, filter: Option<&OpportunityFilter>, results: &mut HashMap<String, BatchCall>, stored: &mut usize) -> Result<(), String> {
+fn scan_batch_day(budget: &Budget, day: &str, filter: Option<&OpportunityFilter>, results: &mut HashMap<String, BatchCall>, stored: &mut usize) -> Result<(), String> {
     if day == current_utc_day() {
         let reader = live_reader(&live_day_path(day))?;
         for line in reader.lines() {
@@ -1566,25 +1525,10 @@ fn scan_batch_day(day: &str, filter: Option<&OpportunityFilter>, results: &mut H
         }
         return Ok(());
     }
-    let _cache_guard = CACHE_LOCK.lock().map_err(|_| "Archive cache lock poisoned")?;
-    let zip_path = fetch_zip(day)?;
     let pattern = archive_call_pattern(results.keys().map(String::as_str));
-    let mut unzip = Command::new("unzip").args(&["-p", zip_path.to_str().unwrap_or(""), &format!("{}.csv",day)])
-        .stdout(Stdio::piped()).stderr(Stdio::null()).spawn().map_err(|e|e.to_string())?;
-    let stdout = unzip.stdout.take().ok_or("Missing unzip stdout")?;
-    let mut rg = match Command::new("rg").args(&["--no-messages","-e",&pattern])
-        .stdin(stdout).stdout(Stdio::piped()).stderr(Stdio::null()).spawn() {
-        Ok(child) => child,
-        Err(error) => { let _=unzip.kill(); let _=unzip.wait(); return Err(error.to_string()); }
-    };
-    let result = collect_batch_csv(BufReader::new(rg.stdout.take().ok_or("Missing rg stdout")?),filter,results,stored);
-    if result.is_err() { let _=rg.kill(); let _=unzip.kill(); }
-    let rg_status=rg.wait().map_err(|e|e.to_string())?;
-    let unzip_status=unzip.wait().map_err(|e|e.to_string())?;
-    result?;
-    if !unzip_status.success() { return Err(format!("Unzip failed for {}",day)); }
-    if !rg_status.success() && rg_status.code()!=Some(1) { return Err(format!("rg failed for {}",day)); }
-    Ok(())
+    archive::scan(day, &pattern, budget, |reader| {
+        collect_batch_csv(reader, filter, results, stored)
+    })
 }
 
 fn parse_batch_calls(value: &str) -> Result<Vec<String>, String> {
@@ -1658,13 +1602,16 @@ fn handle_batch_request(params: &HashMap<String,String>, stream: &mut TcpStream)
     };
     let mut results:HashMap<String,BatchCall>=calls.iter().map(|call|(call.clone(),BatchCall{skip_by:of_us_only,..BatchCall::default()})).collect();
     let mut errors=Vec::new(); let mut stored=0;
+    let start = Instant::now();
     let _guard = match acquire_scan(stream) {
         Some(guard) => guard,
         None => return,
     };
+    let budget = Budget::new(Some(stream), start);
     for day in &days {
         if let Err(error) = commit_batch_day(&mut results, &mut stored, |part, count| {
-            scan_batch_day(day, filter.as_ref(), part, count)
+            budget.check()?;
+            scan_batch_day(&budget, day, filter.as_ref(), part, count)
         }) {
             errors.push(DayError { day: day.clone(), error });
         }

@@ -69,3 +69,11 @@ Single-call and batch queries use the same calendar validation. Either `date` or
 ## Partial-day coverage
 
 Today's shard is read at a fixed byte length captured between appends. A missing shard reports a day error for single, ordinary batch and filtered history requests. Cursor polling still returns an empty page until the first live record arrives. A failed day contributes no rows, counts or quota usage. Other requested days remain available. Treat any per-day error as incomplete coverage and retry the affected day before caching it.
+
+## Archive operations and cancellation
+
+Run the proxy with `curl`, `unzip` and `rg` in PATH. The archive fixture test also uses `zip` and the deadline test uses `sleep`. Run `cargo test --locked --offline` with the locked crate cached. Tests use disposable local fixtures and do not require upstream access.
+
+History requests share a 90-second archive work budget across queueing, cache lock acquisition, downloads, validation and both days of subprocess scans. The 15-second queue limit and separate HTTP write deadlines still apply. The proxy stops and reaps owned processes on expiration, parser failure or socket error. A clean client write-side shutdown may still require a response. The proxy therefore does not interpret EOF alone as cancellation. A browser abort hidden by nginx can leave work running until the deadline. The single active scan permit remains held through the bounded JSON write to limit simultaneous large response buffers.
+
+Downloads use a 3 GiB file limit, and the proxy runs `unzip -tqq` on the requested CSV member before publishing or trusting a cached ZIP. Successful integrity checks are reused in memory by day, modification timestamp and size. Expect additional decompression on first access after restart. A failed transfer or check removes the temporary download. The finalizer retains yesterday's live file unless archive verification succeeds.

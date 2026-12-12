@@ -280,7 +280,13 @@
     model.hours.forEach(h=>rows.push(['hourly subset',model.dualRow.label,utc(h.minute*MINUTE),utc((h.minute+60)*MINUTE),h.DUAL,'','','','Already included in hourly RUN only']));
     model.sessions.forEach(s=>rows.push(['dual RUN session',s.bands.join(' + '),utc(s.start),utc(s.end),s.minutes,'',s.qsos,s.rate,`${s.label}; ${s.spanMinutes} span minutes; ${s.transitionMinutes} transition minutes; ${s.segments.length} band-pair segments; radio IDs: ${s.radios.join(', ') || 'unavailable'}`]));
     model.periods.forEach(p=>rows.push(['dual RUN',p.bands.join(' + '),utc(p.start),utc(p.end),p.minutes,'',p.qsos,p.rate,`${p.label}; ${p.switches} alternations; radio IDs: ${p.radios.join(', ') || 'unavailable'}`]));
-    return rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+    // This standalone classic script follows modules/export/csv.js for text cells.
+    const cell = value => {
+      const text = String(value ?? '');
+      const prefix = typeof value === 'string' && /^(?:[\t\r\n]|\s*[=+@-])/.test(text) ? "'" : '';
+      return '"' + prefix + text.replace(/"/g, '""') + '"';
+    };
+    return rows.map(row => row.map(cell).join(',')).join('\r\n');
   }
   globalThis.SH6OperatingTime={build,render,notes,controls,csv,normalizeGap,timelineCanvas};
 })();

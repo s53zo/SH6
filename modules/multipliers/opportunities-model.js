@@ -1,3 +1,4 @@
+import { quotedCsvCell as csvCell } from '../export/csv.js';
 const DEFAULT_WINDOW_MINUTES = 15;
 const ALLOWED_WINDOWS = new Set([5, 10, 15, 30, 60]);
 
@@ -551,12 +552,6 @@ export function buildMultiplierOpportunities(options = {}) {
     confidenceCounts,
     candidates: outputCandidates.sort((a, b) => b.weightedValue - a.weightedValue || a.entityLabel.localeCompare(b.entityLabel))
   };
-}
-
-function csvCell(value) {
-  let text = value == null ? '' : String(value);
-  if (/^[=+\-@]/.test(text)) text = `'${text}`;
-  return `"${text.replace(/"/g, '""')}"`;
 }
 
 export function rowsToSafeCsv(headers, rows) {

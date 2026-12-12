@@ -1,3 +1,4 @@
+import { csvCell as cell } from '../export/csv.js';
 export { contestDayOrigins };
 import { contestDayOrigins } from '../compare/contest-days.js';
 import { multiplierRollingRates, multiplierEfficiency, multiplierCumulativeSeries, multiplierCompatibility, multiplierPeriodHighlights } from './overview-model.js?v=6.3.75';
@@ -185,11 +186,6 @@ export function multiplierOverviewCsv(selection, view, settings = {}) {
     data.headers.push('Station score growth', 'QTC/filtered-out event score growth', 'Attribution convention');
     data.rows.forEach((row) => row.push(data.scoreContext.stationGrowth, data.scoreContext.unassignedGrowth, 'Full-log sequential event deltas; ties follow scorer order; interactions assigned once; not causal.'));
   }
-  const cell = (value) => {
-    let text = String(value ?? '');
-    if (/^[=+@-]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text)) text = `'${text}`;
-    return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
-  };
   return [data.headers, ...data.rows].map((row) => row.map(cell).join(',')).join('\r\n') + '\r\n';
 }
 

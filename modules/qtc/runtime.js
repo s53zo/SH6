@@ -1,3 +1,4 @@
+import { csvCell } from '../export/csv.js';
 const WARNING_LABELS = Object.freeze({
   missing_required_field: 'Missing required field',
   invalid_qtc_group: 'Invalid QTC group',
@@ -10,12 +11,6 @@ const WARNING_LABELS = Object.freeze({
   rtty_same_continent: 'RTTY QTC does not cross continents',
   ambiguous_direction: 'Loaded station is neither QTC receiver nor transmitter'
 });
-
-function csvCell(value) {
-  const raw = String(value == null ? '' : value);
-  const text = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
-}
 
 function csvRows(headers, rows) {
   return [headers, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n');

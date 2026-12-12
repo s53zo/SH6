@@ -6,8 +6,7 @@ cd "${ROOT_DIR}"
 
 node --input-type=module <<'EOF'
 import fs from 'node:fs';
-const moduleSource = fs.readFileSync('./modules/multipliers/opportunities-model.js', 'utf8');
-const { buildMultiplierOpportunities, rowsToSafeCsv } = await import(`data:text/javascript;base64,${Buffer.from(moduleSource).toString('base64')}`);
+import { buildMultiplierOpportunities, rowsToSafeCsv } from './modules/multipliers/opportunities-model.js';
 const viewSource = fs.readFileSync('./modules/multipliers/opportunities-view.js', 'utf8');
 const { createMultiplierOpportunitiesView } = await import(`data:text/javascript;base64,${Buffer.from(viewSource).toString('base64')}`);
 

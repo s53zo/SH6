@@ -17,9 +17,7 @@ function assert(condition, message, details) {
 }
 
 (async () => {
-  const moduleSource = fs.readFileSync('./modules/qtc/runtime.js', 'utf8');
-  const moduleUrl = `data:text/javascript;base64,${Buffer.from(moduleSource).toString('base64')}`;
-  const qtcModule = await import(moduleUrl);
+  const qtcModule = await import('./modules/qtc/runtime.js');
   const core = globalThis.SH6AnalysisCore;
   const text = fs.readFileSync('./tests/fixtures/wae-cw-qtc.log', 'utf8');
   const ctyTable = core.parseCtyDat(fs.readFileSync('./cty.dat', 'utf8'));

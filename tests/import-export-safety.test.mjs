@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { createSessionCodec } from '../modules/session/codec.js';
+import { csvCell, quotedCsvCell } from '../modules/export/csv.js';
+import { buildRadioCsv } from '../modules/radio/runtime.js';
+import { buildQtcItemsCsv } from '../modules/qtc/runtime.js';
+import { rowsToSafeCsv } from '../modules/multipliers/opportunities-model.js';
+import '../operating-time.js';
+
+for (const value of ['=1', '+text', '-text', '@text', '  =1', '\ttext', '\ntext']) {
+  assert.ok(quotedCsvCell(value).startsWith('"\''), value);
+}
+assert.equal(csvCell(-12.5), '-12.5');
+assert.equal(csvCell('Č,"A"\r\n'), '"Č,""A""\r\n"');
+assert.ok(buildRadioCsv('radio_timeline', { timeline: [{ start: 0, mode: '  =1' }] }).includes("'  =1"));
+assert.ok(buildQtcItemsCsv([{ reportedCall: ' @text' }]).includes("' @text"));
+assert.ok(rowsToSafeCsv(['band'], [{ band: '+text' }]).includes("'+text"));
+const time = globalThis.SH6OperatingTime;
+assert.ok(time.csv(time.build([{ ts: 60000, band: '=1' }])).includes("'=1"));
+
+// Run the browser controller functions with fake I/O and an observable commit boundary.
+const source = readFileSync(new URL('../main.js', import.meta.url), 'utf8');
+function controller(name) {
+  const match = source.match(new RegExp('^  (?:async )?function ' + name + '\\([^]*?^  }', 'm'));
+  assert.ok(match, name);
+  return match[0];
+}
+const initial = { analysisMode: 'dxer', logFile: { name: 'previous.log' } };
+const commits = [], events = [];
+const codec = createSessionCodec({
+  getState: () => ({ compareCount: 1 }), sessionVersion: 1, cloneTsRange: () => null,
+  getSlotById: id => id === 'A' ? { qsoData: {}, logFile: { name: 'saved.log' }, rawLogText: 'saved' } : null
+});
+const ctx = vm.createContext({
+  state: structuredClone(initial), dom: {}, reports: [], SESSION_VERSION: 1, slotLoads: new Map(),
+  sessionFileRead: 0, ANALYSIS_MODE_DEFAULT: 'contester', ANALYSIS_MODE_DXER: 'dxer',
+  window: { SH6OperatingTime: time, gtag: (...args) => events.push(args) },
+  getSessionCodec: () => codec, getSlotById: () => ({}), normalizeAnalysisMode: value => value,
+  fetchArchiveLogText: async () => null,
+  prepareSlotLog: async (id, text) => {
+    if (text === 'bad') throw Error('parse failure');
+    return { id, text };
+  },
+  refreshPreparedSlotLog: data => { if (data.text === 'stale') throw Error('refresh failure'); },
+  commitPreparedSlotLog: data => commits.push(data),
+  resetCompareSlot: id => commits.push(id), resetMainSlot: () => commits.push('A')
+});
+for (const name of [
+  'clearAnalysisModeSuggestion', 'normalizeCompareScoreMode', 'cloneTsRange', 'setCompareCount',
+  'syncLoadPanelFlowForAnalysisMode', 'normalizePeriodYears', 'normalizePeriodMonths',
+  'normalizeWpxColumnMode', 'updateSlotStatus', 'setArchiveCompact', 'updateLoadSummary',
+  'invalidateCompareLogData', 'updateBandRibbon', 'syncPeriodFiltersWithAvailableData',
+  'rebuildReports', 'scheduleAutosaveSession', 'maybePromptWrtcScoringForLoadedSlots',
+  'showNextPermalinkLogPrompt', 'decodeRawBytes', 'applySpotSettings',
+  'showSessionRestoreOverlay', 'closeSessionRestoreOverlay'
+]) ctx[name] = () => {};
+for (const name of [
+  'beginSlotLoad', 'isCurrentSlotLoad', 'readSessionFile', 'migrateSessionPayload',
+  'prepareSessionSlots', 'applySessionPayload', 'applySessionFilters', 'trackEvent',
+  'normalizeSortText', 'makeTablesSortable'
+]) vm.runInContext(controller(name), ctx);
+
+const good = { id: 'A', rawText: 'saved' };
+const local = { id: 'A', sourceType: 'local', file: { name: 'wanted.log' } };
+for (const payload of [
+  {}, null, [], { slots: [] }, { version: 99, slots: [good] },
+  { slots: [local] }, { slots: [{ id: 'E', empty: true }] },
+  { slots: [good, { id: 'a', empty: true }] },
+  { slots: [good, { id: 'B', archivePath: 'missing.log' }] },
+  { slots: [good, { id: 'B', rawText: 'bad' }] },
+  { slots: [good, { id: 'B', rawText: 'stale' }] }
+]) {
+  await assert.rejects(ctx.applySessionPayload(payload));
+  assert.deepEqual(ctx.state, initial);
+  assert.deepEqual(commits, []);
+}
+const saved = codec.buildSessionPayload(true);
+const earlier = ctx.readSessionFile({ text: async () => JSON.stringify(saved) });
+ctx.beginSlotLoad('B');
+assert.equal(await earlier, false);
+const pending = ctx.applySessionPayload(saved);
+ctx.beginSlotLoad('D');
+await assert.rejects(pending, /superseded/);
+assert.deepEqual(commits, []);
+await ctx.readSessionFile({ text: async () => JSON.stringify(saved) });
+assert.deepEqual(commits.splice(0), [{ id: 'A', text: 'saved' }, 'B', 'C', 'D']);
+await ctx.applySessionPayload({ compareSlots: [good], filters: { search: 'legacy' } });
+assert.equal(ctx.state.logSearch, 'legacy');
+assert.deepEqual(commits.splice(0), [{ id: 'A', text: 'saved' }, 'B', 'C', 'D']);
+await ctx.applySessionPayload({ version: 1, slots: [{ id: 'A', empty: true }] });
+assert.deepEqual(commits.splice(0), ['A', 'B', 'C', 'D']);
+await ctx.applySessionPayload({ slots: [local] }, { fromPermalink: true });
+assert.equal(ctx.permalinkLogPromptQueue[0].fileName, 'wanted.log');
+
+ctx.trackEvent('upload_log', { file_name: 'name', path: 'path', callsign: 'call', source: 'other', message: 'error', log_slot: 'A', qso_count: 7 });
+assert.deepEqual(JSON.parse(JSON.stringify(events)), [['event', 'upload_log', { log_slot: 'A', qso_count: 7 }]]);
+
+class Cell {
+  childNodes = [];
+  classList = { add() {} };
+  dataset = {};
+  append(...children) { this.childNodes.push(...children); }
+  setAttribute(key, value) { this[key] = value; }
+}
+const heading = Object.assign(new Cell(), { tagName: 'TH', textContent: 'A "quoted" & B' });
+const child = {};
+heading.childNodes.push(child);
+Object.assign(ctx, {
+  HTMLTableCellElement: Cell, document: { createElement: () => new Cell() },
+  SORT_HEADER_BLACKLIST: new Set(), buildHeaderGrid: () => [], findHeaderColumnIndex: () => 0
+});
+ctx.makeTablesSortable({ querySelectorAll: () => [{ tBodies: [], rows: [{ cells: [heading] }], addEventListener() {} }] });
+const button = heading.childNodes.at(-1);
+assert.equal(button['aria-label'], 'Sort by ' + heading.textContent);
+assert.equal(button.childNodes[0], child);
+console.log('Session staging, analytics, sortable headings and CSV safety PASS');

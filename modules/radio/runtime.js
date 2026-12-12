@@ -1,3 +1,4 @@
+import { csvCell as csv } from '../export/csv.js';
 const MISSING_RADIO = '__MISSING__';
 const DEFAULT_ACTIVITY_WINDOW_MS = 5 * 60 * 1000;
 const DEFAULT_BUCKET_MS = 5 * 60 * 1000;
@@ -7,11 +8,6 @@ function esc(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[ch]));
-}
-
-function csv(value) {
-  const text = String(value == null ? '' : value);
-  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
 export function normalizeRadioId(value) {

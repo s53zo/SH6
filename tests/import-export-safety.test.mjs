@@ -145,3 +145,20 @@ for (const call of calls.map(s => s.trim().toUpperCase()).filter(Boolean)) {
   } else prior.push(call);
 }
 assert.deepEqual(structuredClone(partition(calls)), expectedChunks);
+
+const periods = vm.runInNewContext(`
+  const availablePeriods = new WeakMap();
+  ${controller('getAvailablePeriods')}
+  getAvailablePeriods
+`);
+const january = { ts: Date.UTC(2020, 0, 1) };
+const october = { ts: Date.UTC(2022, 9, 1) };
+const slot = { logVersion: 1, fullQsoData: { qsos: [january, { ts: null }] } };
+const firstPeriods = periods(slot);
+assert.deepEqual([...firstPeriods.months], [1]);
+assert.equal(periods(slot), firstPeriods);
+slot.fullQsoData.qsos[0] = october;
+slot.logVersion++;
+assert.deepEqual([...periods(slot).years], [2022]);
+slot.fullQsoData = { qsos: [january] };
+assert.deepEqual([...periods(slot).years], [2020]);

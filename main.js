@@ -4558,25 +4558,27 @@
     return Array.from(unique.values()).sort((a, b) => a - b);
   }
 
-  function getAvailableYearsFromQsoList(qsos) {
+  // The full log owns its timestamps. Replacements and worker refreshes
+  // install new arrays, while report contexts only annotate private copies.
+  const availablePeriods = new WeakMap();
+  function getAvailablePeriods(slot) {
+    const qsos = slot.fullQsoData.qsos;
+    const cached = availablePeriods.get(qsos);
+    if (cached && cached.version === slot.logVersion && cached.length === qsos.length) return cached;
     const years = new Set();
-    (qsos || []).forEach((q) => {
-      if (!Number.isFinite(q?.ts)) return;
-      years.add(new Date(q.ts).getUTCFullYear());
-    });
-    return Array.from(years).sort((a, b) => a - b);
-  }
-
-  function getAvailableMonthsFromQsoList(qsos) {
     const months = new Set();
-    (qsos || []).forEach((q) => {
+    qsos.forEach((q) => {
       if (!Number.isFinite(q?.ts)) return;
-      months.add((new Date(q.ts).getUTCMonth() + 1));
+      const date = new Date(q.ts);
+      years.add(date.getUTCFullYear());
+      months.add(date.getUTCMonth() + 1);
     });
-    return Array.from(months).sort((a, b) => a - b);
+    const result = { version: slot.logVersion, length: qsos.length, years, months };
+    availablePeriods.set(qsos, result);
+    return result;
   }
 
-  function getAvailablePeriodSourceQsos() {
+  function getAvailablePeriodSources() {
     const seenSlotIds = new Set();
     const slots = getActiveCompareSlots().map((entry) => {
       const slotId = String(entry?.id || '').toUpperCase();
@@ -4591,25 +4593,23 @@
       if (!entry || !entry.slotId || seenSlotIds.has(entry.slotId)) return;
       seenSlotIds.add(entry.slotId);
       const slotQsos = entry.slot?.fullQsoData?.qsos;
-      if (Array.isArray(slotQsos)) sets.push(slotQsos);
+      if (Array.isArray(slotQsos)) sets.push(getAvailablePeriods(entry.slot));
     });
     return sets;
   }
 
   function getAvailableYearsForPeriodFilter() {
     const years = new Set();
-    getAvailablePeriodSourceQsos().forEach((qsos) => {
-      if (!Array.isArray(qsos)) return;
-      getAvailableYearsFromQsoList(qsos).forEach((year) => years.add(year));
+    getAvailablePeriodSources().forEach((source) => {
+      source.years.forEach((year) => years.add(year));
     });
     return Array.from(years).sort((a, b) => a - b);
   }
 
   function getAvailableMonthsForPeriodFilter() {
     const months = new Set();
-    getAvailablePeriodSourceQsos().forEach((qsos) => {
-      if (!Array.isArray(qsos)) return;
-      getAvailableMonthsFromQsoList(qsos).forEach((month) => months.add(month));
+    getAvailablePeriodSources().forEach((source) => {
+      source.months.forEach((month) => months.add(month));
     });
     const available = Array.from(months).sort((a, b) => a - b);
     const all = MONTH_LABELS.map((_, index) => index + 1);

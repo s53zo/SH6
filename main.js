@@ -12176,14 +12176,22 @@
     `;
   }
 
+  // Align contest weekdays across editions, but keep repeated weeks within a log distinct.
+  function hourSheetKey(date, firstHour) {
+    const week = Math.floor((Math.floor(date.getTime() / 3600000) - firstHour) / 168);
+    const key = `${date.getUTCDay()}-${date.getUTCHours()}`;
+    return week ? `${key}-${week}` : key;
+  }
+
   function buildHourBucketMap(qsos, pointsByIndex = null, useUtcTimestamp = false) {
     const map = new Map();
+    const firstHour = Math.floor((getFiniteTimestampRange([qsos])?.min || 0) / 3600000);
     (qsos || []).forEach((q, idx) => {
       if (!Number.isFinite(q.ts)) return;
       const d = new Date(q.ts);
       const day = d.getUTCDay();
       const hour = d.getUTCHours();
-      const key = useUtcTimestamp ? Math.floor(q.ts / 3600000) * 3600000 : `${day}-${hour}`;
+      const key = useUtcTimestamp ? Math.floor(q.ts / 3600000) * 3600000 : hourSheetKey(d, firstHour);
       if (!map.has(key)) {
         map.set(key, {
           day,
@@ -12225,22 +12233,16 @@
       const d = new Date(minTs);
       startIndex = d.getUTCDay() * 24 + d.getUTCHours();
     }
-    const idx = (key) => {
-      const [dayStr, hourStr] = String(key).split('-');
-      return Number(dayStr) * 24 + Number(hourStr);
+    const position = key => {
+      const [day, hour, week = 0] = key.split('-').map(Number);
+      return week * 168 + (day * 24 + hour - (startIndex ?? 0) + 168) % 168;
     };
-    return keys.sort((a, b) => {
-      const ai = idx(a);
-      const bi = idx(b);
-      if (startIndex == null) return ai - bi;
-      const da = (ai - startIndex + 168) % 168;
-      const db = (bi - startIndex + 168) % 168;
-      return da - db;
-    });
+    return keys.sort((a, b) => position(a) - position(b));
   }
 
   function buildWpxHourBucketMap(qsos) {
     const map = new Map();
+    const firstHour = Math.floor((getFiniteTimestampRange([qsos])?.min || 0) / 3600000);
     (qsos || []).forEach((q) => {
       if (!Number.isFinite(q?.ts)) return;
       const prefix = (q.wpxPrefix || '').trim().toUpperCase();
@@ -12251,7 +12253,7 @@
       const d = new Date(q.ts);
       const day = d.getUTCDay();
       const hour = d.getUTCHours();
-      const key = `${day}-${hour}`;
+      const key = hourSheetKey(d, firstHour);
       if (!map.has(key)) {
         map.set(key, {
           day,
@@ -12383,7 +12385,7 @@
   }
 
   function renderQsByHourSheetCompare() {
-    const slots = getActiveCompareSnapshots();
+    const slots = getFilteredCompareSnapshots('qs_by_hour_sheet');
     const range = getCompareTimeRangeLock();
     const filtered = slots.map((entry) => filterQsosAndPointsByTsRange(
       entry.snapshot.qsoData?.qsos || [],
@@ -12464,7 +12466,7 @@
   }
 
   function renderPointsByHourSheetCompare() {
-    const slots = getActiveCompareSnapshots();
+    const slots = getFilteredCompareSnapshots('points_by_hour_sheet');
     const range = getCompareTimeRangeLock();
     const filtered = slots.map((entry) => filterQsosAndPointsByTsRange(
       entry.snapshot.qsoData?.qsos || [],
@@ -12557,7 +12559,7 @@
   }
 
   function renderWpxByHourSheetCompare() {
-    const slots = getActiveCompareSnapshots();
+    const slots = getFilteredCompareSnapshots('wpx_by_hour_sheet');
     const range = getCompareTimeRangeLock();
     const filtered = slots.map((entry) => filterQsosAndPointsByTsRange(
       entry.snapshot.qsoData?.qsos || [],
@@ -13059,7 +13061,7 @@
   }
 
   function renderOneMinuteRatesCompareAligned() {
-    const slots = getActiveCompareSnapshots();
+    const slots = getFilteredCompareSnapshots('one_minute_rates');
     if (slots.length > 2) {
       const { pair, entries } = resolveFocusEntries('one_minute_rates', slots);
       const htmlBlocks = entries.map((entry) => (
@@ -13075,7 +13077,7 @@
   }
 
   function renderOneMinutePointRatesCompareAligned() {
-    const slots = getActiveCompareSnapshots();
+    const slots = getFilteredCompareSnapshots('one_minute_point_rates');
     if (slots.length > 2) {
       const { pair, entries } = resolveFocusEntries('one_minute_point_rates', slots);
       const htmlBlocks = entries.map((entry) => (
@@ -13091,7 +13093,7 @@
   }
 
   function renderPointsRatesCompareAligned() {
-    const slots = getActiveCompareSnapshots();
+    const slots = getFilteredCompareSnapshots('points_rates');
     const htmlBlocks = slots.map((entry) => (
       entry.ready
         ? `${renderRatesOperatorSummary(entry.snapshot.derived, entry.snapshot.qsoData?.qsos || [])}${renderPointsRatesForData(entry.snapshot.derived, entry.snapshot.qsoData?.qsos || [])}`
@@ -13241,7 +13243,7 @@
 
 
   function renderOperatingStyleCompareAligned() {
-    const slots = getActiveCompareSnapshots();
+    const slots = getFilteredCompareSnapshots('run_sp_inband');
     const slotEntries = getActiveCompareSlots();
     const anyLoaded = slotEntries.some((entry) => entry.slot?.qsoData);
     if (!anyLoaded) return '<p>No logs loaded for comparison yet.</p>';
@@ -16799,7 +16801,7 @@
   }
 
   function renderMinuteCompareAligned(reportId) {
-    const slots = getActiveCompareSnapshots();
+    const slots = getFilteredCompareSnapshots(reportId);
     const lock = getCompareTimeRangeLock();
     const { pair, entries } = slots.length > 2 ? resolveFocusEntries(reportId, slots) : { entries: slots };
     const points = reportId === 'points_by_minute';
@@ -16954,7 +16956,7 @@
   }
 
   function renderChartBeamHeadingByHourCompareAligned() {
-    const slots = getActiveCompareSnapshots();
+    const slots = getFilteredCompareSnapshots('charts_beam_heading_by_hour');
     const maps = slots.map((entry) => buildHeadingByHourMap(entry.snapshot.derived));
     const hours = buildHeadingByHourOrderFromMaps(maps);
     const sectors = buildHeadingByHourSectorsFromMaps(maps);
@@ -18420,7 +18422,7 @@
   }
 
   function renderBreaksCompare() {
-    const slots = getActiveCompareSnapshots();
+    const slots = getFilteredCompareSnapshots('breaks');
     const htmlBlocks = slots.map((entry) => (
       entry.ready ? renderBreaksForDerived(entry.snapshot.derived, entry.id, { showControls: false, qsos: entry.snapshot.qsoData?.qsos || [], qtcs: entry.snapshot.qsoData?.qtcs || [] }) : `<p>No ${entry.label} loaded.</p>`
     ));

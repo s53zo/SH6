@@ -23,7 +23,7 @@ const text = [
   'QSO: 21015 CW 2026-11-28 1530 TK0C 599 15 PZ5DX 599 09',
   'QSO: 21020 CW 2026-11-29 1420 TK0C 599 15 PZ5TW 599 09',
   'QSO: 14020 CW 2026-11-29 1425 TK0C 599 15 PZ5DX 599 09',
-  'QSO: 14020 CW 2026-12-01 1425 TK0C 599 15 PZ5DX/P 599 09',
+  'QSO: 14020 CW 2026-12-06 1425 TK0C 599 15 PZ5DX/P 599 09',
   'END-OF-LOG:'
 ].join('\n');
 async function load(id) {
@@ -87,6 +87,13 @@ try {
   await wait(() => /Log A: 4 QSOs.*Log B: 4 QSOs/.test(view()));
   ribbon('20M');
   await wait(() => /Log A: 2 QSOs.*Log B: 2 QSOs/.test(view()));
+  await report('Qs by hour sheet');
+  const hourTotals = '[data-report-slot="B"] .log-hour';
+  await wait(() => doc().querySelector(hourTotals));
+  const count = [...doc().querySelectorAll(hourTotals)].reduce((sum, el) => sum + Number(el.textContent), 0);
+  if (count !== 2) throw Error('The comparison hour sheet ignored the selected 20m band');
+  doc().querySelector(hourTotals).click();
+  await wait(() => /Log A: 0 QSOs.*Log B: 1 QSOs/.test(view()));
   await report('Qs per station');
   const stationQsos = n => doc().querySelector(`[data-report-slot="B"] td:nth-child(4) .log-station-qso[data-min="${n}"]`);
   const single = await wait(() => stationQsos(1));

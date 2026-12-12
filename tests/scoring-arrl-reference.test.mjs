@@ -138,3 +138,18 @@ test('ARRL DX CW treats New Zealand as DX on either side of the contact', () => 
     points: [3], total: 3, score: 3, perspective: 'non_w_ve', credits: [[1, '20M', 'CT']]
   });
 });
+
+test('ARRL DX and 10 m do not create a third multiplier for Newfoundland and Labrador', () => {
+  for (const [contest, variant, perspective, scope, pts] of [
+    ['ARRL-DX-CW', 'arrl_dx', 'non_w_ve', '10M', 3],
+    ['ARRL-10', 'arrl_10m', 'common', 'CW', 4]
+  ]) {
+    check({
+      contest, station: 'S50A', sent: 100, band: '10M', date: contest === 'ARRL-10' ? '2026-12-12' : '2025-02-16',
+      rows: [['1400', 28001, 'VO1ABC', 'NL'], ['1401', 28002, 'VO1XYZ', 'NF'], ['1402', 28003, 'VO2ABC', 'LB']]
+    }, {
+      variant, perspective, points: [pts, pts, pts], total: pts * 3, score: pts * 6,
+      credits: [[1, scope, 'NF'], [3, scope, 'LB']]
+    });
+  }
+});

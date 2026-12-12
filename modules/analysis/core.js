@@ -6439,7 +6439,11 @@
     if (tenMeter && country === 'MEXICO') return ARRL_XE_STATES.has(token) ? token : '';
     if (tenMeter && country === 'HAWAII') return token === 'HI' ? token : '';
     if (tenMeter && country === 'ALASKA') return token === 'AK' ? token : '';
-    if (country === 'CANADA' || country === 'VE') return VE_AREA_CODES.has(token) || token === 'NF' || token === 'LB' ? token : '';
+    if (country === 'CANADA' || country === 'VE') {
+      // Preserve the accepted NL spelling without counting a third area.
+      if (token === 'NL') return 'NF';
+      return VE_AREA_CODES.has(token) || token === 'NF' || token === 'LB' ? token : '';
+    }
     if (ARRL_W_VE.has(country)) return US_STATE_CODES.has(token) && token !== 'HI' && token !== 'AK' ? token : '';
     return country;
   }

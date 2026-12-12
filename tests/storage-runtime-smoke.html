@@ -148,8 +148,8 @@
         }, 'RAW-B');
         await wait(30);
         add(
-          'persistDurableSlotLog writes both raw-log and archive-log cache entries',
-          saved.rawLogs.length === 1 && saved.archiveLogs.length === 1 && saved.rawLogs[0].slotId === 'B' && saved.archiveLogs[0].path === 'ZRS_KVP/2025/jesen/S53M.log',
+          'persistDurableSlotLog writes only the slot log, leaving archive writes to the fetcher',
+          saved.rawLogs.length === 1 && saved.archiveLogs.length === 0 && saved.rawLogs[0].slotId === 'B',
           JSON.stringify(saved)
         );
 

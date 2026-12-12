@@ -216,16 +216,31 @@ export function createArchiveClient(deps = {}) {
     return scored[0].row || null;
   }
 
-  async function fetchArchiveLogText(path) {
+  // Only network downloads receive this marker. Older versions could also
+  // populate this cache from arbitrary session snapshots.
+  const archiveCacheVersion = 2;
+  const archiveMaxAgeMs = 24 * 60 * 60 * 1000;
+
+  function looksLikeLog(path, text) {
+    if (typeof text !== 'string' || !text.trim() || /^\s*<(?:!doctype\s+html|html\b)/i.test(text)) return false;
+    return /^(?:[ \t]*(?:X-)?QSO\s*:|[ \t]*\[QSORecords[ \t]*[;\]])/im.test(text)
+      || /<eor>/i.test(text) || /\.cbf$/i.test(path);
+  }
+
+  async function fetchArchiveLogText(path, { refresh = false } = {}) {
     if (!path) return null;
     const storage = await ensureDurableStorageReady().catch(() => null);
     const cached = await storage?.loadArchiveLog?.(path).catch(() => null);
-    if (cached && typeof cached.text === 'string') {
-      return {
-        text: cached.text,
-        source: cached.meta?.source || 'Browser cache'
-      };
+    const trusted = cached?.meta?.archiveCacheVersion === archiveCacheVersion && looksLikeLog(path, cached.text);
+    if (trusted && !refresh && Date.now() - cached.meta.fetchedAt < archiveMaxAgeMs) {
+      return { text: cached.text, source: cached.meta.source };
     }
+    const remember = (text, source) => {
+      storage?.saveArchiveLog?.(path, text, {
+        path, source, archiveCacheVersion, fetchedAt: Date.now()
+      }).catch(() => {});
+      return { text, source };
+    };
     const urls = [];
     const normalizedPath = String(path || '').replace(/^\/+/, '');
     const primary = `${String(archiveBaseUrl || '').replace(/\/+$/, '')}/${normalizedPath}`;
@@ -237,30 +252,24 @@ export function createArchiveClient(deps = {}) {
     const fetchUrls = typeof buildFetchUrls === 'function' ? buildFetchUrls(urls) : urls;
     try {
       const workerResult = await runEngineTask('archiveText', { urls: fetchUrls });
-      if (workerResult && typeof workerResult.text === 'string') {
-        const source = workerResult.url || primary;
-        storage?.saveArchiveLog?.(path, workerResult.text, { path, source }).catch(() => {});
-        return {
-          text: workerResult.text,
-          source
-        };
+      if (looksLikeLog(path, workerResult?.text)) {
+        return remember(workerResult.text, workerResult.url || primary);
       }
     } catch (err) {
       /* fall back to main-thread fetch */
     }
     for (const url of fetchUrls) {
       try {
-        const res = await fetch(url);
+        const res = await fetch(url, { cache: 'no-store' });
         if (res.ok) {
           const text = await res.text();
-          storage?.saveArchiveLog?.(path, text, { path, source: url }).catch(() => {});
-          return { text, source: url };
+          if (looksLikeLog(path, text)) return remember(text, url);
         }
       } catch (err) {
         /* ignore and try next */
       }
     }
-    return null;
+    return trusted && !refresh ? { text: cached.text, source: 'Browser cache (refresh failed)' } : null;
   }
 
   return {

@@ -8,26 +8,35 @@
 const { chromium } = require('playwright-core');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const url = new URL(process.argv[2] || 'http://127.0.0.1:18832/');
-const archive = process.argv[3] || path.join(__dirname, '../../Hamradio-Contest-logs-Archives');
 
-function dxer() {
-  const rows = ['<ADIF_VER:5>3.1.4<EOH>'];
+const defaultArchive = path.join(__dirname, '../../Hamradio-Contest-logs-Archives');
+
+function* dxerRows(count) {
+  yield '<ADIF_VER:5>3.1.4<EOH>';
   const prefixes = ['K1', 'JA2', 'DL3', 'G4', 'PY5', 'VK6', 'EA7', 'VE8'];
   const modes = ['CW', 'SSB', 'FT8'];
   const bands = ['80M', '40M', '20M', '15M', '10M'];
-  for (let i = 0; i < 100000; i++) {
+  for (let i = 0; i < count; i++) {
     const date = new Date(Date.UTC(2014, 0, 1) + i * 3600000).toISOString();
     const suffix = Math.floor(i / 8) % 6250;
     const call = prefixes[i % 8] + String.fromCharCode(65 + Math.floor(suffix / 676),
       65 + Math.floor(suffix / 26) % 26, 65 + suffix % 26);
     const mode = modes[i % modes.length];
-    rows.push(`<CALL:${call.length}>${call}<QSO_DATE:8>${date.slice(0, 10).replaceAll('-', '')}<TIME_ON:6>${date.slice(11, 19).replaceAll(':', '')}<BAND:3>${bands[i % bands.length]}<MODE:${mode.length}>${mode}<EOR>`);
+    yield `<CALL:${call.length}>${call}<QSO_DATE:8>${date.slice(0, 10).replaceAll('-', '')}<TIME_ON:6>${date.slice(11, 19).replaceAll(':', '')}<BAND:3>${bands[i % bands.length]}<MODE:${mode.length}>${mode}<EOR>`;
   }
+}
+
+function dxer(count = 100000) {
+  const rows = [...dxerRows(count)];
   return { name: 'dxer.adi', mimeType: 'text/plain', buffer: Buffer.from(rows.join('\n')) };
 }
 
-async function run(browser, name, calls) {
+const workloads = {
+  CQWW: ['cn3a', 'cr3a', 'm6t', 'cr3w'], CQWPX: ['cn3a', 'yt5a', 'lz9w', '9a1a'], DXer: null
+};
+
+async function run(browser, name, { url, archive = defaultArchive, profile, input }) {
+  const calls = workloads[name];
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const errors = [];
   await context.route('**/*', route => new URL(route.request().url()).origin === url.origin
@@ -37,6 +46,7 @@ async function run(browser, name, calls) {
   page.on('pageerror', error => errors.push(error.message));
   const cdp = await context.newCDPSession(page);
   await page.addInitScript(() => performance.setResourceTimingBufferSize(2000));
+  if (profile) await profile.setup(context, page, url);
   const samples = [];
   async function sample(step, start = 0) {
     const info = await page.evaluate(async () => {
@@ -57,7 +67,7 @@ async function run(browser, name, calls) {
   await page.goto(url.href, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.SH6?.getPerformance().events.some(e => e.name === 'start_interactive'));
   await sample('startup');
-  const files = calls ? calls.map(call => path.join(archive, name, 'cw/2024', call + '.log')) : [dxer()];
+  const files = calls ? calls.map(call => path.join(archive, name, 'cw/2024', call + '.log')) : [input || dxer()];
   await page.evaluate(selector => document.querySelector(selector).click(), calls
     ? 'input[name="compareCount"][value="4"]' : 'input[name="analysisModeLoad"][value="dxer"]');
   for (const [i, file] of files.entries()) {
@@ -73,6 +83,7 @@ async function run(browser, name, calls) {
     const start = await page.evaluate(action => {
       const now = performance.now();
       if (action === 'open') document.querySelector('#viewReportsBtn').click();
+      else if (action.selector) document.querySelector(action.selector).click();
       else if (action === 'filter') {
         document.querySelector('#logSearchInput').value = 'K1';
         document.querySelector('#logSearchForm').requestSubmit();
@@ -86,6 +97,14 @@ async function run(browser, name, calls) {
       && (id !== 'log' || document.querySelector('.log-table tr.td1, .log-table tr.td0')), { start, id });
     await sample(step, start);
     assert.equal(await page.locator('#viewContainer .state-error').count(), 0);
+    if (step === 'filter' && !calls && profile) {
+      assert.ok(await page.evaluate(() => {
+        const rows = [...document.querySelectorAll('.log-table tr.td1, .log-table tr.td0')];
+        return rows.length && rows.every((row, i) =>
+          row.cells[5].textContent.trim() === window.searchResults[i].call
+          && Number(row.cells[0].textContent.replace(/\D/g, '')) === i * 8 + 1);
+      }), 'Visible K1 rows do not match the selected contacts');
+    }
     if (step === 'filter') {
       assert.ok(await page.locator('.log-table td.tl').evaluateAll(cells =>
         cells.some(cell => cell.textContent.includes('K1'))), 'No matching calls in filtered log');
@@ -105,19 +124,20 @@ async function run(browser, name, calls) {
   await report('revisit', 'log', 'Log');
   const summary = await page.evaluate(() => window.SH6.getPerformance());
   assert.equal(summary.events.filter(e => e.name === 'log_ready' && e.qsoCount > 0).length, files.length);
+  const extra = profile ? await profile.finish({ page, cdp, files, report, samples, name }) : {};
   assert.deepEqual(errors, []);
   await context.close();
-  return { name, calls, samples, ...summary };
+  return { name, calls, samples, ...summary, ...extra };
 }
 
-(async () => {
+module.exports = { run, workloads, dxer, dxerRows };
+if (require.main === module) (async () => {
+  const url = new URL(process.argv[2] || 'http://127.0.0.1:18832/');
   const browser = await chromium.launch({ channel: 'chrome' });
   try {
     const cases = [];
-    for (const [name, calls] of Object.entries({
-      CQWW: ['cn3a', 'cr3a', 'm6t', 'cr3w'], CQWPX: ['cn3a', 'yt5a', 'lz9w', '9a1a'], DXer: null
-    })) {
-      cases.push(await run(browser, name, calls));
+    for (const name of Object.keys(workloads)) {
+      cases.push(await run(browser, name, { url, archive: process.argv[3] }));
     }
     console.log(JSON.stringify({ chrome: browser.version(), cases }, null, 2));
   } finally {

@@ -2,6 +2,8 @@
 
 ## Browser
 
+See [phase 2 paired trials and workload limits](performance-phase-2.md) for the extended driver, input hashes, profile boundaries and isolated changes.
+
 The [before](browser-before.json) and [after](browser-after.json) files contain instrumentation from Chrome 159 on Intel macOS. One observation per workload per revision. Serve each checkout over loopback and use the same [driver](../../scripts/benchmark-browser.cjs) from the engineering branch. Install playwright-core on the Node search path and Chrome locally. Use an archive mirror containing CQWW and CQWPX CW 2024. The driver accepts the URL and archive root as positional arguments and synthesizes 100,000 hourly ADIF contacts across years with 50,000 callsigns for DXer.
 
 ```sh

@@ -85,7 +85,7 @@ def node_checks():
         run(script, "node", f"scripts/{script}.mjs")
 
 
-def browser_checks(critical=False):
+def browser_checks(critical=False, engine=None):
     handler = partial(QuietServer, directory=str(ROOT))
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -93,9 +93,10 @@ def browser_checks(critical=False):
         try:
             url = f"http://127.0.0.1:{server.server_port}/"
             if critical:
+                browser = engine or os.environ.get("SH6_BROWSER", "chrome")
                 for profile in ("desktop", "tablet", "mobile"):
-                    run("browser " + profile, "node", "scripts/check-browser-reports.cjs",
-                        "--critical", SH6_TEST_URL=url, SH6_VIEWPORT=profile)
+                    run(f"browser {browser} {profile}", "node", "scripts/check-browser-reports.cjs",
+                        "--critical", SH6_TEST_URL=url, SH6_VIEWPORT=profile, SH6_BROWSER=browser)
             else:
                 run("browser", "node", "scripts/check-browser-reports.cjs", SH6_TEST_URL=url)
         finally:
@@ -131,6 +132,9 @@ try:
         for name, check in gates.items():
             if args.gate in ("all", name):
                 check()
+        if args.gate == "all":
+            for browser in ("firefox", "webkit"):
+                browser_checks(critical=True, engine=browser)
 finally:
     if args.report:
         args.report.write_text(json.dumps(results, indent=2) + "\n")

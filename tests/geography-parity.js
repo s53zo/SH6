@@ -228,6 +228,17 @@ async function staticReport(id) {
   return [...doc.querySelectorAll('.site-pages table tr')].filter((row) => row.querySelector('td'));
 }
 
+function verifyExport(rows, layout, id) {
+  for (const [i, name] of layout.names.entries()) {
+    const row = rows.find(row => row.cells[layout.key]?.textContent.trim() === name);
+    if (!row) throw Error('Missing export row ' + name + ' in ' + id);
+    for (const [column, index] of Object.entries(layout.columns)) {
+      const count = (i === 0 ? suriname : slovenia)[id][column].length;
+      equal(row.cells[index].textContent.trim(), count ? String(count) : '');
+    }
+  }
+}
+
 async function roundTrip(title, layout) {
   step = 'restore two logs';
   await report('Save&Load session');
@@ -305,13 +316,7 @@ export async function run(title) {
     await matrix(title, false);
     const layout = layouts[title];
     const rows = await staticReport(layout.id);
-    for (const [i, name] of layout.names.entries()) {
-      const row = rows.find((row) => row.cells[layout.key]?.textContent.trim() === name);
-      for (const [column, index] of Object.entries(layout.columns)) {
-        const count = (i === 0 ? suriname : slovenia).A[column].length;
-        equal(row.cells[index].textContent.trim(), count ? String(count) : '');
-      }
-    }
+    verifyExport(rows, layout, 'A');
     if (title === 'Countries') {
       equal(
         rows.filter((row) => row.cells[11]).map((row) => row.cells[11].textContent.trim()),
@@ -327,6 +332,11 @@ export async function run(title) {
     await load('B');
     const other = JSON.stringify(slot('B').qsoData.qsos);
     await matrix(title, true);
+    const exported = await staticReport(layout.id);
+    for (const id of ['A', 'B']) {
+      verifyExport(exported.filter(row => row.closest('[data-report-slot]')?.dataset.reportSlot === id), layout, id);
+    }
+    await report(title);
     step = 'selected 20m band in B';
     one('.band-pill[data-band="20M"]').click();
     await report(title);

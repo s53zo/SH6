@@ -3389,6 +3389,17 @@
     };
   }
 
+  // IARU HF rules 4.2.3 and 5. A prefix can span several ITU zones.
+  // Only a complete received exchange establishes the zone. ADIF SRX alone
+  // is a serial, and a trailing Cabrillo transmitter ID is not a second field.
+  function iaruReceivedZone(q) {
+    const raw = q?.raw || {};
+    const exchange = String(firstNonNull(raw.SRX_STRING, raw.APP_N1MM_EXCHANGE1, raw.EXCH_RCVD) ?? '').trim();
+    const token = q?.rawLine && q.txId == null ? exchange.replace(/\s+[01]$/, '') : exchange;
+    const zone = Number(token);
+    return /^\d{1,2}$/.test(token) && zone >= 1 && zone <= 90 ? zone : null;
+  }
+
   function buildQsoScoringFacts(q, station, runtime) {
     const call = normalizeCall(q?.call);
     const prefix = call ? lookupPrefix(call) : null;
@@ -3396,7 +3407,8 @@
     const qCountryKey = normalizeCountryName(qCountry);
     const qContinent = normalizeContinent(q?.continent || prefix?.continent || '');
     const qCqZone = q?.cqZone != null ? q.cqZone : (prefix?.cqZone || null);
-    const qItuZone = q?.ituZone != null ? q.ituZone : (prefix?.ituZone || null);
+    const receivedZone = runtime.ruleId === 'iaru_hf' ? iaruReceivedZone(q) : null;
+    const qItuZone = receivedZone ?? q?.ituZone ?? prefix?.ituZone ?? null;
     const sameCountry = Boolean(station.stationCountryKey && qCountryKey && station.stationCountryKey === qCountryKey);
     const sameContinent = Boolean(station.stationContinent && qContinent && station.stationContinent === qContinent);
     const exchangeTokens = extractExchangeTokens(q);
@@ -7059,7 +7071,13 @@
 
       const loggedCq = loggedCqZone(q, logContest);
       const loggedItu = parseZone(q.raw?.ITUZ ?? q.raw?.ITU_ZONE);
-      if (loggedItu != null) q.ituZone = loggedItu;
+      // Preserve caller-supplied values separately across worker round trips.
+      // An absent lookup on a subsequent pass must clear previously derived data.
+      if (q.sourceGeography === undefined) {
+        q.sourceGeography = q.country || q.continent || q.prefix || q.ituZone != null
+          ? { country: q.country, continent: q.continent, prefix: q.prefix, ituZone: q.ituZone }
+          : null;
+      }
 
       let callMeta = q.call ? callMetaCache.get(q.call) : null;
       if (!callMeta && q.call) {
@@ -7076,14 +7094,14 @@
       }
       const prefix = callMeta?.prefix || null;
       q.cqZone = loggedCq ?? prefix?.cqZone ?? null;
+      q.ituZone = loggedItu ?? q.sourceGeography?.ituZone ?? prefix?.ituZone ?? null;
+      q.country = prefix?.country ?? q.sourceGeography?.country;
+      q.continent = prefix ? normalizeContinent(prefix.continent) : q.sourceGeography?.continent;
+      q.prefix = prefix?.prefix ?? q.sourceGeography?.prefix;
       const wpx = callMeta?.wpx || '';
       if (wpx) q.wpxPrefix = wpx;
       if (prefix) {
-        const cont = normalizeContinent(prefix.continent);
-        q.country = prefix.country;
-        if (q.ituZone == null) q.ituZone = prefix.ituZone;
-        q.continent = cont;
-        q.prefix = prefix.prefix;
+        const cont = q.continent;
         if (prefix.country) {
           if (!countries.has(prefix.country)) {
             countries.set(prefix.country, {

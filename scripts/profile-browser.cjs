@@ -3,6 +3,7 @@
 const { chromium } = require('playwright-core');
 const { run, dxer, dxerRows, workloads } = require('./benchmark-browser.cjs');
 const fs = require('node:fs');
+const { execFileSync } = require('node:child_process');
 const os = require('node:os');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
@@ -73,7 +74,9 @@ function instrument(file, source) {
     replace(
       'window.SH6 = Object.assign(window.SH6 || {}, {',
       `window.SH6 = Object.assign(window.SH6 || {}, {
-      buildSessionPayload, readSessionFile, loadExportRuntimeModule, renderLogExport, withSlotState,`
+      buildSessionPayload, readSessionFile, loadExportRuntimeModule, renderLogExport, withSlotState,
+      gridProgress: () => ({ busy: callsignGridInFlight || callsignGridTimer !== null || callsignGridPending.size > 0,
+        failed: failedGridCalls.size }),`
     );
     replace(
       'const totalPages = Math.max(1, Math.ceil(filtered.length / state.logPageSize));',
@@ -244,12 +247,18 @@ async function finish({ page, cdp, files, report, name }, count) {
     assert.equal(extra.searchCount, count / 8);
     if (process.env.WORKER_HEAP === '1') extra.workerRevisitBytes = await workerHeap(cdp);
     if (count > 100000) return extra;
+    extra.gridAtRevisit = await page.evaluate(() => SH6.gridProgress());
+    if (process.env.SETTLE_GRID === '1') {
+      await page.waitForFunction(() => !SH6.gridProgress().busy);
+    }
+    extra.gridBefore = await page.evaluate(() => SH6.gridProgress());
     extra.beforeBytes = await retainedHeap(cdp);
     for (let i = 0; i < 10; i++) {
       await report('cycleCalls', 'all_callsigns', 'All callsigns');
       await report('cycleLog', 'log', 'Log');
     }
     extra.afterBytes = await retainedHeap(cdp);
+    extra.gridAfter = await page.evaluate(() => SH6.gridProgress());
     if (process.env.WORKER_HEAP === '1') extra.workerAfterBytes = await workerHeap(cdp);
     for (let i = 0; i < 2; i++) {
       await report('month', 'log', { selector: '[data-period-kind="month"][data-period-value="1"]' });
@@ -402,6 +411,20 @@ function summarize(rows) {
   );
 }
 
+// macOS excludes reclaimable file cache from freemem. Credit at most half
+// of file-backed or inactive memory, and only under normal memory pressure.
+function rampMemory() {
+  const free = os.freemem();
+  if (os.platform() !== 'darwin') return { free, allowance: free };
+  const level = Number(execFileSync('/usr/sbin/sysctl', ['-n', 'kern.memorystatus_vm_pressure_level']));
+  const stats = execFileSync('/usr/bin/vm_stat', { encoding: 'utf8' });
+  const pageSize = Number(stats.match(/page size of (\d+)/)?.[1]) || 0;
+  const filePages = Number(stats.match(/File-backed pages:\s*(\d+)/)?.[1]) || 0;
+  const inactive = Number(stats.match(/Pages inactive:\s*(\d+)/)?.[1]) || 0;
+  const allowance = level === 1 ? free + (Math.min(filePages, inactive) * pageSize) / 2 : 0;
+  return { free, level, allowance };
+}
+
 (async () => {
   const [base, candidate] = process.argv.slice(2);
   const urls = [base, candidate].filter(Boolean).map((u) => new URL(u));
@@ -429,7 +452,8 @@ function summarize(rows) {
     },
     trials,
     runs: [],
-    summary: {}
+    summary: {},
+    ramp: []
   };
   try {
     for (const name of names) {
@@ -437,12 +461,6 @@ function summarize(rows) {
       for (const count of name === 'DXer' ? sizes.filter((n) => n <= limit) : [null]) {
         const input = path.join(dir, 'dxer.adi');
         if (count) {
-          if (count > sizes[0]) {
-            assert.ok(
-              os.totalmem() >= 16000 * count && os.freemem() >= 4800 * count,
-              'Insufficient available memory to advance to ' + count
-            );
-          }
           writeFixture(input, count);
         }
         let reference;
@@ -451,6 +469,14 @@ function summarize(rows) {
           for (const [j, url] of urls.entries()) {
             const id = [name, count, j ? 'candidate' : 'baseline'].filter(Boolean).join('-');
             console.error(id, i + 1);
+            if (count > sizes[0]) {
+              const memory = rampMemory();
+              output.ramp.push({ id, trial: i + 1, ...memory });
+              assert.ok(
+                os.totalmem() >= 16000 * count && memory.allowance >= 4800 * count,
+                'Insufficient available memory to advance to ' + count
+              );
+            }
             const result = await run(browser, name, {
               url,
               input,

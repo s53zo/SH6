@@ -95,6 +95,16 @@ async function run(browser, name, { url, archive = defaultArchive, profile, inpu
       window.SH6.getPerformance().events.some(e => e.atMs >= start && e.name === 'report_ready' && e.reportId === id)
       && document.querySelector('#viewContainer').getAttribute('aria-busy') === 'false'
       && (id !== 'log' || document.querySelector('.log-table tr.td1, .log-table tr.td0')), { start, id });
+    if (calls && id === 'log') {
+      // A worker redraw can replace the first ready table during the next
+      // frame. Require the current search value and actual matching rows.
+      await page.waitForFunction(filter => {
+        const input = document.querySelector('#logSearchInput');
+        const rows = document.querySelectorAll('.log-table tr.td1, .log-table tr.td0');
+        return rows.length && input?.value === (filter ? 'K1' : '')
+          && (!filter || [...rows].some(row => row.textContent.includes('K1')));
+      }, step === 'filter');
+    }
     await sample(step, start);
     assert.equal(await page.locator('#viewContainer .state-error').count(), 0);
     if (step === 'filter' && !calls && profile) {
@@ -106,8 +116,12 @@ async function run(browser, name, { url, archive = defaultArchive, profile, inpu
       }), 'Visible K1 rows do not match the selected contacts');
     }
     if (step === 'filter') {
-      assert.ok(await page.locator('.log-table td.tl').evaluateAll(cells =>
-        cells.some(cell => cell.textContent.includes('K1'))), 'No matching calls in filtered log');
+      await page.waitForFunction(() => [...document.querySelectorAll('.log-table td.tl')]
+        .some(cell => cell.textContent.includes('K1')));
+      if (!samples.at(-1).rows) {
+        samples.pop();
+        await sample(step, start);
+      }
     }
     if (id === 'all_callsigns') {
       const tables = await page.locator('#viewContainer table').evaluateAll(tables =>

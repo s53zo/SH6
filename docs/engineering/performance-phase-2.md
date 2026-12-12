@@ -1,5 +1,29 @@
 # Phase 2 browser measurements
 
+## DXer findings
+
+The 100k trial set cut the median longest task by 64%, from 1,147 to 413 ms. Median K1 fell from 426 to 111 ms. Peak pauses still exceeded 500 ms in two candidate trials (597 and 509 ms). The candidate missed the 3 s median file-load and 400 ms startup goals. Browser activity overlapped the second candidate trial. All five observations, including that run, remain in the comparison.
+
+| 100k DXer, ms | Baseline median | Candidate median | Baseline worst | Candidate worst |
+|---|---:|---:|---:|---:|
+| Startup | 427 | 480 | 485 | 583 |
+| File load | 4,163 | 3,242 | 4,923 | 5,252 |
+| Longest task through return to Log | 1,147 | 413 | 1,178 | 597 |
+| K1 | 426 | 111 | 428 | 237 |
+| Month selection | 514 | 326 | 742 | 476 |
+| Band selection | 598 | 463 | 645 | 479 |
+| Longest task during additional navigation | 532 | 363 | 618 | 405 |
+
+### What changed
+
+One exploratory run on 984bc68 measured a 1,178 ms task. Reading the worker message took 715 ms. The same task committed the result and spent 353 ms encoding data for persistence. In subsequent one-change-at-a-time probes, linear grid batching cut observed partition work from 1,326 to 4.5 ms, native raw encoding reduced the synchronous save from 398 to 8 ms, calendar reuse dropped repeated period synchronization from 618 to 20 ms, and splitting summary series reduced the longest task from 974 to 377 ms. These individual probes ran under varying host load. The paired results above are the comparison of record.
+
+Across the five pairs, the worker result transfer span fell from 1,298 to 811 ms and the synchronous save from 338 to 6.5 ms. Total page time reading messages fell less, from 704 to 636 ms. Moving independent series to smaller messages lets the browser process earlier messages while the worker is sending later ones. Shared record references still travel together. The median time partitioning grid requests through revisit fell from 1,318 to 1.9 ms. Calendar synchronization fell from 602 to 16 ms. The measured K1 path now meets its target with a scan of the original contacts. A second search index would consume additional memory and require invalidation on source changes.
+
+### Retention
+
+After ten navigation cycles, median post-GC growth increased from 37,448 to 577,836 bytes. The two starting points differ in the progress of offline grid lookups. Eight of ten batches had started at baseline revisit, versus three or four on the faster candidate. The remaining requests update the failed-call set while the next views render. The first snapshot therefore includes different amounts of background work. The candidate's final post-GC heap stayed below 119 million bytes in all five pairs.
+
 ## Reproduction
 
 Install the locked Node dependencies with `npm ci`, install Chrome, and supply the public 2024 CW logs listed in [the original benchmark](performance.md). The default archive root is `../Hamradio-Contest-logs-Archives`. Set `ARCHIVE` to an alternate mirror. Only the DXer workload is synthetic. The two-log browser test cache does not contain these eight benchmark logs.
@@ -22,7 +46,7 @@ python3 -m http.server 18833 --bind 127.0.0.1 --directory "$scratch/candidate" >
 candidate_pid=$!
 trap 'kill "$base_pid" "$candidate_pid" 2>/dev/null || true' EXIT
 node scripts/profile-browser.cjs http://127.0.0.1:18832/ http://127.0.0.1:18833/ >"$scratch/pairs.json"
-CASES=DXer MAX_QSOS=1000000 WORKER_HEAP=1 node scripts/profile-browser.cjs http://127.0.0.1:18833/ >"$scratch/ramp.json"
+CASES=DXer MAX_QSOS=1000000 WORKER_HEAP=1 SETTLE_GRID=1 node scripts/profile-browser.cjs http://127.0.0.1:18833/ >"$scratch/ramp.json"
 echo "$scratch"
 ```
 
@@ -34,8 +58,16 @@ echo "$scratch"
 - The primary long-task window covers startup, file loads, Main where available, Log, K1, Clear, All callsigns and Log again. DXer then performs ten identical All callsigns → Log cycles and twice selects January, the first available band, all bands and all months. The additional navigation window is reported separately. Repeated step values use each trial's slowest observation. Neither window includes the diagnostic output hashing, session serialization, replacement or restore.
 - Worker analysis starts after resources load. Derivation includes scoring. Transfer spans the first send through final message materialization, including queueing. Reading the message data times the receiving side. Chunk delivery can overlap subsequent worker sends. Sync persistence measures time until the write promise returns. Total persistence includes the asynchronous write. Report HTML construction includes filtering, while DOM time covers mounting and binding. Nested and concurrent durations must not be summed.
 - The page heap is sampled at step boundaries. Retention compares the same Log view before and after ten cycles with forced collection at each endpoint. Optional worker measurements use the analysis worker's separate CDP target without forcing collection. These JavaScript samples exclude native memory, peak process RSS and GPU allocations. A single run's difference does not establish a leak.
-- Every synthetic K1 selection is checked against the exact source objects at offsets 0, 8, 16 and so on. The 100k case must contain 12,500 matches. The mounted rows must show the expected call and QSO number. Replacement dispatches an eight-contact file as soon as the worker receives its analysis request from the page. Only the replacement can commit. Restoring a saved session must reproduce the original fingerprints.
+- Every synthetic K1 selection is checked against the exact source objects at offsets 0, 8, 16 and so on. The 100k case must contain 12,500 matches. The mounted rows must show the expected call and QSO number. Replacement dispatches an eight-contact file immediately after the page posts the original analysis request. Only the replacement can commit. Restoring a saved session must reproduce the original fingerprints.
 - Input hashes use SHA-256 over file bytes. Per-slot output fingerprints cover the parsed QSO JSON in ordered blocks of 1,000, the eight transferred summary arrays with map entries preserved, multiplier credits, computed score and static Log HTML. The driver compares all pairs and restores. This covers the measured fixtures and Log export path only.
+
+## Workload limits
+
+The default synthetic input is 100,000 hourly contacts from January 2014, 50,000 distinct callsigns, five bands and three modes. `MAX_QSOS` can raise the ceiling to 250,000, 500,000 or 1,000,000. Each larger case adds more dates while preserving the original call rotation. Fixtures are written in approximately 1 MiB chunks. Each step must finish before the next starts. Above 100k the driver measures through Log revisit and verifies the contact count and full K1 selection. It omits the ten-cycle, session and full export stressors. Reaching a scale in this synthetic test does not guarantee room to run those additional operations or analyze more complicated real logs.
+
+The large-log guard budgets 16,000 bytes of installed RAM and 4,800 available bytes per contact. These are conservative benchmark choices based on the 100k page samples plus room for worker, native allocations and other processes. On macOS it checks normal memory pressure and adds half of the smaller of inactive and file-backed memory to free memory. This approximates reclaimable cache. Elsewhere it uses the OS free-memory figure. The guard checks before upload and cannot guarantee sufficient memory during analysis. An allocation failure, timeout, failed validation or insufficient headroom stops the ramp. No application limit changes.
+
+Use `WORKER_HEAP=1` for separate live worker samples. Use `SETTLE_GRID=1` to wait for the offline grid request queue to finish before the first retained-heap observation. These optional diagnostics are separate from the primary five pairs.
 
 ## Changes and rollback
 

@@ -129,8 +129,11 @@
             && !indexSource.includes('<script src="https://cdn.jsdelivr.net/npm/sql.js')
             && indexSource.includes("window.addEventListener('load', function loadAnalytics()")
             && source.includes('function ensureLeafletLoaded()')
-            && source.includes("script.id = 'sh6-leaflet-js';")
-            && source.includes("link.id = 'sh6-leaflet-css';")
+            && source.includes("'sh6-leaflet-css'")
+            && source.includes("'sh6-leaflet-js'")
+            && source.includes("element.id = id;")
+            && source.includes("Promise.all([loadAsset(true), loadAsset(false)])")
+            && source.includes("element.integrity = 'sha384-")
         );
 
         const ok = checks.every((entry) => entry.ok);

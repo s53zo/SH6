@@ -14635,12 +14635,12 @@
       const start = Number(startStr);
       const end = Number(endStr);
       if (Number.isFinite(start) && Number.isFinite(end)) {
-        qsos = qsos.filter((q) => Number.isFinite(q.distance) && q.distance >= start && q.distance <= end);
+        qsos = qsos.filter((q) => Number.isFinite(q.distance) && q.distance >= start && Math.floor(q.distance) <= end);
       }
     } else if (scope === 'heading' && key) {
       const start = Number(key);
       if (Number.isFinite(start)) {
-        qsos = qsos.filter((q) => Number.isFinite(q.bearing) && q.bearing >= start && q.bearing <= start + 9);
+        qsos = qsos.filter((q) => Number.isFinite(q.bearing) && q.bearing >= start && Math.floor(q.bearing) <= start + 9);
       }
     }
     return qsos;

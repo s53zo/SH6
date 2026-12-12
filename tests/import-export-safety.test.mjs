@@ -67,6 +67,7 @@ const local = { id: 'A', sourceType: 'local', file: { name: 'wanted.log' } };
 for (const payload of [
   { slots: [{ ...good, spots: {windowMinutes: {toString:0}} }] },
   { slots: [good, { id:'B', rawText:'saved', rbn:{bandFilter:[{}]} }] },
+  ...[-5, 0, 0.5, 61, 999].map(windowMinutes => ({ slots: [{ ...good, rbn: {windowMinutes} }] })),
   { slots: [good], logPageSize: 0 },
   { slots: [good], logFilters: { countryFilter: [] } },
   { slots: [good], logFilters: { headingRange: { start: 5, end: 'bad' } } },

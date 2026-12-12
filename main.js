@@ -1202,7 +1202,8 @@
       for (const settings of [slot.spots, slot.rbn]) {
         if (settings == null) continue;
         if (!record(settings)) invalid();
-        if (settings.windowMinutes != null && !Number.isFinite(settings.windowMinutes)) invalid();
+        const minutes = settings.windowMinutes;
+        if (minutes != null && (!Number.isInteger(minutes) || minutes < 1 || minutes > 60)) invalid();
         for (const list of [settings.bandFilter, settings.selectedDays]) {
           if (list != null && (!Array.isArray(list) || list.some(item => typeof item !== 'string'))) invalid();
         }

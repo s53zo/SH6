@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><title>Advanced contest analysis</title>
+  <div id="status">RUNNING</div>
+  <pre id="result"></pre>
+  <iframe id="app" src="../index.html" style="width: 100%; height: 800px"></iframe>
+  <script type="module">
+    const frame = document.querySelector('#app');
+    const w = frame.contentWindow;
+    const doc = () => frame.contentDocument;
+    const one = (selector) => doc().querySelector(selector);
+    const view = () => one('[data-advanced]');
+    const check = (condition, message) => {
+      if (!condition) throw Error(message);
+    };
+    async function wait(read) {
+      const end = Date.now() + 15000;
+      while (Date.now() < end) {
+        const value = read();
+        if (value) return value;
+        await new Promise((resolve) => setTimeout(resolve, 30));
+      }
+      throw Error('Timed out waiting for ' + read + ' ' + one('#viewContainer')?.innerText.slice(0, 200));
+    }
+    async function load(id, call) {
+      const rows = Array.from(
+        { length: 10 },
+        (_, i) =>
+          'QSO: ' +
+          (i < 7 ? '14025' : '21025') +
+          ' CW 2025-11-29 12' +
+          String(i).padStart(2, '0') +
+          ' ' +
+          call +
+          ' 599 15 JA' +
+          i +
+          'ABC 599 25'
+      );
+      const log = [
+        'START-OF-LOG: 3.0',
+        'CONTEST: CQ-WW-CW',
+        'CATEGORY-OPERATOR: SINGLE-OP',
+        'CALLSIGN: ' + call,
+        'GRID-LOCATOR: JN76AA',
+        ...rows,
+        'END-OF-LOG:'
+      ].join('\n');
+      const transfer = new w.DataTransfer();
+      transfer.items.add(new w.File([log], id + '.log'));
+      const input = one(id === 'A' ? '#fileInput' : '#fileInputB');
+      input.files = transfer.files;
+      input.dispatchEvent(new w.Event('change', { bubbles: true }));
+      await wait(() => w.SH6.getSlotById(id)?.derived?.contestMeta?.stationCallsign === call);
+    }
+    try {
+      await wait(() => w.SH6?.getPerformance().events.some((e) => e.name === 'start_interactive'));
+      const errors = [];
+      w.addEventListener('error', (event) => errors.push(event.message));
+      const requests = [];
+      const baseFetch = w.fetch.bind(w);
+      const ts = Date.UTC(2025, 10, 29, 12, 3);
+      w.fetch = async (url, opts) => {
+        const address = new URL(url, w.location.href);
+        if (address.pathname.endsWith('/sondaml/v1/predict')) {
+          const pairs = JSON.parse(opts.body).pairs;
+          requests.push(pairs);
+          return w.Response.json({
+            model: 'fixture',
+            results: pairs.map((p) => ({
+              id: p.id,
+              predictions: [{ mode_assessment: { probability: 0.73 } }]
+            }))
+          });
+        }
+        if (address.pathname.endsWith('/cors/rbn')) {
+          const call = address.searchParams.get('call');
+          return w.Response.json({
+            call,
+            days: ['20251129'],
+            errors: [],
+            byUsSpots: [],
+            ofUsSpots: [
+              {
+                ts,
+                spotter: 'JA1RX',
+                dxCall: call,
+                freqKHz: 14025,
+                snr: call === 'S53M' ? 15 : 11,
+                txMode: 'CW',
+                mode: 'CQ'
+              }
+            ]
+          });
+        }
+        if (address.pathname.includes('/spots/'))
+          return new w.Response('14025^S53M^' + ts / 1000 + '^CQ^JA1RX^x');
+        return baseFetch(url, opts);
+      };
+      await load('A', 'S53M');
+      const items = () =>
+        [...doc().querySelectorAll('#navList [data-index]')].filter((el) =>
+          el
+            .closest('.nav-section-item')
+            ?.querySelector('summary')
+            ?.textContent.includes('Advanced Test Analysis')
+        );
+      const keys = [
+        'gap',
+        'overlap',
+        'openings',
+        'map',
+        'signal',
+        'changes',
+        'runs',
+        'operators',
+        'survival',
+        'plan',
+        'impact'
+      ];
+      async function show(key) {
+        await wait(() => items().length === 11);
+        items()[keys.indexOf(key)].click();
+        await wait(
+          () =>
+            view()?.dataset.advanced === key && one('#viewContainer').getAttribute('aria-busy') === 'false'
+        );
+      }
+      await show('overlap');
+      check(view().querySelector('[data-adv-action="start"]'), 'Missing reference guidance');
+      one('[name=compareCount][value="2"]').click();
+      await load('B', 'S51A');
+      for (const key of keys) {
+        await show(key);
+        check(view().innerText.length > 20, 'Empty report ' + key);
+        if (key === 'overlap') {
+          check(view().querySelectorAll('.adv-metrics dd')[1].textContent === '10', 'Common calls incorrect');
+          const report = view();
+          for (const design of ['classic', 'minimalistic', 'analytics']) {
+            one('[data-design="' + design + '"]').click();
+            check(doc().body.dataset.look === design, 'Design did not switch to ' + design);
+            check(view() === report && items().length === 11, 'Lost advanced report in ' + design);
+          }
+          view().querySelector('.adv-detail').click();
+          check(one('.adv-dialog[open] tbody').textContent.includes('JA'), 'Missing details');
+          one('.adv-dialog').close();
+        }
+        if (key === 'openings') {
+          check(requests.length === 0, 'Prediction ran without user action');
+          view().querySelector('[data-adv-action="predict"]').click();
+          await wait(() => view()?.innerText.includes('73%'));
+          check(
+            requests[0].every((p) => p.rx === 'S53M' && p.tx.startsWith('JA')),
+            'Prediction used wrong path'
+          );
+        }
+        if (key === 'map') {
+          const slider = view().querySelector('[data-replay-time]');
+          slider.value = '1';
+          slider.dispatchEvent(new w.Event('input'));
+          check(
+            view().querySelector('[data-replay] strong').textContent.includes('12:05'),
+            'Timeline did not advance'
+          );
+        }
+        if (key === 'signal') {
+          view().querySelector('[data-adv-action="rbn"]').click();
+          await wait(() => view()?.innerText.includes('+4 dB'));
+        }
+        if (key === 'changes') check(view().innerText.includes('20M → 15M'), 'Missing band change');
+        if (key === 'impact') {
+          view().querySelector('[data-adv-action="spots"]').click();
+          await wait(() => view()?.innerText.includes('JA1RX'));
+        }
+      }
+      check(!errors.length, errors.join(', '));
+      document.querySelector('#status').textContent = 'PASS';
+    } catch (error) {
+      document.querySelector('#result').textContent = error.stack;
+      document.querySelector('#status').textContent = 'FAIL';
+    }
+  </script>
+</html>

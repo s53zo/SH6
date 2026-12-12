@@ -1,4 +1,18 @@
 (() => {
+  const ADVANCED_REPORTS = [
+    { id: 'advanced_gap', title: 'Where Did I Lose the Contest?' },
+    { id: 'advanced_overlap', title: 'Common and Exclusive QSOs' },
+    { id: 'advanced_openings', title: 'Propagation Opening Detector' },
+    { id: 'advanced_map', title: 'Interactive Propagation Replay Map' },
+    { id: 'advanced_signal', title: 'Antenna and Signal Performance' },
+    { id: 'advanced_changes', title: 'Band Change Effectiveness' },
+    { id: 'advanced_runs', title: 'RUN Frequency Quality' },
+    { id: 'advanced_operators', title: 'Operator Performance Matrix' },
+    { id: 'advanced_survival', title: 'Multiplier Survival Analysis' },
+    { id: 'advanced_plan', title: 'Contest Strategy Planner' },
+    { id: 'advanced_impact', title: 'Spot Impact and Pileup Decay' }
+  ];
+
   const BASE_REPORTS = [
     { id: 'load_logs', title: 'Start' },
     { id: 'main', title: 'Main' },
@@ -91,10 +105,12 @@
     { id: 'quality_review', title: 'Quality & Review', openByDefault: false },
     { id: 'maps_charts', title: 'Maps & Charts', openByDefault: false },
     { id: 'spots_coach', title: 'Spots & Coach', openByDefault: true },
+    { id: 'advanced_test', title: 'Advanced Test Analysis', openByDefault: false },
     { id: 'export_tools', title: 'Export & Tools', openByDefault: false }
   ];
 
   const NAV_SECTION_BY_REPORT = Object.freeze({
+    ...Object.fromEntries(ADVANCED_REPORTS.map(report => [report.id, 'advanced_test'])),
     load_logs: 'load_core',
     main: 'load_core',
     compare_insights: 'load_core',
@@ -4683,6 +4699,9 @@
       if (RADIO_REPORT_IDS.has(r.id) && !showRadioReports) return;
       list.push(r);
     });
+    if (state.analysisMode !== ANALYSIS_MODE_DXER) {
+      list.splice(list.findIndex(report => report.id === 'export'), 0, ...ADVANCED_REPORTS);
+    }
     // Menu numbers restart in each section: keep Multipliers at Rates & Time #11.
     const multiplierIndex = list.findIndex((report) => report.id === 'multipliers');
     if (multiplierIndex >= 0) {
@@ -5319,7 +5338,7 @@
     tables.forEach((table) => {
       // These rows belong to the virtual model and are mounted after binding.
       // Reordering a snapshot of the DOM cannot sort the complete report.
-      if (Array.from(table.tBodies).some(body => body.hasAttribute('data-virtual-body'))) return;
+      if (table.closest?.('[data-adv-table]') || Array.from(table.tBodies).some(body => body.hasAttribute('data-virtual-body'))) return;
       const rows = Array.from(table.rows);
       if (!rows.length) return;
       let dataRowSeen = false;
@@ -7523,11 +7542,13 @@
   }
 
   function shouldRadioFilterReport(reportId) {
+    if (reportId?.startsWith('advanced_')) return false;
     const baseId = String(reportId || '').split('::')[0];
     return !new Set(['load_logs', 'raw_log', 'comments', 'sh6_info', 'session', 'export', ...RADIO_REPORT_IDS]).has(baseId);
   }
 
   function shouldBandFilterControls(reportId) {
+    if (reportId?.startsWith('advanced_')) return false;
     const baseId = String(reportId || '').split('::')[0];
     const excluded = new Set([
       'kmz_files',
@@ -17106,7 +17127,32 @@
     return renderComparePanels(entries.map(e=>({...e,snapshot:buildSlotSnapshot(e.slot)})), blocks, 'cqww_ms_audit');
   }
 
+  let advancedRuntime;
+  let advancedLoading;
+  function showAdvancedReport(id) {
+    if (advancedRuntime) return advancedRuntime.render(id, getLoadedCompareSlots());
+    if (!advancedLoading) {
+      advancedLoading = import('./modules/advanced/runtime.js?v=6.7.0')
+        .then(module => {
+          advancedRuntime = module.createAdvancedReports({
+            refresh: renderActiveReport, lookupPrefix, deriveStation, deriveRemoteLatLon,
+            gridToLatLon, bearingDeg, sortBands, getCallsignGrid, getSpotStateBySource, loadRbnForCurrentLog, loadSpotsForCurrentLog,
+            openStart: () => setActiveReportById('load_logs')
+          });
+          if (reports[state.activeIndex]?.id.startsWith('advanced_')) renderActiveReport();
+        })
+        .catch(error => {
+          advancedLoading = null;
+          console.error('Advanced analysis unavailable', error);
+          const target = dom.viewContainer.querySelector('[data-advanced-loading]');
+          if (target) target.textContent = 'Could not load advanced analysis. Select the report again to retry.';
+        });
+    }
+    return '<p role="status" data-advanced-loading>Loading advanced analysis…</p>';
+  }
+
   function renderReportContent(report) {
+    if (report.id.startsWith('advanced_')) return showAdvancedReport(report.id);
     if (report.id === 'cqww_ms_audit') return renderCqwwMsAudit();
     if (report.id === 'log_integrity_review') return renderIntegrityReview();
     if (report.id === 'log' && state.multiplierLogFocus) {
@@ -17182,6 +17228,7 @@
   }
 
   function bindReportInteractions(reportId) {
+    advancedRuntime?.bind(dom.viewContainer, reportId);
     designPreview?.bind(reportId);
     if (reportId !== 'log') propagationAction++;
     updateActiveFilterBanner();

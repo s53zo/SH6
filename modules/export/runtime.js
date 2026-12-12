@@ -32,6 +32,7 @@ export function createExportRuntime(deps = {}) {
   } = deps;
 
   const EXPORT_EXCLUDE_IDS = new Set(['load_logs', 'export']);
+  const canExport = id => !EXPORT_EXCLUDE_IDS.has(id) && !id.startsWith('advanced_');
 
   function getStateSafe() {
     return getState?.() || {};
@@ -222,7 +223,7 @@ export function createExportRuntime(deps = {}) {
 
   function resolveExportReports(reportIds) {
     const reports = getReportsSafe();
-    const allowed = reports.filter((r) => !EXPORT_EXCLUDE_IDS.has(r.id));
+    const allowed = reports.filter((r) => canExport(r.id));
     if (!Array.isArray(reportIds) || reportIds.length === 0) return allowed;
     const map = new Map(allowed.map((r) => [r.id, r]));
     return reportIds.map((id) => map.get(id)).filter(Boolean);
@@ -452,7 +453,7 @@ export function createExportRuntime(deps = {}) {
         const reports = getReportsSafe();
         const report = reports[state.activeIndex];
         if (!report) return;
-        if (EXPORT_EXCLUDE_IDS.has(report.id)) {
+        if (!canExport(report.id)) {
           window.alert('The current view cannot be exported. Please select sections manually.');
           return;
         }

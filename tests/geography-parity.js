@@ -23,7 +23,6 @@ const calls = {
   A: { Suriname: { PZ5DX: [1, 3], PZ5TW: [2], 'PZ5DX/P': [4] }, Slovenia: { S51AA: [5] } },
   B: { Suriname: { PZ5DX: [2], PZ5TW: [3], 'PZ5DX/P': [1] }, Slovenia: {} }
 };
-const expected = { Suriname: suriname, Slovenia: slovenia };
 
 function cabrillo(lines) {
   return [
@@ -105,24 +104,67 @@ async function checkLog(id, numbers, compare) {
   );
 }
 
-function rowFor(id, name, compare) {
-  const scope = compare ? `[data-report-slot="${id}"]` : '[data-virtual-body="countries"]';
-  return all(scope + ' tr').find((row) => row.cells[3]?.textContent.trim() === name);
+const layouts = {
+  Countries: {
+    id: 'countries',
+    summary: 'countrySummary',
+    key: 3,
+    names: ['Suriname', 'Slovenia'],
+    columns: { CW: 5, DIG: 6, SSB: 7, '20m': 8, '15m': 9, All: 10 },
+    headers: ['CW', 'DIG', 'SSB', '20m', '15m', 'All', 'Unique', '%']
+  },
+  Continents: {
+    id: 'continents',
+    summary: 'continentSummary',
+    key: 1,
+    names: ['SA', 'EU'],
+    columns: { '20m': 3, '15m': 4, All: 5, CW: 7, DIG: 8, SSB: 9 },
+    headers: ['20m', '15m', 'All', '%', 'CW', 'Digital', 'Phone']
+  },
+  'CQ zones': {
+    id: 'zones_cq',
+    summary: 'cqZoneSummary',
+    key: 0,
+    names: ['9', '15'],
+    columns: { '20m': 2, '15m': 3, All: 4 },
+    headers: ['Zone', 'DXCC', '20m', '15m', 'All', 'Map']
+  },
+  'ITU zones': {
+    id: 'zones_itu',
+    summary: 'ituZoneSummary',
+    key: 0,
+    names: ['12', '28'],
+    columns: { '20m': 2, '15m': 3, All: 4 },
+    headers: ['Zone', 'DXCC', '20m', '15m', 'All', 'Map']
+  }
+};
+
+function rowFor(id, name, compare, layout = layouts.Countries) {
+  const scope = compare ? `[data-report-slot="${id}"]` : `[data-virtual-body="${layout.id}"]`;
+  return all(scope + ' tr').find((row) => row.cells[layout.key]?.textContent.trim() === name);
 }
 
 async function matrix(title, compare) {
+  const layout = layouts[title];
   for (const id of compare ? ['A', 'B'] : ['A']) {
-    for (const [name, bySlot] of Object.entries(expected)) {
-      let index = 5;
-      for (const [column, numbers] of Object.entries(bySlot[id])) {
+    for (const [i, name] of layout.names.entries()) {
+      const bySlot = i === 0 ? suriname : slovenia;
+      for (const [column, index] of Object.entries(layout.columns)) {
+        const numbers = bySlot[id][column];
         step = [title, compare, id, name, column].join(' ');
         await report(title);
-        const row = await wait(() => rowFor(id, name, compare));
+        const row = await wait(() => rowFor(id, name, compare, layout));
+        const table = row.closest('table');
+        const names = [...table.rows]
+          .filter((r) => r.cells.length === row.cells.length && r.cells[0].matches('td'))
+          .map((r) => r.cells[layout.key].textContent.trim());
+        equal(names.sort(), [...layout.names].sort());
+        const headers = table.rows[layout.key === 0 ? 0 : 1].cells;
         equal(
-          [...row.closest('table').rows[1].cells].slice(0, 6).map((th) => th.textContent.trim()),
-          Object.keys(bySlot[id])
+          [...headers].map((th) => th.textContent.trim()),
+          layout.headers
         );
-        const cell = row.cells[index++];
+        const cell = row.cells[index];
         equal(cell.textContent.trim(), numbers.length ? String(numbers.length) : '');
         equal(cell.querySelectorAll('a').length, numbers.length ? 1 : 0);
         if (numbers.length) {
@@ -130,6 +172,8 @@ async function matrix(title, compare) {
           await checkLog(id, numbers, compare);
         }
       }
+      if (title !== 'Countries') continue;
+      const index = layout.columns.All + 1;
       step = [title, compare, id, name, 'Unique'].join(' ');
       const unique = calls[id][name];
       await report(title);
@@ -184,7 +228,7 @@ async function staticReport(id) {
   return [...doc.querySelectorAll('.site-pages table tr')].filter((row) => row.querySelector('td'));
 }
 
-async function roundTrip() {
+async function roundTrip(title, layout) {
   step = 'restore two logs';
   await report('Save&Load session');
   const saved = await download('application/json', () => one('.session-save').click());
@@ -194,14 +238,16 @@ async function roundTrip() {
   const input = one('#sessionFileInput');
   upload(input, saved, 'session.json');
   await wait(() => !input.value && slot('A').compareCount === 2 && slot('A').qsoData?.qsos.length === 5);
-  await report('Countries');
-  (await wait(() => rowFor('B', 'Suriname', true))).cells[9].querySelector('a').click();
+  await report(title);
+  (await wait(() => rowFor('B', layout.names[0], true, layout))).cells[layout.columns['15m']]
+    .querySelector('a')
+    .click();
   await checkLog('B', [2, 3], true);
 }
 
-async function rendererFailure() {
+async function rendererFailure(title, layout) {
   step = 'recover after comparison rendering fails';
-  const summary = slot('B').derived.countrySummary[0];
+  const summary = slot('B').derived[layout.summary][0];
   const descriptor = Object.getOwnPropertyDescriptor(summary, 'bandCounts');
   try {
     Object.defineProperty(summary, 'bandCounts', {
@@ -209,14 +255,16 @@ async function rendererFailure() {
         throw Error('Injected render error');
       }
     });
-    await report('Countries');
+    await report(title);
     await wait(() => one('.state-error')?.textContent.includes('Injected render error'));
   } finally {
     Object.defineProperty(summary, 'bandCounts', descriptor);
   }
   await report('Log');
-  await report('Countries');
-  (await wait(() => rowFor('A', 'Suriname', true))).cells[9].querySelector('a').click();
+  await report(title);
+  (await wait(() => rowFor('A', layout.names[0], true, layout))).cells[layout.columns['15m']]
+    .querySelector('a')
+    .click();
   await checkLog('A', [1, 2], true);
 }
 
@@ -255,21 +303,26 @@ export async function run(title) {
     await load('A');
     const original = JSON.stringify(slot('A').qsoData.qsos);
     await matrix(title, false);
-    step = 'search after exact call selection';
-    one('#logSearchInput').value = 'PZ5DX';
-    one('#logSearchForm').requestSubmit();
-    await wait(() => all('.log-qso').length === 3);
-    await checkLog('A', [1, 3, 4], false);
-    const rows = await staticReport('countries');
-    equal(
-      rows
-        .filter((row) => row.cells[3])
-        .map((row) => [...row.cells].slice(5, 12).map((cell) => cell.textContent.trim())),
-      [
-        ['2', '1', '1', '2', '2', '4', '3'],
-        ['1', '', '', '', '1', '1', '1']
-      ]
-    );
+    const layout = layouts[title];
+    const rows = await staticReport(layout.id);
+    for (const [i, name] of layout.names.entries()) {
+      const row = rows.find((row) => row.cells[layout.key]?.textContent.trim() === name);
+      for (const [column, index] of Object.entries(layout.columns)) {
+        const count = (i === 0 ? suriname : slovenia).A[column].length;
+        equal(row.cells[index].textContent.trim(), count ? String(count) : '');
+      }
+    }
+    if (title === 'Countries') {
+      equal(
+        rows.filter((row) => row.cells[11]).map((row) => row.cells[11].textContent.trim()),
+        ['3', '1']
+      );
+      await report('Log');
+      one('#logSearchInput').value = 'PZ5DX';
+      one('#logSearchForm').requestSubmit();
+      await wait(() => all('.log-qso').length === 3);
+      await checkLog('A', [1, 3, 4], false);
+    }
     one('[name="compareCount"][value="2"]').click();
     await load('B');
     const other = JSON.stringify(slot('B').qsoData.qsos);
@@ -278,18 +331,18 @@ export async function run(title) {
     one('.band-pill[data-band="20M"]').click();
     await report(title);
     const total = await wait(() =>
-      rowFor('B', 'Suriname', true)?.querySelector('a.log-country-filter[data-mode=""][data-band=""]')
+      rowFor('B', layout.names[0], true, layout)?.cells[layout.columns.All].querySelector('a')
     );
     equal(total.textContent, '1');
     total.click();
     await checkLog('B', [1], true);
     one('#logClearFilters').click();
     await wait(() => all('.log-qso').length === 8);
-    await rendererFailure();
+    await rendererFailure(title, layout);
     equal(JSON.stringify(slot('A').qsoData.qsos) === original, true);
     equal(JSON.stringify(slot('B').qsoData.qsos) === other, true);
-    await roundTrip();
-    await scroll();
+    await roundTrip(title, layout);
+    if (title === 'Countries') await scroll();
     document.querySelector('#status').textContent = 'PASS';
   } catch (error) {
     result.textContent = step + '\n' + error.stack;

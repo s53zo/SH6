@@ -3,7 +3,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PORT="${OPERATING_TIME_PDF_PORT:-8837}"
 OUT="${OPERATING_TIME_PDF_OUT:-/tmp/sh6-operating-time-pdf}"
-AB="${AGENT_BROWSER_BIN:-/tmp/sh6-agent-browser-tool/node_modules/.bin/agent-browser}"
+AB="$(bash "${ROOT_DIR}/scripts/resolve-agent-browser.sh")"
 SESSION="sh6-operating-time-pdf-$RANDOM-$RANDOM"
 mkdir -p "${OUT}"
 python3 -m http.server "${PORT}" --bind 127.0.0.1 --directory "${ROOT_DIR}" >"${OUT}/server.log" 2>&1 &

@@ -4,9 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FILE_URL="file://${ROOT_DIR}/index.html"
 SESSION="sh6-file-protocol-startup-smoke-$RANDOM-$RANDOM"
-NPM_CACHE_DIR="${NPM_CACHE_DIR:-/tmp/sh6-npm-cache}"
-AGENT_BROWSER_TOOL_DIR="${AGENT_BROWSER_TOOL_DIR:-/tmp/sh6-agent-browser-tool}"
-AGENT_BROWSER_BIN=""
+AGENT_BROWSER_BIN="$(bash "${ROOT_DIR}/scripts/resolve-agent-browser.sh")"
 
 cleanup() {
   if [[ -n "${AGENT_BROWSER_BIN}" ]]; then
@@ -15,24 +13,10 @@ cleanup() {
 }
 trap cleanup EXIT
 
-setup_agent_browser() {
-  if command -v agent-browser >/dev/null 2>&1; then
-    AGENT_BROWSER_BIN="$(command -v agent-browser)"
-    return
-  fi
-
-  mkdir -p "${AGENT_BROWSER_TOOL_DIR}"
-  if [[ ! -x "${AGENT_BROWSER_TOOL_DIR}/node_modules/.bin/agent-browser" ]]; then
-    npm_config_cache="${NPM_CACHE_DIR}" npm install --silent --prefix "${AGENT_BROWSER_TOOL_DIR}" agent-browser >/dev/null
-  fi
-  AGENT_BROWSER_BIN="${AGENT_BROWSER_TOOL_DIR}/node_modules/.bin/agent-browser"
-}
-
 run_ab() {
   "${AGENT_BROWSER_BIN}" "$@"
 }
 
-setup_agent_browser
 run_ab install >/dev/null 2>&1 || true
 run_ab --session "${SESSION}" open "${FILE_URL}" >/dev/null
 run_ab --session "${SESSION}" wait "#viewTitle" >/dev/null

@@ -6,13 +6,9 @@ URL="http://127.0.0.1:${PORT}/tests/${SH6_UI_SMOKE_PAGE:-radio-ui-smoke.html}"
 SESSION="sh6-radio-ui-$RANDOM-$RANDOM"
 SERVER_LOG="${RADIO_UI_SMOKE_SERVER_LOG:-/tmp/sh6-radio-ui-smoke.log}"
 HTTP_PID=""
-AB="$(command -v agent-browser || true)"
-if [[ -z "${AB}" && -x "/tmp/sh6-agent-browser-tool/node_modules/.bin/agent-browser" ]]; then
-  AB="/tmp/sh6-agent-browser-tool/node_modules/.bin/agent-browser"
-fi
+AB="$(bash "${ROOT_DIR}/scripts/resolve-agent-browser.sh")"
 cleanup() { [[ -n "${HTTP_PID}" ]] && kill "${HTTP_PID}" >/dev/null 2>&1 || true; [[ -n "${AB}" ]] && "${AB}" --session "${SESSION}" close >/dev/null 2>&1 || true; }
 trap cleanup EXIT
-if [[ -z "${AB}" ]]; then echo "agent-browser is required" >&2; exit 1; fi
 python3 -m http.server "${PORT}" --bind 127.0.0.1 --directory "${ROOT_DIR}" >"${SERVER_LOG}" 2>&1 & HTTP_PID="$!"
 sleep 1
 "${AB}" --session "${SESSION}" open "${URL}" >/dev/null

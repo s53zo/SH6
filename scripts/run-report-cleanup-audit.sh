@@ -5,9 +5,7 @@ PORT="${REPORT_CLEANUP_AUDIT_PORT:-8846}"
 OUT_DIR="${REPORT_CLEANUP_AUDIT_OUT:-$(mktemp -d /tmp/sh6-cleanup-audit.XXXXXX)}"
 MODE="${REPORT_CLEANUP_AUDIT_MODE:-strict}"
 SESSION="sh6-cleanup-audit-$RANDOM-$RANDOM"
-AB="${AGENT_BROWSER_TOOL_DIR:-/tmp/sh6-agent-browser-tool}/node_modules/.bin/agent-browser"
-if command -v agent-browser >/dev/null 2>&1; then AB="$(command -v agent-browser)"; fi
-if [[ ! -x "$AB" ]]; then echo 'Install agent-browser first, or set AGENT_BROWSER_TOOL_DIR.' >&2; exit 1; fi
+AB="$(bash "${ROOT_DIR}/scripts/resolve-agent-browser.sh")"
 mkdir -p "$OUT_DIR"
 python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$ROOT_DIR" >"$OUT_DIR/server.log" 2>&1 &
 HTTP_PID=$!

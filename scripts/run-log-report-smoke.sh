@@ -6,9 +6,7 @@ PORT="${LOG_REPORT_SMOKE_PORT:-8826}"
 URL="http://127.0.0.1:${PORT}/"
 FIXTURE_LOG="${ROOT_DIR}/tests/fixtures/operating-style-demo.log"
 SERVER_LOG="${LOG_REPORT_SMOKE_SERVER_LOG:-/tmp/sh6-log-report-smoke-server.log}"
-NPM_CACHE_DIR="${NPM_CACHE_DIR:-/tmp/sh6-npm-cache}"
-AGENT_BROWSER_TOOL_DIR="${AGENT_BROWSER_TOOL_DIR:-/tmp/sh6-agent-browser-tool}"
-AGENT_BROWSER_BIN=""
+AGENT_BROWSER_BIN="$(bash "${ROOT_DIR}/scripts/resolve-agent-browser.sh")"
 HTTP_PID=""
 
 cleanup() {
@@ -17,19 +15,6 @@ cleanup() {
   fi
 }
 trap cleanup EXIT
-
-setup_agent_browser() {
-  if command -v agent-browser >/dev/null 2>&1; then
-    AGENT_BROWSER_BIN="$(command -v agent-browser)"
-    return
-  fi
-
-  mkdir -p "${AGENT_BROWSER_TOOL_DIR}"
-  if [[ ! -x "${AGENT_BROWSER_TOOL_DIR}/node_modules/.bin/agent-browser" ]]; then
-    npm_config_cache="${NPM_CACHE_DIR}" npm install --silent --prefix "${AGENT_BROWSER_TOOL_DIR}" agent-browser >/dev/null
-  fi
-  AGENT_BROWSER_BIN="${AGENT_BROWSER_TOOL_DIR}/node_modules/.bin/agent-browser"
-}
 
 run_ab() {
   "${AGENT_BROWSER_BIN}" "$@"
@@ -107,7 +92,6 @@ if ! kill -0 "${HTTP_PID}" >/dev/null 2>&1; then
   exit 1
 fi
 
-setup_agent_browser
 run_ab install >/dev/null 2>&1 || true
 
 run_case "contester"

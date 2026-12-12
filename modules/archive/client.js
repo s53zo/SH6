@@ -17,36 +17,56 @@ export function createArchiveClient(deps = {}) {
   const archiveShardInFlight = new Map();
   const archiveRowsByCallCache = new Map();
   let archiveSqlLoader = null;
-  let archiveSqlBaseUrl = null;
+  let loadingFromCdn = false;
 
-  async function loadArchiveSqlJs() {
-    if (archiveSqlLoader) return archiveSqlLoader;
-    archiveSqlLoader = (async () => {
-      if (typeof window.initSqlJs === 'function') {
-        archiveSqlBaseUrl = archiveSqlBaseUrl || sqlJsBaseUrls[0];
-        return window.initSqlJs({ locateFile: (file) => `${archiveSqlBaseUrl}${file}` });
+  // sql.js 1.8.0 caches its first initialization promise, including rejections.
+  // Reload the script for each mirror and verify the WASM before instantiation.
+  async function initializeArchiveSql() {
+    if (!loadingFromCdn && typeof window.initSqlJs === 'function') {
+      return window.initSqlJs({ locateFile: file => sqlJsBaseUrls[0] + file });
+    }
+    loadingFromCdn = true;
+    let lastError;
+    for (const base of sqlJsBaseUrls) {
+      const script = document.createElement('script');
+      const controller = new AbortController();
+      try {
+        script.src = base + 'sql-wasm.js';
+        script.crossOrigin = 'anonymous';
+        script.integrity = 'sha384-KsfptB549CXfbfsdxZmPo2PlmgCyJ+RNqHTQE1Gj45t3p4DaA1QbZYVyqlni4pOO';
+        await withTimeoutPromise(new Promise((resolve, reject) => {
+          script.onload = resolve;
+          script.onerror = () => reject(new Error('Failed to load ' + script.src));
+          document.head.appendChild(script);
+        }), 20000, 'Archive SQL script');
+        const injectedSqlInitializer = window.initSqlJs;
+        if (typeof injectedSqlInitializer !== 'function') throw new Error('Missing sql.js initializer');
+        const binary = fetch(base + 'sql-wasm.wasm', {
+          signal: controller.signal,
+          integrity: 'sha384-AS2JK6pQgcjrHesLM8C6EQ0u87+/VcHqKXIPDFVCgQgO2A258+LHg7ID8d66NgPW'
+        }).then(response => {
+          if (!response.ok) throw new Error('Archive WASM download failed: HTTP ' + response.status);
+          return response.arrayBuffer();
+        });
+        const bytes = await withTimeoutPromise(binary, 20000, 'Archive WASM download');
+        return await withTimeoutPromise(injectedSqlInitializer({ wasmBinary: new Uint8Array(bytes) }),
+          20000, 'Archive SQL initialization');
+      } catch (error) {
+        controller.abort();
+        script.remove();
+        lastError = error;
       }
-      let lastErr = null;
-      for (const base of sqlJsBaseUrls) {
-        try {
-          await new Promise((resolve, reject) => {
-            const script = document.createElement('script');
-            script.src = `${base}sql-wasm.js`;
-            script.async = true;
-            script.onload = () => resolve();
-            script.onerror = () => reject(new Error(`Failed to load ${base}sql-wasm.js`));
-            document.head.appendChild(script);
-          });
-          if (typeof window.initSqlJs === 'function') {
-            archiveSqlBaseUrl = base;
-            return window.initSqlJs({ locateFile: (file) => `${base}${file}` });
-          }
-        } catch (err) {
-          lastErr = err;
-        }
-      }
-      throw lastErr || new Error('sql.js not loaded.');
-    })();
+    }
+    throw lastError || new Error('sql.js not loaded.');
+  }
+
+  function loadArchiveSqlJs() {
+    if (!archiveSqlLoader) {
+      archiveSqlLoader = initializeArchiveSql().catch(error => {
+        archiveSqlLoader = null;
+        throw error;
+      });
+    }
     return archiveSqlLoader;
   }
 

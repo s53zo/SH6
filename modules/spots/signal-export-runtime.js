@@ -1,3 +1,5 @@
+const defaultHtml2CanvasUrl = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+
 export function createRbnSignalExportRuntime(deps = {}) {
   const {
     canvasToBlobAsync,
@@ -6,7 +8,7 @@ export function createRbnSignalExportRuntime(deps = {}) {
     showOverlayNotice,
     trackEvent,
     downloadBlobFile,
-    html2canvasUrl = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
+    html2canvasUrl = defaultHtml2CanvasUrl,
     renderElementToPngBlob: renderElementToPngBlobOverride,
     renderElementToPngBlobWithHtml2Canvas: renderElementToPngBlobWithHtml2CanvasOverride,
     copyImageBlobToClipboard: copyImageBlobToClipboardOverride
@@ -79,6 +81,10 @@ export function createRbnSignalExportRuntime(deps = {}) {
         return;
       }
       const script = doc.createElement('script');
+      if (html2canvasUrl === defaultHtml2CanvasUrl) {
+        script.crossOrigin = 'anonymous';
+        script.integrity = 'sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H';
+      }
       script.src = html2canvasUrl;
       script.async = true;
       script.onload = () => {
@@ -88,7 +94,10 @@ export function createRbnSignalExportRuntime(deps = {}) {
           reject(new Error('html2canvas loaded but API is unavailable'));
         }
       };
-      script.onerror = () => reject(new Error('Failed to load html2canvas'));
+      script.onerror = () => {
+        script.remove();
+        reject(new Error('Failed to load html2canvas'));
+      };
       doc.head.appendChild(script);
     }).catch((err) => {
       html2CanvasLoadPromise = null;

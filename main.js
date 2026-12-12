@@ -7037,7 +7037,14 @@
       }
     });
     const dropEl = inputEl.closest('.drop-zone');
-    if (dropEl) setupFileDropZone(dropEl, statusEl, slotId);
+    if (dropEl) {
+      setupFileDropZone(dropEl, statusEl, slotId);
+      dropEl.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        if (!event.repeat) inputEl.click();
+      });
+    }
   }
 
   function clearEngineCompareSlots(slotIds) {
@@ -18376,10 +18383,22 @@
       const panel = dom.loadPanel;
       if (!panel.dataset.guide) return;
       const choice = event.target.closest('.slot-choice, .slot-panels button, .slot-panels input, .drop-zone');
-      if (choice) selectedSources.add(choice.closest('.log-panel').dataset.slot);
-      else if (!event.target.matches('input[name="compareCount"]')) return;
+      if (choice) {
+        const id = choice.closest('.log-panel').dataset.slot;
+        if (selectedSources.has(id)) return;
+        selectedSources.add(id);
+      } else if (!event.target.matches('input[name="compareCount"]')) return;
       panel.dataset.guide = 'source';
       updateSourceGuide();
+      // Wait for the count change and tab content to settle before measuring.
+      requestAnimationFrame(() => {
+        const arrow = panel.querySelector('.guide-source .guide-arrow:not([hidden])');
+        if (!arrow?.getClientRects().length) return;
+        const bounds = arrow.getBoundingClientRect();
+        if (bounds.bottom > window.innerHeight || bounds.top < 0) {
+          arrow.parentElement.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        }
+      });
     };
     dom.loadPanel?.addEventListener('click', advanceGuide);
     dom.loadPanel?.addEventListener('change', advanceGuide);

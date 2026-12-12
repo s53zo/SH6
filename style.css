@@ -2280,6 +2280,7 @@ body.analysis-mode-dxer .load-tip-badge {
   background: #eaf2ff;
 }
 
+.drop-zone:focus-visible,
 .drop-zone:focus-within {
   border-color: #1f6feb;
   box-shadow: 0 0 0 2px rgba(31, 111, 235, 0.25);

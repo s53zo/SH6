@@ -127,6 +127,18 @@ export function createLoadPanelRuntime(deps = {}) {
     if (slotActionsBound) return;
     slotActionsBound = true;
     document.querySelectorAll('.slot-choice').forEach((btn) => {
+      // Manual tab activation: exploring the choices must not advance the guide.
+      btn.addEventListener('keydown', (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+        if (!keys.includes(event.key)) return;
+        const tabs = Array.from(btn.parentElement.querySelectorAll('.slot-choice:not(:disabled)'));
+        const offset = event.key === 'ArrowLeft' ? -1 : 1;
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1
+          : (tabs.indexOf(btn) + offset + tabs.length) % tabs.length;
+        event.preventDefault();
+        tabs[next].focus();
+      });
       btn.addEventListener('click', (evt) => {
         evt.preventDefault();
         const slotId = btn.dataset.slot || 'A';

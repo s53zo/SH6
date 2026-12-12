@@ -17,6 +17,7 @@ if (tests.length === 1 && tests[0] === '--critical') {
     0,
     1,
     'design-switcher-smoke.html',
+    'log-selection-guide-smoke.html',
     'slot-replacement-smoke.html',
     'navigation-runtime-smoke.html',
     'report-log-drilldown-smoke.html',
@@ -74,6 +75,25 @@ async function run(browser, name, fixtures, base) {
       { timeout: 75000 }
     );
     const status = (await page.locator('#status').textContent()).trim();
+    if (status === 'PASS' && name === 'log-selection-guide-smoke.html') {
+      const app = page.frameLocator('iframe');
+      const tab = (action) => app.locator('.log-a .slot-choice[data-action="' + action + '"]');
+      await tab('archive').focus();
+      for (const [key, action] of [['ArrowLeft', 'upload'], ['End', 'demo'], ['Home', 'upload'], ['ArrowRight', 'archive']]) {
+        await page.keyboard.press(key);
+        if (!await tab(action).evaluate(el => el === el.ownerDocument.activeElement)) throw Error('Source tab navigation');
+      }
+      await page.keyboard.press('Home');
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Tab');
+      if (!await app.locator('#dropZoneA').evaluate(el => el === el.ownerDocument.activeElement)) throw Error('File picker focus');
+      const [picker] = await Promise.all([
+        page.waitForEvent('filechooser', { timeout: 5000 }),
+        page.keyboard.press('Enter')
+      ]);
+      if (await picker.element().getAttribute('id') !== 'fileInput') throw Error('Wrong file picker');
+      await picker.setFiles([]);
+    }
     if (status === 'PASS' && name === 'session-roundtrip-smoke.html') {
       // Exercise the real app's shortcut after restore with browser keyboard events.
       const app = page.frameLocator('iframe');

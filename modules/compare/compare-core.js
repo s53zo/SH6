@@ -53,6 +53,14 @@
     const timeRange = filters.timeRange;
     const headingRange = filters.headingRange;
     const stationQsoRange = filters.stationQsoRange;
+    // Worker rows retain whole-log counts. Recount within the report's selected band and radio.
+    let scopedCounts;
+    if (stationQsoRange && (bandFilter || radioFilter)) {
+      scopedCounts = new Map();
+      for (const q of applyLogFilters(qsos, { bandFilter, radioFilter })) {
+        if (q.call) scopedCounts.set(q.call, (scopedCounts.get(q.call) || 0) + 1);
+      }
+    }
     const distanceRange = filters.distanceRange;
     const operatingStyleFilter = filters.operatingStyleFilter;
 
@@ -107,7 +115,8 @@
         if (!Number.isFinite(q.bearing) || q.bearing < headingRange.start || Math.floor(q.bearing) > headingRange.end) continue;
       }
       if (stationQsoRange && Number.isFinite(stationQsoRange.min) && Number.isFinite(stationQsoRange.max)) {
-        if (!Number.isFinite(q.callCount) || q.callCount < stationQsoRange.min || q.callCount > stationQsoRange.max) continue;
+        const count = scopedCounts ? scopedCounts.get(q.call) : q.callCount;
+        if (!Number.isFinite(count) || count < stationQsoRange.min || count > stationQsoRange.max) continue;
       }
       if (distanceRange && Number.isFinite(distanceRange.start) && Number.isFinite(distanceRange.end)) {
         if (!Number.isFinite(q.distance) || q.distance < distanceRange.start || Math.floor(q.distance) > distanceRange.end) continue;
@@ -118,18 +127,24 @@
     return out;
   }
 
+  const bucketsPerDay = 144;
+  const bucketsPerWeek = 7 * bucketsPerDay;
+  const bucketKeys = Array.from({ length: bucketsPerWeek }, (_, index) =>
+    `${Math.floor(index / bucketsPerDay)}-${index % bucketsPerDay}`
+  );
+
+  function weekBucket(ts) {
+    // The Unix epoch is Thursday. Keep the Sunday-first UTC order for pre-1970 logs too.
+    const index = Math.floor(ts / 600000) + 4 * bucketsPerDay;
+    return ((index % bucketsPerWeek) + bucketsPerWeek) % bucketsPerWeek;
+  }
+
   function buildTenMinuteBuckets(qsos, options = {}) {
     const buckets = new Map();
     const indexGetter = typeof options.indexGetter === 'function' ? options.indexGetter : getDefaultIndex;
 
     for (const q of qsos || []) {
-      let key = 'unknown';
-      if (Number.isFinite(q.ts)) {
-        const date = new Date(q.ts);
-        const minuteOfDay = date.getUTCHours() * 60 + date.getUTCMinutes();
-        const day = date.getUTCDay();
-        key = `${day}-${Math.floor(minuteOfDay / 10)}`;
-      }
+      const key = Number.isFinite(q.ts) ? bucketKeys[weekBucket(q.ts)] : 'unknown';
       if (!buckets.has(key)) buckets.set(key, []);
       const index = indexGetter(q);
       if (index != null) buckets.get(key).push(index);
@@ -153,30 +168,22 @@
         if (Number.isFinite(qso?.ts) && qso.ts < minTs) minTs = qso.ts;
       }
     }
-    if (Number.isFinite(minTs)) {
-      const date = new Date(minTs);
-      startIndex = date.getUTCDay() * 144 + Math.floor((date.getUTCHours() * 60 + date.getUTCMinutes()) / 10);
+    if (Number.isFinite(minTs)) startIndex = weekBucket(minTs);
+    const order = new Map();
+    for (const key of numericKeys) {
+      const [day, slot] = key.split('-').map(Number);
+      order.set(key, (day * bucketsPerDay + slot - (startIndex ?? 0) + bucketsPerWeek) % bucketsPerWeek);
     }
-
-    const slotIndex = (key) => {
-      const [dayStr, slotStr] = String(key).split('-');
-      return Number(dayStr) * 144 + Number(slotStr);
-    };
-
-    const numericSorted = numericKeys.slice().sort((left, right) => {
-      const leftIndex = slotIndex(left);
-      const rightIndex = slotIndex(right);
-      if (startIndex == null) return leftIndex - rightIndex;
-      const leftDelta = (leftIndex - startIndex + 1008) % 1008;
-      const rightDelta = (rightIndex - startIndex + 1008) % 1008;
-      return leftDelta - rightDelta;
-    });
-
+    const numericSorted = numericKeys.sort((left, right) => order.get(left) - order.get(right));
     return allKeys.has('unknown') ? numericSorted.concat(['unknown']) : numericSorted;
   }
 
   function buildCompareBucketPayload(logs = [], filters = {}, options = {}) {
     const filtered = logs.map((list) => applyLogFilters(list || [], filters));
+    return bucketFilteredLogs(filtered, options);
+  }
+
+  function bucketFilteredLogs(filtered, options = {}) {
     const bucketMaps = filtered.map((list) => buildTenMinuteBuckets(list, options));
     const orderedKeys = buildCompareBucketOrder(bucketMaps, filtered);
     const buckets = orderedKeys.map((key) => ({
@@ -203,6 +210,7 @@
     buildTenMinuteBuckets,
     buildCompareBucketOrder,
     buildOrderedBucketKeys: buildCompareBucketOrder,
+    bucketFilteredLogs,
     buildCompareBucketPayload
   };
 

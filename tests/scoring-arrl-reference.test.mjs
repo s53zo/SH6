@@ -128,3 +128,13 @@ test('2025 ARRL 10 m K2GMY SO-MIX-QRP matches the published result', () => {
     credits: [[1, 'CW', 'CA'], [2, 'CW', 'WI'], [3, 'SSB', 'CA']]
   }, 'ARRL/arrl_10_meter_contest/2025.log');
 });
+
+test('ARRL DX CW treats New Zealand as DX on either side of the contact', () => {
+  const common = { band: 'ALL', date: '2025-02-16' };
+  check({ ...common, station: 'K1ABC', sent: 'CT', rows: [['1400', 14000, 'ZL1ABC', 100]] }, {
+    points: [3], total: 3, score: 3, perspective: 'w_ve', credits: [[1, '20M', 'NEW ZEALAND']]
+  });
+  check({ ...common, station: 'ZL1ABC', sent: 100, rows: [['1400', 14000, 'K1ABC', 'CT']] }, {
+    points: [3], total: 3, score: 3, perspective: 'non_w_ve', credits: [[1, '20M', 'CT']]
+  });
+});

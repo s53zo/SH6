@@ -13,6 +13,8 @@ Both scores agree with the archive scorer before any corrections.
 
 The synthetic K1ABC log counts Germany on 20 and 10 m, excluding two domestic-side contacts, a same-band repeat and a phone contact during CW. Two contacts × 3 × 2 = **12**. S50A's 15 m phone entry counts CT, LB and NF. A DX station, another band and CW earn zero. Three contacts × 3 × 3 = **27**. Standalone Cabrillo IDs now select the same subevents as the archive slugs.
 
+A reciprocal 20 m K1ABC–ZL1ABC check earns 3 × 1 = **3** from both perspectives. The US entrant credits New Zealand and the DX entrant credits CT. A substring match on the final W of NEW previously classified New Zealand as a US entity.
+
 ## 10-Meter
 
 [ARRL 10-Meter rules v2.0 for 2026](https://www.arrl.org/files/file/Contest%20Rules%20PDFs/2026/10%20Meter%20Rules%20v%202_0%20-%202026.pdf), special rules 2–6 and the [organizer's multiplier lists](https://contests.arrl.org/contestmultipliers.php), distinguish states and provinces, Mexican states, other DXCC entities and maritime mobile ITU regions. An ordinary land station earns no ITU zone credit. The DX and 10 m contests classify Hawaii and Alaska differently.

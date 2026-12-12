@@ -6427,6 +6427,10 @@
   const ARRL_DX_BANDS = new Set(['160M', '80M', '40M', '20M', '15M', '10M']);
   const ARRL_XE_STATES = new Set('AGS BAC BCS CAM CHI CHH CMX COA COL DGO EMX GTO GRO HGO JAL MIC MOR NAY NLE OAX PUE QRO QUI SLP SIN SON TAB TAM TLX VER YUC ZAC'.split(' '));
 
+  // The shared country heuristic also matches the trailing W in NEW ZEALAND.
+  // ARRL divides entrants by DXCC entity, independent of call area.
+  const ARRL_W_VE = new Set(['UNITED STATES', 'UNITED STATES OF AMERICA', 'USA', 'US', 'K', 'W', 'CANADA', 'VE']);
+
   function arrlLocation(facts, tenMeter) {
     const { qCountryKey: country, exchangePrimary: token } = facts;
     if (tenMeter && facts.call.endsWith('/MM')) {
@@ -6435,8 +6439,8 @@
     if (tenMeter && country === 'MEXICO') return ARRL_XE_STATES.has(token) ? token : '';
     if (tenMeter && country === 'HAWAII') return token === 'HI' ? token : '';
     if (tenMeter && country === 'ALASKA') return token === 'AK' ? token : '';
-    if (country === 'CANADA') return VE_AREA_CODES.has(token) || token === 'NF' || token === 'LB' ? token : '';
-    if (facts.qIsWVe) return US_STATE_CODES.has(token) && token !== 'HI' && token !== 'AK' ? token : '';
+    if (country === 'CANADA' || country === 'VE') return VE_AREA_CODES.has(token) || token === 'NF' || token === 'LB' ? token : '';
+    if (ARRL_W_VE.has(country)) return US_STATE_CODES.has(token) && token !== 'HI' && token !== 'AK' ? token : '';
     return country;
   }
 
@@ -6454,6 +6458,7 @@
     const group = ({ arrl_dx: 'arrl_dx_station_dependent_entity', arrl_sweepstakes: 'arrl_section', arrl_10m: 'arrl_10m_mixed_entity', arrl_160m: 'arrl_160m_station_dependent_entity', arrl_rtty_roundup: 'arrl_roundup_entity', arrl_vhf_jan_jun_sep: 'arrl_grid4', arrl_eme: 'arrl_grid4' })[subeventId] || '';
     const scope = ['arrl_dx', 'arrl_vhf_jan_jun_sep', 'arrl_eme'].includes(subeventId) ? 'per_band' : subeventId === 'arrl_10m' ? 'per_mode' : 'once_total';
     const dx = subeventId === 'arrl_dx';
+    if (dx) station.stationIsWVe = ARRL_W_VE.has(station.stationCountryKey);
     const tenMeter = subeventId === 'arrl_10m';
     // Derived meta may infer a category from the first ADIF contact.
     // Only explicit category declarations restrict the rest of the log.
@@ -6479,7 +6484,7 @@
         if (dx) {
           if (!ARRL_DX_BANDS.has(facts.bandNorm) || (dxMode && facts.modeKey !== dxMode)) return;
           if (ARRL_DX_BANDS.has(band) && band !== facts.bandNorm) return;
-          if (!station.stationCountry || station.stationIsWVe === facts.qIsWVe) return;
+          if (!station.stationCountry || station.stationIsWVe === ARRL_W_VE.has(facts.qCountryKey)) return;
         } else {
           if (facts.bandNorm !== '10M' || (facts.modeKey === 'CW' && q.freq >= 28.3)) return;
           if ((categoryMode === 'CW' || MODE_PHONE.has(categoryMode)) && modeKeyForScoring(categoryMode) !== facts.modeKey) return;

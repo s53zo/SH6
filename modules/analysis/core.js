@@ -1464,20 +1464,22 @@
   }
 
   function parseDateTime(dateStr, timeStr) {
-    const d = (dateStr || '').trim().replace(/\D/g, '');
-    const t = (timeStr || '').trim().replace(/\D/g, '');
-    if (d.length !== 8) return null;
-    const year = parseInt(d.slice(0, 4), 10);
-    const month = parseInt(d.slice(4, 6), 10) - 1;
-    const day = parseInt(d.slice(6, 8), 10);
-    let hh = 0;
-    let mm = 0;
-    let ss = 0;
-    if (t.length >= 2) hh = parseInt(t.slice(0, 2), 10) || 0;
-    if (t.length >= 4) mm = parseInt(t.slice(2, 4), 10) || 0;
-    if (t.length >= 6) ss = parseInt(t.slice(4, 6), 10) || 0;
-    const ts = Date.UTC(year, month, day, hh, mm, ss);
-    return Number.isNaN(ts) ? null : ts;
+    const date = String(dateStr || '').trim();
+    const time = String(timeStr || '').trim();
+    if (!/^\d{4}([./-]?)\d{2}\1\d{2}$/.test(date) || !/^\d{2}(:?)\d{2}(?:\1\d{2})?$/.test(time)) return null;
+    const d = date.replace(/\D/g, '');
+    const t = time.replace(/:/g, '');
+    const year = Number(d.slice(0, 4));
+    const month = Number(d.slice(4, 6)) - 1;
+    const day = Number(d.slice(6));
+    const hh = Number(t.slice(0, 2));
+    const mm = Number(t.slice(2, 4));
+    const ss = Number(t.slice(4));
+    if (hh > 23 || mm > 59 || ss > 59) return null;
+    // Date.UTC silently rolls invalid calendar dates into the next month.
+    const value = new Date(Date.UTC(year, month, day, hh, mm, ss));
+    if (value.getUTCFullYear() !== year || value.getUTCMonth() !== month || value.getUTCDate() !== day) return null;
+    return value.getTime();
   }
 
   function normalizeCabrilloMode(mode) {
@@ -1798,31 +1800,36 @@
   }
 
   function parseAdif(text) {
+    const raw = String(text || '');
     const records = [];
-    const parts = String(text || '').split(/<eor>/i);
-    for (const raw of parts) {
-      const rec = {};
-      let i = 0;
-      while (i < raw.length) {
-        const lt = raw.indexOf('<', i);
-        if (lt === -1) break;
-        const gt = raw.indexOf('>', lt);
-        if (gt === -1) break;
-        const header = raw.slice(lt + 1, gt);
-        const [namePart, restPart] = header.split(':');
-        const name = (namePart || '').trim().toUpperCase();
-        const lenStr = (restPart || '').split(/[>:]/)[0];
-        const len = parseInt(lenStr, 10);
-        if (!name || !Number.isFinite(len) || len <= 0) {
-          i = gt + 1;
-          continue;
-        }
-        const value = raw.substr(gt + 1, len);
-        rec[name] = value.trim();
-        i = gt + 1 + len;
+    let rec = {};
+    let hasFields = false;
+    let i = 0;
+    while (i < raw.length) {
+      const lt = raw.indexOf('<', i);
+      if (lt === -1) break;
+      const gt = raw.indexOf('>', lt + 1);
+      if (gt === -1) break;
+      i = gt + 1;
+      const [tag, length] = raw.slice(lt + 1, gt).split(':', 2);
+      const name = tag.trim().toUpperCase();
+      if (name === 'EOH' && length === undefined) {
+        // Keep header metadata attached to the first QSO without emitting it alone.
+        hasFields = false;
+      } else if (name === 'EOR' && length === undefined) {
+        if (hasFields) records.push(rec);
+        rec = {};
+        hasFields = false;
+      } else {
+        const len = Number(length);
+        if (!name || !Number.isSafeInteger(len) || len <= 0) continue;
+        // A declared value may itself contain literal <EOR> or <EOH> text.
+        rec[name] = raw.slice(i, i + len).trim();
+        hasFields = true;
+        i += len;
       }
-      if (Object.keys(rec).length > 0) records.push(rec);
     }
+    if (hasFields) records.push(rec);
     return records;
   }
 
@@ -2695,7 +2702,20 @@
     const seen = new Map();
     const dupes = [];
     const isDxer = analysisMode === ANALYSIS_MODE_DXER;
-    for (const q of qsos || []) {
+    let ordered = qsos || [];
+    if (isDxer) {
+      // Preserve source order and indexes. Sort a copy only on a time inversion.
+      let latest = -Infinity;
+      for (const q of ordered) {
+        if (!Number.isFinite(q.ts)) continue;
+        if (q.ts < latest) {
+          ordered = ordered.slice().sort((a, b) => (a.ts ?? Infinity) - (b.ts ?? Infinity));
+          break;
+        }
+        latest = q.ts;
+      }
+    }
+    for (const q of ordered) {
       if (!q.call) {
         q.isDupe = false;
         continue;
@@ -2831,8 +2851,8 @@
     if (value == null || value === '') return null;
     const raw = String(value).trim();
     if (!raw) return null;
-    const normalized = raw.replace(/,/g, '');
-    const num = Number(normalized.replace(/[^\d.\-]/g, ''));
+    if (!/^[+-]?(?:\d+|\d{1,3}([, \u00a0])\d{3}(?:\1\d{3})*)(?:\.\d+)?$/.test(raw)) return null;
+    const num = Number(raw.replace(/[, \u00a0]/g, ''));
     if (!Number.isFinite(num)) return null;
     return Math.round(num);
   }
@@ -3840,7 +3860,7 @@
   }
 
   function digQsoPartySchedule(q) {
-    const ts = Number(q?.ts);
+    const ts = q?.ts;
     if (!Number.isFinite(ts)) return { eligible: false, missingTimestamp: true };
     const date = new Date(ts);
     const month = date.getUTCMonth() + 1;
@@ -3875,7 +3895,7 @@
     if (duplicatePolicy === 'include_all_dupes') return false;
     if (duplicatePolicy === 'call_per_band_sent_received_grid_2hours') {
       const key = `${facts.bandNorm || 'UNKNOWN'}|${sentGrid4(facts) || 'UNKNOWN'}|${receivedGrid4(facts) || 'UNKNOWN'}|${facts.call}`;
-      const ts = Number(q?.ts);
+      const ts = q?.ts;
       if (!runtime.scoringDuplicateLastTimestamp) runtime.scoringDuplicateLastTimestamp = new Map();
       const previous = runtime.scoringDuplicateLastTimestamp.get(key);
       const duplicate = Number.isFinite(previous) && (!Number.isFinite(ts) || ts - previous < 2 * 60 * 60 * 1000);
@@ -3885,7 +3905,7 @@
     if (duplicatePolicy === 'call_per_band_exact_mode_3min') {
       const exactMode = String(q?.submode || q?.raw?.SUBMODE || q?.mode || '').trim().toUpperCase() || facts.modeKey;
       const key = `${facts.bandNorm || 'UNKNOWN'}|${exactMode}|${facts.call}`;
-      const ts = Number(q?.ts);
+      const ts = q?.ts;
       if (!runtime.scoringDuplicateLastTimestamp) runtime.scoringDuplicateLastTimestamp = new Map();
       const previousCallTs = runtime.scoringDuplicateLastTimestamp.get(facts.call);
       const repeatedCombination = runtime.scoringDuplicateSeen.has(key);
@@ -3898,7 +3918,7 @@
       return duplicate;
     }
     if (duplicatePolicy === 'call_per_band_ukr_champ_round') {
-      const ts = Number(q?.ts);
+      const ts = q?.ts;
       const round = Number.isFinite(ts) ? Math.floor((ts - Date.UTC(2026, 2, 7, 17)) / (30 * 60 * 1000)) : `ROW-${q?.qsoNumber || ''}`;
       const key = `${round}|${facts.bandNorm || 'UNKNOWN'}|${facts.call}`;
       const duplicate = runtime.scoringDuplicateSeen.has(key);
@@ -3906,7 +3926,7 @@
       return duplicate;
     }
     if (duplicatePolicy === 'call_per_band_exact_mode_15min') {
-      const ts = Number(q?.ts);
+      const ts = q?.ts;
       const period = Number.isFinite(ts) ? Math.floor(ts / (15 * 60 * 1000)) : `ROW-${q?.qsoNumber || ''}`;
       const exactMode = String(q?.mode || '').trim().toUpperCase() || facts.modeKey;
       const key = `${facts.bandNorm || 'UNKNOWN'}|${exactMode}|${period}|${facts.call}`;
@@ -3915,7 +3935,7 @@
       return duplicate;
     }
     if (duplicatePolicy === 'call_per_band_mode_group_hour') {
-      const ts = Number(q?.ts);
+      const ts = q?.ts;
       const period = Number.isFinite(ts) ? Math.floor(ts / (60 * 60 * 1000)) : `ROW-${q?.qsoNumber || ''}`;
       const key = `${facts.bandNorm || 'UNKNOWN'}|${facts.modeKey}|${period}|${facts.call}`;
       const duplicate = runtime.scoringDuplicateSeen.has(key);
@@ -3923,7 +3943,7 @@
       return duplicate;
     }
     if (duplicatePolicy === 'call_per_band_analog_digital_session_per_received_grid') {
-      const ts = Number(q?.ts);
+      const ts = q?.ts;
       const session = Number.isFinite(ts) && ts >= Date.UTC(2026, 0, 10, 14) ? 'S2' : 'S1';
       const rawMode = String(q?.mode || '').toUpperCase();
       const modeGroup = MODE_DIGITAL.has(rawMode) || rawMode === 'RY' ? 'DIGITAL' : 'ANALOG';
@@ -3934,7 +3954,7 @@
       return duplicate;
     }
     if (duplicatePolicy === 'call_per_session') {
-      const ts = Number(q?.ts);
+      const ts = q?.ts;
       const session = Number.isFinite(ts) && ts >= Date.UTC(2026, 2, 22, 2) ? 'S2' : 'S1';
       const key = `${session}|${facts.call}`;
       const duplicate = runtime.scoringDuplicateSeen.has(key);
@@ -3942,7 +3962,7 @@
       return duplicate;
     }
     if (duplicatePolicy === 'call_per_mode_session') {
-      const ts = Number(q?.ts);
+      const ts = q?.ts;
       const session = Number.isFinite(ts) && ts >= Date.UTC(2025, 11, 19, 19) ? 'S2' : 'S1';
       const key = `${session}|${facts.modeKey}|${facts.call}`;
       const duplicate = runtime.scoringDuplicateSeen.has(key);
@@ -3952,7 +3972,7 @@
     if (duplicatePolicy === 'call_per_band_mode_group_3hours') {
       const groupedMode = facts.modeKey === 'CW' || facts.modeKey === 'DIG' ? 'CW' : 'PHONE';
       const key = `${facts.bandNorm || 'UNKNOWN'}|${groupedMode}|${facts.call}`;
-      const ts = Number(q?.ts);
+      const ts = q?.ts;
       const previous = runtime.scoringDuplicateLastTimestamp?.get(key);
       const duplicate = Number.isFinite(ts) && Number.isFinite(previous) && ts - previous < 3 * 60 * 60 * 1000;
       if (!runtime.scoringDuplicateLastTimestamp) runtime.scoringDuplicateLastTimestamp = new Map();
@@ -4052,7 +4072,7 @@
       && !station.stationIsMultiOperator;
     if (appliesThirtyMinutePolicy || appliesSingleOpSixtyMinutePolicy || appliesSingleOpNaqpPolicy || appliesSingleOpCqpPolicy) {
       scoringTimeEligibleByIndex.fill(false);
-      const timed = (qsos || []).map((q, idx) => ({ idx, ts: Number(q?.ts) }))
+      const timed = (qsos || []).map((q, idx) => ({ idx, ts: q?.ts }))
         .filter((item) => Number.isFinite(item.ts))
         .sort((a, b) => a.ts - b.ts || a.idx - b.idx);
       let accumulatedOperatingMs = 0;
@@ -4219,7 +4239,7 @@
           } else {
             runtime.naqpTxBands ||= new Map();
             const prior = runtime.naqpTxBands.get(txId);
-            const ts = Number(q?.ts);
+            const ts = q?.ts;
             if (!prior || prior.band === facts.bandNorm) {
               if (!prior) runtime.naqpTxBands.set(txId, { band: facts.bandNorm, since: ts });
             } else if (Number.isFinite(ts) && Number.isFinite(prior.since) && ts - prior.since >= 10 * 60 * 1000) {
@@ -4246,7 +4266,7 @@
           } else {
             runtime.racTxBands ||= new Map();
             const prior = runtime.racTxBands.get(txId);
-            const ts = Number(q?.ts);
+            const ts = q?.ts;
             if (!prior || prior.band === facts.bandNorm) {
               if (!prior) runtime.racTxBands.set(txId, { band: facts.bandNorm, since: ts });
             } else if (Number.isFinite(ts) && Number.isFinite(prior.since) && ts - prior.since >= 10 * 60 * 1000) {
@@ -4310,7 +4330,7 @@
         else if (member) points = 5;
         else points = facts.qContinent === station.stationContinent ? 1 : 3;
       } else if (model === 'ap_sprint_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const date = Number.isFinite(ts) ? new Date(ts) : null;
         const month = date ? date.getUTCMonth() + 1 : 0;
         const rawMode = String(q?.mode || '').toUpperCase();
@@ -4401,7 +4421,7 @@
         const member = Number.parseInt(String(facts.exchangePrimary || ''), 10);
         points = schedule.eligible && facts.qCountryKey ? (Number.isFinite(member) && member > 0 ? 10 : 1) : 0;
       } else if (model === 'darc_xmas_2025') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const date = Number.isFinite(ts) ? new Date(ts) : null;
         const minute = date ? date.getUTCHours() * 60 + date.getUTCMinutes() : -1;
         const scheduleEligible = Boolean(date)
@@ -4414,7 +4434,7 @@
         points = scheduleEligible && modeEligible && ['80M', '40M'].includes(facts.bandNorm) && exchangeEligible ? 1 : 0;
         if (!date) assumptions.add('Missing DARC Christmas Contest timestamp; the fixed 26 December contest window could not be established, so the QSO scored zero.');
       } else if (model === 'eu_psk_dx_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const date = Number.isFinite(ts) ? new Date(ts) : null;
         const windows = {
           2025: [Date.UTC(2025, 4, 17, 12), Date.UTC(2025, 4, 18, 12)],
@@ -4438,7 +4458,7 @@
         else points = 3;
         if (!date) assumptions.add('Missing EU PSK DX timestamp; the published edition window could not be established, so the QSO scored zero.');
       } else if (model === 'es_open_hf_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const date = Number.isFinite(ts) ? new Date(ts) : null;
         const minute = date ? date.getUTCHours() * 60 + date.getUTCMinutes() : -1;
         const scheduleEligible = Boolean(date) && date.getUTCFullYear() === 2026
@@ -4455,7 +4475,7 @@
           ? (cw ? 2 : 1) : 0;
         if (!date) assumptions.add('Missing ES Open HF timestamp; the hour-tour and contest-window eligibility could not be established, so the QSO scored zero.');
       } else if (model === 'hsc_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const date = Number.isFinite(ts) ? new Date(ts) : null;
         const minute = date ? date.getUTCHours() * 60 + date.getUTCMinutes() : -1;
         const dateEligible = Boolean(date) && date.getUTCFullYear() === 2026
@@ -4468,7 +4488,7 @@
           ? (member ? 5 : 2) : 0;
         if (!date) assumptions.add('Missing HSC Contest timestamp; the February/November 2026 session could not be established, so the QSO scored zero.');
       } else if (model === 'inorc_2025') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ts >= Date.UTC(2025, 11, 6, 14) && ts < Date.UTC(2025, 11, 7, 14);
         const exchange = String(facts.exchangePrimary || '').toUpperCase();
         const member = /^[A-Z]+\d+$/.test(exchange);
@@ -4478,7 +4498,7 @@
           ? (member ? 10 : 1) : 0;
         if (!Number.isFinite(ts)) assumptions.add('Missing INORC Contest timestamp; the 2025 contest window could not be established, so the QSO scored zero.');
       } else if (model === 'kcj_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ts >= Date.UTC(2026, 7, 15, 12) && ts < Date.UTC(2026, 7, 16, 12);
         const exchange = String(facts.exchangePrimary || '').toUpperCase();
         const exchangeValid = facts.qIsJa ? KCJ_PREFECTURE_CODES.has(exchange) : /^\d{1,2}$/.test(exchange) && Number(exchange) >= 1 && Number(exchange) <= 40;
@@ -4488,7 +4508,7 @@
           ? (stationJa ? (facts.qIsJa ? 1 : 2) : (facts.qIsJa ? 2 : 1)) : 0;
         if (!Number.isFinite(ts)) assumptions.add('Missing KCJ Contest timestamp; the 2026 contest window could not be established, so the QSO scored zero.');
       } else if (model === 'iota_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ts >= Date.UTC(2026, 6, 25, 12) && ts < Date.UTC(2026, 6, 26, 12);
         const rawMode = String(q?.mode || '').toUpperCase();
         const modeEligible = rawMode === 'CW' || ['SSB', 'PH', 'PHONE', 'USB', 'LSB'].includes(rawMode);
@@ -4500,7 +4520,7 @@
         else points = workedIsland ? 15 : 2;
         if (!Number.isFinite(ts)) assumptions.add('Missing IOTA Contest timestamp; the 2026 contest window could not be established, so the QSO scored zero.');
       } else if (model === 'marconi_memorial_hf_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ts >= Date.UTC(2026, 6, 4, 14) && ts < Date.UTC(2026, 6, 5, 14);
         points = inWindow && String(q?.mode || '').toUpperCase() === 'CW'
           && ['160M', '80M', '40M', '20M', '15M', '10M'].includes(facts.bandNorm)
@@ -4509,7 +4529,7 @@
       } else if (model === 'gdbage_dx_recovered') {
         points = facts.qCountryKey ? (facts.bandNorm === '80M' ? 3 : 2) : 0;
       } else if (model === 'lz_dx_2025') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ts >= Date.UTC(2025, 10, 22, 12) && ts < Date.UTC(2025, 10, 23, 12);
         const rawMode = String(q?.mode || '').toUpperCase();
         const modeEligible = rawMode === 'CW' || ['SSB', 'PH', 'PHONE', 'USB', 'LSB'].includes(rawMode);
@@ -4524,7 +4544,7 @@
         else points = station.stationContinent === facts.qContinent ? 1 : 3;
         if (!Number.isFinite(ts)) assumptions.add('Missing LZ DX timestamp; the 2025 contest window could not be established, so the QSO scored zero.');
       } else if (model === 'ny_qso_party_2025') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ts >= Date.UTC(2025, 9, 18, 14) && ts < Date.UTC(2025, 9, 19, 2);
         const workedCounty = facts.exchangeTokens.find((token) => NYQP_COUNTIES.has(String(token || '').toUpperCase()));
         const exchangeValid = station.stationIsNyqpNy
@@ -4538,7 +4558,7 @@
           && exchangeValid && (phone || cw || digital) ? (digital ? 3 : cw ? 2 : 1) : 0;
         if (!Number.isFinite(ts)) assumptions.add('Missing New York QSO Party timestamp; the 2025 contest window could not be established, so the QSO scored zero.');
       } else if (model === 'ok_dx_rtty_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ts >= Date.UTC(2026, 11, 19, 0) && ts < Date.UTC(2026, 11, 20, 0);
         const exchange = String(facts.exchangePrimary || '').toUpperCase();
         const factor = ['40M', '80M'].includes(facts.bandNorm) ? 3 : ['20M', '15M', '10M'].includes(facts.bandNorm) ? 1 : 0;
@@ -4547,7 +4567,7 @@
           && station.stationContinent && facts.qContinent ? factor * (station.stationContinent === facts.qContinent ? 1 : 2) : 0;
         if (!Number.isFinite(ts)) assumptions.add('Missing OK DX RTTY timestamp; the 2026 contest window could not be established, so the QSO scored zero.');
       } else if (model === 'portugal_day_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ts >= Date.UTC(2026, 5, 13, 12) && ts < Date.UTC(2026, 5, 14, 12);
         const rawMode = String(q?.mode || '').toUpperCase();
         const modeEligible = rawMode === 'CW' || MODE_PHONE.has(rawMode);
@@ -4565,7 +4585,7 @@
         else points = station.stationContinent === facts.qContinent ? 1 : 2;
         if (!Number.isFinite(ts)) assumptions.add('Missing Portugal Day Contest timestamp; the 2026 contest window could not be established, so the QSO scored zero.');
       } else if (model === 'pears_vhf_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ts >= Date.UTC(2026, 0, 9, 16) && ts < Date.UTC(2026, 0, 11, 12);
         const eligibleBand = ['6M', '4M', '2M', '70CM', '23CM'].includes(facts.bandNorm);
         const stationEligible = /^(?:ZS|ZR|ZU|V5|A2|Z2|C9|7P|3DA)/.test(station.stationCall || '');
@@ -4578,7 +4598,7 @@
         if (!Number.isFinite(ts)) assumptions.add('Missing PEARS timestamp; session and 2026-window eligibility could not be established, so the QSO scored zero.');
         if ((!sentGrid || !receivedGrid || !Number.isFinite(distance)) && inWindow) assumptions.add('Missing PEARS locator or derived distance; the QSO scored zero rather than guessing.');
       } else if (model === 'popov_memorial_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ts >= Date.UTC(2026, 2, 21, 5) && ts < Date.UTC(2026, 2, 21, 9);
         const rawMode = String(q?.mode || '').toUpperCase();
         const modeEligible = rawMode === 'CW' || MODE_PHONE.has(rawMode);
@@ -4587,7 +4607,7 @@
           && /^\d{2,3}$/.test(exchange) ? Number(exchange) : 0;
         if (!Number.isFinite(ts)) assumptions.add('Missing Popov Memorial timestamp; the 2026 four-hour window could not be established, so the QSO scored zero.');
       } else if (model === 'popov_vhf_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ((ts >= Date.UTC(2026, 2, 21, 15) && ts < Date.UTC(2026, 2, 21, 18))
           || (ts >= Date.UTC(2026, 2, 22, 2) && ts < Date.UTC(2026, 2, 22, 5)));
         const rawMode = String(q?.mode || '').toUpperCase();
@@ -4603,7 +4623,7 @@
         if (!Number.isFinite(ts)) assumptions.add('Missing Popov VHF timestamp; round eligibility could not be established, so the QSO scored zero.');
         if ((!sentGrid || !receivedGrid || (!Number.isFinite(distance) && sentGrid !== receivedGrid)) && inWindow) assumptions.add('Missing Popov VHF locator or derived distance; the QSO scored zero rather than guessing.');
       } else if (model === 'russian_160m_2025') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ts >= Date.UTC(2025, 11, 19, 17) && ts < Date.UTC(2025, 11, 19, 21);
         const rawMode = String(q?.mode || '').toUpperCase();
         const modeEligible = rawMode === 'CW' || MODE_PHONE.has(rawMode);
@@ -4618,7 +4638,7 @@
         if (!Number.isFinite(ts)) assumptions.add('Missing Russian 160m timestamp; round and 2025-window eligibility could not be established, so the QSO scored zero.');
         if ((!sentGrid || !receivedGrid || !Number.isFinite(distance)) && inWindow) assumptions.add('Missing Russian 160m locator or derived distance; the QSO scored zero rather than guessing.');
       } else if (model === 'russian_ww_rtty_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ts >= Date.UTC(2026, 8, 5, 12) && ts < Date.UTC(2026, 8, 6, 12);
         const rawMode = String(q?.mode || '').toUpperCase();
         const modeEligible = rawMode === 'RTTY' || rawMode === 'RY';
@@ -4638,7 +4658,7 @@
         else points = facts.sameContinent ? 3 : 5;
         if (!Number.isFinite(ts)) assumptions.add('Missing Russian WW RTTY timestamp; 2026-window eligibility could not be established, so the QSO scored zero.');
       } else if (model === 'wia_remembrance_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ts >= Date.UTC(2026, 7, 15, 3) && ts < Date.UTC(2026, 7, 16, 3);
         const stationCall = String(station.stationCall || '').toUpperCase();
         const stationEligible = /^(?:VK|VL|ZL|P2)/.test(stationCall);
@@ -4662,7 +4682,7 @@
         }
         if (!Number.isFinite(ts)) assumptions.add('Missing WIA Remembrance Day timestamp; contest-window, repeat, and local-time bonus eligibility could not be established, so the QSO scored zero.');
       } else if (model === 'international_naval_2025') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ts >= Date.UTC(2025, 11, 13, 16) && ts < Date.UTC(2025, 11, 14, 16);
         const rawMode = String(q?.mode || '').toUpperCase();
         const modeEligible = rawMode === 'CW' || MODE_PHONE.has(rawMode);
@@ -4672,7 +4692,7 @@
           && (navalExchange || serial) ? (navalExchange ? 10 : 1) : 0;
         if (!Number.isFinite(ts)) assumptions.add('Missing International Naval Contest timestamp; 2025-window eligibility could not be established, so the QSO scored zero.');
       } else if (model === 'rsgb_160m_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const february = Number.isFinite(ts) && ts >= Date.UTC(2026, 1, 14, 20) && ts < Date.UTC(2026, 1, 14, 23);
         const november = Number.isFinite(ts) && ts >= Date.UTC(2026, 10, 21, 20) && ts < Date.UTC(2026, 10, 21, 23);
         const rawMode = String(q?.mode || '').toUpperCase();
@@ -4683,7 +4703,7 @@
         points = (february || november) && facts.bandNorm === '160M' && modeEligible && serial && (!workedUk || district) ? 2 : 0;
         if (!Number.isFinite(ts)) assumptions.add('Missing RSGB 1.8 MHz timestamp; 2026 event and mode eligibility could not be established, so the QSO scored zero.');
       } else if (model === 'rsgb_low_power_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ((ts >= Date.UTC(2026, 6, 19, 9) && ts < Date.UTC(2026, 6, 19, 12))
           || (ts >= Date.UTC(2026, 6, 19, 13) && ts < Date.UTC(2026, 6, 19, 16)));
         const rawMode = String(q?.mode || '').toUpperCase();
@@ -4698,7 +4718,7 @@
         else points = 5;
         if (!Number.isFinite(ts)) assumptions.add('Missing RSGB Low Power timestamp; 2026 session eligibility could not be established, so the QSO scored zero.');
       } else if (model === 'rsgb_nfd_2026' || model === 'rsgb_ssb_fd_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const cwEvent = model === 'rsgb_nfd_2026';
         const inWindow = Number.isFinite(ts) && (cwEvent
           ? ts >= Date.UTC(2026, 5, 6, 15) && ts < Date.UTC(2026, 5, 7, 15)
@@ -4715,7 +4735,7 @@
         }
         if (!Number.isFinite(ts)) assumptions.add(`Missing RSGB ${cwEvent ? 'CW NFD' : 'SSB Field Day'} timestamp; 2026-window eligibility could not be established, so the QSO scored zero.`);
       } else if (model === 'sac_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const rawMode = String(q?.mode || '').toUpperCase();
         const cw = rawMode === 'CW';
         const ssb = ['SSB', 'USB', 'LSB', 'PH', 'PHONE'].includes(rawMode);
@@ -4736,7 +4756,7 @@
         else points = station.stationContinent !== 'EU' && ['80M', '40M'].includes(facts.bandNorm) ? 3 : 1;
         if (!Number.isFinite(ts)) assumptions.add('Missing SAC timestamp; 2026 CW/SSB event eligibility could not be established, so the QSO scored zero.');
       } else if (model === 'sarl_hf_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const rawMode = String(q?.mode || '').toUpperCase();
         const phone = ['SSB', 'USB', 'LSB', 'PH', 'PHONE'].includes(rawMode);
         const digital = ['FT4', 'FT8'].includes(rawMode);
@@ -4751,7 +4771,7 @@
         points = eventEligible && frequencyEligible && ['80M', '40M', '20M'].includes(facts.bandNorm) && serial ? 1 : 0;
         if (!Number.isFinite(ts)) assumptions.add('Missing SARL HF timestamp; 2026 event eligibility could not be established, so the QSO scored zero.');
       } else if (model === 'sarl_vhf_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ((ts >= Date.UTC(2026, 5, 13, 10) && ts < Date.UTC(2026, 5, 13, 13))
           || (ts >= Date.UTC(2026, 9, 31, 10) && ts < Date.UTC(2026, 9, 31, 13)));
         const rawMode = String(q?.mode || '').toUpperCase();
@@ -4763,7 +4783,7 @@
         else points = Math.max(1, Math.floor(distance));
         if ((!sentGrid || !receivedGrid || !Number.isFinite(distance)) && inWindow) assumptions.add('Missing SARL VHF/UHF locator or derived distance; the QSO scored zero rather than guessing.');
       } else if (model === 'sarl_youth_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ((ts >= Date.UTC(2026, 5, 16, 12) && ts < Date.UTC(2026, 5, 16, 13))
           || (ts >= Date.UTC(2026, 7, 15, 12) && ts < Date.UTC(2026, 7, 15, 13)));
         const rawMode = String(q?.mode || '').toUpperCase();
@@ -4777,7 +4797,7 @@
         else if (sentAge <= 26 || receivedAge <= 26) points = 3;
         else points = 1;
       } else if (model === 'sarl_yl_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ((ts >= Date.UTC(2026, 2, 7, 14) && ts < Date.UTC(2026, 2, 7, 15))
           || (ts >= Date.UTC(2026, 7, 9, 14) && ts < Date.UTC(2026, 7, 9, 15)));
         const rawMode = String(q?.mode || '').toUpperCase();
@@ -4795,7 +4815,7 @@
         else if (sentGender === 'YL' || receivedGender === 'YL') points = 3;
         else points = 2;
       } else if (model === 'sartg_rtty_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ((ts >= Date.UTC(2026, 7, 15, 0) && ts < Date.UTC(2026, 7, 15, 8))
           || (ts >= Date.UTC(2026, 7, 15, 16) && ts < Date.UTC(2026, 7, 16, 0))
           || (ts >= Date.UTC(2026, 7, 16, 8) && ts < Date.UTC(2026, 7, 16, 16)));
@@ -4806,7 +4826,7 @@
         else points = facts.qContinent === station.stationContinent ? 10 : 15;
         if (!Number.isFinite(ts)) assumptions.add('Missing SARTG RTTY timestamp; 2026 operating-period eligibility could not be established, so the QSO scored zero.');
       } else if (model === 'un_dx_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ts >= Date.UTC(2026, 4, 16, 6) && ts < Date.UTC(2026, 4, 16, 21);
         const rawMode = String(q?.mode || '').toUpperCase();
         const modeEligible = rawMode === 'CW' || ['SSB', 'USB', 'LSB', 'PH', 'PHONE'].includes(rawMode);
@@ -4821,7 +4841,7 @@
         else points = facts.qContinent === station.stationContinent ? 3 : 5;
         if (!Number.isFinite(ts)) assumptions.add('Missing UN DX timestamp; 2026 contest-window eligibility could not be established, so the QSO scored zero.');
       } else if (model === 'volta_rtty_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ts >= Date.UTC(2026, 4, 9, 12) && ts < Date.UTC(2026, 4, 10, 12);
         const rawMode = String(q?.mode || '').toUpperCase();
         const sentZone = voltaExchangeNumbers(facts.exchangeSentTokens).zone;
@@ -4840,7 +4860,7 @@
         }
         if (!Number.isFinite(ts)) assumptions.add('Missing VOLTA RTTY timestamp; 2026 contest-window eligibility could not be established, so the QSO scored zero.');
       } else if (model === 'uba_psk63_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ts >= Date.UTC(2026, 0, 10, 12) && ts < Date.UTC(2026, 0, 11, 12);
         const exactMode = String(q?.submode || q?.raw?.SUBMODE || q?.mode || '').toUpperCase();
         const modeEligible = exactMode === 'BPSK63' || exactMode === 'PSK63';
@@ -4855,7 +4875,7 @@
         if (!Number.isFinite(ts)) assumptions.add('Missing UBA PSK63 timestamp; 2026 contest-window eligibility could not be established, so the QSO scored zero.');
         if (!modeEligible && ['DG', 'DIG', 'DATA'].includes(exactMode)) assumptions.add('Generic digital mode does not prove BPSK63 for UBA PSK63; the QSO scored zero rather than guessing the submode.');
       } else if (model === 'uksmg_summer_2027') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ts >= Date.UTC(2027, 5, 19, 13) && ts < Date.UTC(2027, 5, 20, 13);
         const rawMode = String(q?.mode || '').toUpperCase();
         const modeEligible = ['CW', 'SSB', 'USB', 'LSB', 'PH', 'PHONE', 'FM', 'AM', 'SSTV', 'RTTY', 'RY'].includes(rawMode);
@@ -4870,7 +4890,7 @@
         if (!Number.isFinite(ts)) assumptions.add('Missing UKSMG timestamp; 2027 contest-window eligibility could not be established, so the QSO scored zero.');
         if ((!sentGrid || !receivedGrid || !Number.isFinite(distance)) && inWindow) assumptions.add('Missing UKSMG locator or derived distance; the QSO scored zero rather than guessing.');
       } else if (model === 'makrothen_rtty_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ((ts >= Date.UTC(2026, 9, 10, 0) && ts < Date.UTC(2026, 9, 10, 8))
           || (ts >= Date.UTC(2026, 9, 10, 16) && ts < Date.UTC(2026, 9, 11, 0))
           || (ts >= Date.UTC(2026, 9, 11, 8) && ts < Date.UTC(2026, 9, 11, 16)));
@@ -4891,7 +4911,7 @@
         if (!Number.isFinite(ts)) assumptions.add('Missing Makrothen timestamp; 2026 operating-period eligibility could not be established, so the QSO scored zero.');
         if ((!sentGrid || !receivedGrid) && inWindow) assumptions.add('Missing Makrothen four-character locator; the QSO scored zero rather than guessing.');
       } else if (model === 'sp_dx_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ts >= Date.UTC(2026, 3, 4, 15) && ts < Date.UTC(2026, 3, 5, 15);
         const rawMode = String(q?.mode || '').toUpperCase();
         const modeEligible = rawMode === 'CW' || ['SSB', 'USB', 'LSB', 'PH', 'PHONE'].includes(rawMode);
@@ -4905,7 +4925,7 @@
         else points = workedPolish ? 3 : 0;
         if (!Number.isFinite(ts)) assumptions.add('Missing SP DX timestamp; 2026 contest-window eligibility could not be established, so the QSO scored zero.');
       } else if (model === 'sp_dx_rtty_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ts >= Date.UTC(2026, 3, 25, 12) && ts < Date.UTC(2026, 3, 26, 12);
         const rawMode = String(q?.mode || '').toUpperCase();
         const workedPolish = facts.qCountryKey === 'POLAND' || /^(?:3Z|HF|SN|SO|SP|SQ|SR)/.test(facts.call || '');
@@ -4920,7 +4940,7 @@
         else points = facts.qContinent === station.stationContinent ? 5 : 10;
         if (!Number.isFinite(ts)) assumptions.add('Missing SP DX RTTY timestamp; 2026 contest-window eligibility could not be established, so the QSO scored zero.');
       } else if (model === 'trc_dx_2025') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ts >= Date.UTC(2025, 9, 4, 6) && ts < Date.UTC(2025, 9, 5, 18);
         const rawMode = String(q?.mode || '').toUpperCase();
         const modeEligible = rawMode === 'CW' || ['SSB', 'USB', 'LSB', 'PH', 'PHONE'].includes(rawMode);
@@ -4935,7 +4955,7 @@
         else points = facts.qContinent === station.stationContinent ? 1 : 2;
         if (!Number.isFinite(ts)) assumptions.add('Missing TRC DX timestamp; 2025 contest-window eligibility could not be established, so the QSO scored zero.');
       } else if (model === 'uba_dx_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const rawMode = String(q?.mode || '').toUpperCase();
         const ssbWindow = Number.isFinite(ts) && ts >= Date.UTC(2026, 0, 31, 13) && ts < Date.UTC(2026, 1, 1, 13);
         const cwWindow = Number.isFinite(ts) && ts >= Date.UTC(2026, 1, 28, 13) && ts < Date.UTC(2026, 2, 1, 13);
@@ -4956,7 +4976,7 @@
         else points = workedBelgian ? 10 : (workedEuDxcc ? 3 : 1);
         if (!Number.isFinite(ts)) assumptions.add('Missing UBA DX timestamp; 2026 CW/SSB event eligibility could not be established, so the QSO scored zero.');
       } else if (model === 'ukr_champ_rtty_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ts >= Date.UTC(2026, 2, 7, 17) && ts < Date.UTC(2026, 2, 7, 19);
         const rawMode = String(q?.mode || '').toUpperCase();
         const stationUkrainian = station.stationCountryKey === 'UKRAINE' || /^(?:EM|EN|EO|UR|US|UT|UU|UV|UW|UX|UY|UZ)/.test(station.stationCall || '');
@@ -4969,7 +4989,7 @@
           && stationUkrainian && workedUkrainian && oblast && sentOblast && serial && sentSerial ? 2 : 0;
         if (!Number.isFinite(ts)) assumptions.add('Missing Ukrainian RTTY Championship timestamp; 2026 round eligibility could not be established, so the QSO scored zero.');
       } else if (model === 'ukeicc_80m_2026_27') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const rawMode = String(q?.mode || '').toUpperCase();
         const modeGroup = rawMode === 'CW' ? 'CW' : (['SSB', 'USB', 'LSB', 'PH', 'PHONE'].includes(rawMode) ? 'SSB' : '');
         const eventDates = {
@@ -4993,7 +5013,7 @@
         if ((!sentGrid || !receivedGrid || !Number.isFinite(distance)) && inWindow) assumptions.add('Missing UKEICC six-character locator or derived distance; the QSO scored zero rather than guessing.');
         if (points > 0 && !bonusCall) assumptions.add('UKEICC Low Power/QRP cross-log multipliers are unavailable in a single Cabrillo log; SH6 reports official base distance points only.');
       } else if (model === 'ukeidx_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const rawMode = String(q?.mode || '').toUpperCase();
         const modeGroup = rawMode === 'CW' ? 'CW' : (['SSB', 'USB', 'LSB', 'PH', 'PHONE'].includes(rawMode) ? 'SSB' : '');
         const cwWindow = Number.isFinite(ts) && ts >= Date.UTC(2026, 3, 25, 12) && ts < Date.UTC(2026, 3, 26, 12);
@@ -5027,7 +5047,7 @@
         }
         if (!Number.isFinite(ts)) assumptions.add('Missing UK/EI DX timestamp; 2026 event eligibility could not be established, so the QSO scored zero.');
       } else if (model === 'rus_ww_digi_2026' || model === 'rus_ww_mm_2026' || model === 'rus_ww_psk_2027') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const exactMode = String(q?.submode || q?.raw?.SUBMODE || q?.mode || '').toUpperCase();
         const isDigi = model === 'rus_ww_digi_2026';
         const isMm = model === 'rus_ww_mm_2026';
@@ -5058,7 +5078,7 @@
         if (!Number.isFinite(ts)) assumptions.add('Missing RDRC Russian WW timestamp; edition eligibility could not be established, so the QSO scored zero.');
         if (!modeEligible && ['DG', 'DIG', 'DATA'].includes(exactMode)) assumptions.add('Generic digital mode does not identify the exact RDRC contest submode; the QSO scored zero rather than guessing.');
       } else if (model === 'wia_vhf_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const stationIsVk6 = /^(?:V[KIL]6|VK6)/.test(station.stationCall || '');
         const windows = [
           [Date.UTC(2026, 0, 3, stationIsVk6 ? 3 : 1), Date.UTC(2026, 0, 4, stationIsVk6 ? 3 : 1)],
@@ -5085,7 +5105,7 @@
         if (!Number.isFinite(ts)) assumptions.add('Missing WIA VHF/UHF timestamp; 2026 field-day eligibility could not be established, so the QSO scored zero.');
         if ((!sentGrid || !receivedGrid || !Number.isFinite(distance)) && inWindow) assumptions.add('Missing WIA VHF/UHF six-character locator or derived distance; the QSO scored zero rather than guessing.');
       } else if (model === 'yo_dx_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ts >= Date.UTC(2026, 7, 22, 12) && ts < Date.UTC(2026, 7, 23, 12);
         const rawMode = String(q?.mode || '').toUpperCase();
         const modeEligible = rawMode === 'CW' || ['SSB', 'USB', 'LSB', 'PH', 'PHONE'].includes(rawMode);
@@ -5107,7 +5127,7 @@
         else points = facts.sameContinent ? 2 : 4;
         if (!Number.isFinite(ts)) assumptions.add('Missing YO DX timestamp; 2026 event eligibility could not be established, so the QSO scored zero.');
       } else if (model === 'yu_dx_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ts >= Date.UTC(2026, 8, 26, 12) && ts < Date.UTC(2026, 8, 27, 12);
         const rawMode = String(q?.mode || '').toUpperCase();
         const modeEligible = rawMode === 'CW' || ['SSB', 'USB', 'LSB', 'PH', 'PHONE'].includes(rawMode);
@@ -5126,7 +5146,7 @@
         else points = facts.sameContinent ? 2 : 4;
         if (!Number.isFinite(ts)) assumptions.add('Missing YU DX timestamp; 2026 event eligibility could not be established, so the QSO scored zero.');
       } else if (model === 'xe_rtty_2026') {
-        const ts = Number(q?.ts);
+        const ts = q?.ts;
         const inWindow = Number.isFinite(ts) && ts >= Date.UTC(2026, 1, 7, 12) && ts < Date.UTC(2026, 1, 9, 0);
         const exactMode = String(q?.submode || q?.raw?.SUBMODE || q?.mode || '').toUpperCase();
         const modeEligible = ['RTTY', 'RY', 'RTTY45'].includes(exactMode);
@@ -5590,7 +5610,7 @@
         return facts.qCountryKey ? `DXCC:${facts.qCountryKey}` : '';
       }
       case 'rsgb_field_day_dxcc': {
-        const ts = Number(facts.q?.ts);
+        const ts = facts.q?.ts;
         const cwEvent = runtime?.ruleId === 'rsgb_nfd_2026';
         const inWindow = Number.isFinite(ts) && (cwEvent
           ? ts >= Date.UTC(2026, 5, 6, 15) && ts < Date.UTC(2026, 5, 7, 15)
@@ -5686,7 +5706,7 @@
         return values;
       }
       case 'ukr_champ_2026_oblast': {
-        const ts = Number(facts.q?.ts);
+        const ts = facts.q?.ts;
         const round = Number.isFinite(ts) ? Math.floor((ts - Date.UTC(2026, 2, 7, 17)) / (30 * 60 * 1000)) + 1 : 0;
         const oblast = facts.exchangeTokens.find((token) => UKR_CHAMP_2026_OBLASTS.has(token)) || '';
         return round >= 1 && round <= 4 && oblast ? `ROUND:${round}|BAND:${facts.bandNorm}|OBLAST:${oblast}` : '';
@@ -5951,7 +5971,7 @@
               countingScope: effectiveScope, band: facts.bandNorm || 'UNKNOWN',
               mode: facts.modeKey || 'UNKNOWN', qsoIndex: idx,
               qsoNumber: Number(q?.qsoNumber || idx + 1), callsign: facts.call || '',
-              timestamp: Number.isFinite(Number(q?.ts)) ? Number(q.ts) : null, validQso: Boolean(facts.validQso),
+              timestamp: Number.isFinite(q?.ts) ? q.ts : null, validQso: Boolean(facts.validQso),
               duplicate: scoringDuplicate, pointValue: Number.isFinite(pointValue) ? pointValue : null,
               exchangeValue: value, reason, source: 'scoring_engine'
             });
@@ -5976,7 +5996,7 @@
               entityLabel: multiplierEntityLabel(group, value, facts), countingScope: effectiveScope, scopeKey,
               band: facts.bandNorm || 'UNKNOWN', mode: facts.modeKey || 'UNKNOWN', qsoIndex: idx,
               qsoNumber: Number(q?.qsoNumber || idx + 1), callsign: facts.call || '',
-              timestamp: Number.isFinite(Number(q?.ts)) ? Number(q.ts) : null, validQso: Boolean(facts.validQso),
+              timestamp: Number.isFinite(q?.ts) ? q.ts : null, validQso: Boolean(facts.validQso),
               duplicate: scoringDuplicate, pointValue: Number.isFinite(pointValue) ? pointValue : null,
               exchangeValue: value, reason: 'already_credited', source: 'scoring_engine'
             });
@@ -5995,7 +6015,7 @@
             entityLabel: multiplierEntityLabel(group, value, facts), countingScope: effectiveScope, scopeKey,
             band: facts.bandNorm || 'UNKNOWN', mode: facts.modeKey || 'UNKNOWN', rawCredit: 1, weight, weightedCredit: weight,
             qsoIndex: idx, qsoNumber: Number(q?.qsoNumber || idx + 1), callsign: facts.call || '',
-            timestamp: Number.isFinite(Number(q?.ts)) ? Number(q.ts) : null, validQso: Boolean(facts.validQso),
+            timestamp: Number.isFinite(q?.ts) ? q.ts : null, validQso: Boolean(facts.validQso),
             duplicate: scoringDuplicate, isQtc: false, exchangeValue: value, source: 'scoring_engine', multiplierCreditPolicy
           });
         });

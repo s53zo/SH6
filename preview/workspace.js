@@ -191,9 +191,17 @@ export function createPreview(api) {
     }
   }
 
+  function setDrawer(open, restoreFocus = false) {
+    body.classList.toggle('drawer-open', open);
+    const button = select('#drawer');
+    button.setAttribute('aria-expanded', String(open));
+    if (open) search.focus();
+    else if (restoreFocus) button.focus({ preventScroll: true });
+  }
+
   function appearance() {
     const styled = usesDashboard();
-    body.classList.remove('drawer-open');
+    setDrawer(false);
     const choices = select('#design-choices');
     if (styled && !body.classList.contains('studio')) {
       side.prepend(logo);
@@ -278,8 +286,15 @@ export function createPreview(api) {
       state.showLoadPanel = true;
       go('load_logs');
     };
-    select('#drawer').onclick = () => body.classList.toggle('drawer-open');
-    select('.studio-scrim').onclick = () => body.classList.remove('drawer-open');
+    const drawer = select('#drawer');
+    side.id ||= 'report-sidebar';
+    drawer.setAttribute('aria-controls', side.id);
+    drawer.onclick = () => setDrawer(!body.classList.contains('drawer-open'), true);
+    select('.studio-scrim').onclick = () => setDrawer(false, true);
+    // The global report search shortcut also reveals the mobile drawer.
+    search.addEventListener('focus', () => {
+      if (body.classList.contains('drawer-open')) drawer.setAttribute('aria-expanded', 'true');
+    });
     select('#shade').onclick = () => {
       dark = !dark;
       appearance();
@@ -295,10 +310,10 @@ export function createPreview(api) {
         })
     );
     side.addEventListener('click', (event) => {
-      if (event.target.closest('[data-index]')) body.classList.remove('drawer-open');
+      if (event.target.closest('[data-index]') && body.classList.contains('drawer-open')) setDrawer(false, true);
     });
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') body.classList.remove('drawer-open');
+      if (event.key === 'Escape' && body.classList.contains('drawer-open')) setDrawer(false, true);
     });
     if (demo) {
       try {

@@ -43,6 +43,23 @@ const find = selector => doc().querySelector(selector);
 try {
   await wait(() => find('[data-design="analytics"][aria-pressed="true"]'));
   if (!find('#navSearchInput').getAttribute('aria-label')) throw Error('Missing search label');
+  const drawer = find('#drawer');
+  const search = find('#navSearchInput');
+  const originalWidth = frame.style.width;
+  frame.style.width = '375px';
+  await wait(() => drawer.getClientRects().length);
+  for (const close of ['Escape', 'scrim']) {
+    drawer.click();
+    if (doc().activeElement !== search || drawer.getAttribute('aria-expanded') !== 'true') throw Error('Drawer did not focus report search');
+    if (close === 'Escape') {
+      search.value = 'countries';
+      search.dispatchEvent(new win.Event('input', { bubbles: true }));
+      search.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      if (search.value) throw Error('Escape did not clear report search');
+    } else find('.studio-scrim').click();
+    if (doc().activeElement !== drawer || drawer.getAttribute('aria-expanded') !== 'false') throw Error('Drawer did not restore focus');
+  }
+  frame.style.width = originalWidth;
   await load('A');
   await report('Main');
   await wait(() => find('.metric[data-report="log"] b')?.textContent === '4');

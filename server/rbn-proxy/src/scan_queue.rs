@@ -18,7 +18,13 @@ pub struct ScanQueue {
 pub struct ScanPermit<'a>(&'a ScanQueue);
 
 impl ScanQueue {
+    #[cfg(test)]
     pub fn acquire(&self, capacity: usize, timeout: Duration) -> Option<ScanPermit<'_>> {
+        self.acquire_while(capacity, timeout, || true)
+    }
+
+    pub fn acquire_while(&self, capacity: usize, timeout: Duration, keep_waiting: impl Fn() -> bool) -> Option<ScanPermit<'_>> {
+        if !keep_waiting() { return None; }
         let deadline = Instant::now() + timeout;
         let mut state = self.state.lock().unwrap();
         if !state.active && state.waiting.is_empty() {
@@ -33,7 +39,7 @@ impl ScanQueue {
         state.waiting.push_back(ticket);
         loop {
             let remaining = deadline.saturating_duration_since(Instant::now());
-            if remaining.is_zero() {
+            if remaining.is_zero() || !keep_waiting() {
                 state.waiting.retain(|&other| other != ticket);
                 self.changed.notify_all();
                 return None;
@@ -43,7 +49,7 @@ impl ScanQueue {
                 state.active = true;
                 return Some(ScanPermit(self));
             }
-            state = self.changed.wait_timeout(state, remaining).unwrap().0;
+            state = self.changed.wait_timeout(state, remaining.min(Duration::from_millis(100))).unwrap().0;
         }
     }
 
@@ -90,6 +96,18 @@ mod tests {
             assert_eq!(receive.recv_timeout(limit).unwrap(), 0);
             assert_eq!(receive.recv_timeout(limit).unwrap(), 1);
         });
+    }
+
+    #[test]
+    fn cancelled_waiter_releases_capacity_before_active_scan_finishes() {
+        let queue = ScanQueue::default();
+        let _active = queue.acquire(1, Duration::ZERO).unwrap();
+        let start = Instant::now();
+        assert!(queue.acquire_while(1, Duration::from_secs(5), || {
+            start.elapsed() < Duration::from_millis(50)
+        }).is_none());
+        assert_eq!(queue.waiting(), 0);
+        assert!(start.elapsed() < Duration::from_secs(2));
     }
 
     #[test]

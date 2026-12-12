@@ -26,6 +26,10 @@ const MAX_CACHE_BYTES: u64 = 3 * 1024 * 1024 * 1024;
 const MAX_CACHE_AGE_SECONDS: u64 = 60 * 60;
 const MAX_SPOTS_PER_SIDE: usize = 100_000;
 const MAX_CONNECTIONS: usize = 64;
+const HEALTH_RESERVE: usize = 2;
+const LIVE_PAGE_BYTES: u64 = 4 * 1024 * 1024;
+const LIVE_PAGE_TIME: Duration = Duration::from_secs(1);
+const LIVE_HISTORY_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_RECORD_BYTES: usize = 4096;
 const MAX_HTTP_HEADER_BYTES: usize = 16 * 1024;
 const HTTP_READ_DEADLINE: Duration = Duration::from_secs(5);
@@ -67,6 +71,7 @@ struct DayError {
 }
 
 struct LiveBatch {
+    since_ms: Option<i64>,
     day: String,
     next_offset: u64,
     spots: Vec<Spot>,
@@ -743,14 +748,19 @@ fn parse_live_record(line: &str) -> Option<Spot> {
     })
 }
 
-fn parse_live_cursor(value: &str) -> Option<(String, u64)> {
-    let mut parts = value.splitn(2, ':');
+fn parse_live_cursor(value: &str) -> Option<(String, u64, Option<i64>)> {
+    let mut parts = value.split(':');
     let day = parts.next()?.trim();
     let offset = parts.next()?.trim().parse::<u64>().ok()?;
     if !valid_day(day) {
         return None;
     }
-    Some((day.to_string(), offset))
+    let cutoff = match parts.next() {
+        Some(value) => Some(value.parse::<i64>().ok().filter(|n| *n >= 0)?),
+        None => None,
+    };
+    if parts.next().is_some() { return None; }
+    Some((day.to_string(), offset, cutoff))
 }
 
 fn scan_live_cursor(
@@ -765,7 +775,7 @@ fn scan_live_cursor(
         Ok(snapshot) => snapshot,
         Err(err) if err.kind() == io::ErrorKind::NotFound => {
             return Ok(LiveBatch {
-                day: day.to_string(), next_offset: 0, spots: Vec::new(),
+                day: day.to_string(), next_offset: 0, spots: Vec::new(), since_ms: None,
                 has_more: false, malformed: 0,
             });
         }
@@ -783,7 +793,11 @@ fn scan_live_cursor(
     let mut line = String::new();
     let mut next_offset = offset;
 
+    let deadline = Instant::now() + LIVE_PAGE_TIME;
     while spots.len() < limit {
+        if next_offset > offset && (next_offset - offset >= LIVE_PAGE_BYTES || Instant::now() >= deadline) {
+            break;
+        }
         let read = read_record(&mut reader, &mut line).map_err(|e| e.to_string())?;
         if read == 0 {
             break;
@@ -813,6 +827,7 @@ fn scan_live_cursor(
     }
 
     Ok(LiveBatch {
+        since_ms: since_ms.filter(|_| next_offset < file_len),
         day: day.to_string(),
         next_offset,
         spots,
@@ -822,7 +837,10 @@ fn scan_live_cursor(
 }
 
 fn live_batch_to_json(batch: &LiveBatch, reset: bool) -> String {
-    let cursor = format!("{}:{}", batch.day, batch.next_offset);
+    let mut cursor = format!("{}:{}", batch.day, batch.next_offset);
+    if let Some(cutoff) = batch.since_ms {
+        cursor.push_str(&format!(":{cutoff}"));
+    }
     let mut out = String::from("{");
     out.push_str("\"cursor\":");
     out.push_str(&json_string(&cursor));
@@ -839,12 +857,13 @@ fn live_batch_to_json(batch: &LiveBatch, reset: bool) -> String {
 }
 
 fn scan_live_day(
+    budget: &Budget,
     day: &str,
     call: &str,
     cap_of_us: usize,
     cap_by_us: usize,
 ) -> Result<(Vec<Spot>, Vec<Spot>, usize, usize, usize, bool, bool), String> {
-    collect_single(live_reader(&live_day_path(day))?, parse_live_record, call, cap_of_us, cap_by_us)
+    collect_single(live_reader(&live_day_path(day), budget)?, parse_live_record, call, cap_of_us, cap_by_us)
 }
 
 // Snapshot the append-only shard between writes. Never hold the ingest lock while scanning.
@@ -855,9 +874,24 @@ fn live_snapshot(path: &Path) -> io::Result<(fs::File, u64)> {
     Ok((file, len))
 }
 
-fn live_reader(path: &Path) -> Result<BufReader<io::Take<fs::File>>, String> {
+struct HistoryReader<'a> {
+    input: io::Take<fs::File>,
+    budget: &'a Budget<'a>,
+}
+
+impl Read for HistoryReader<'_> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        self.budget.check().map_err(io::Error::other)?;
+        self.input.read(buf)
+    }
+}
+
+fn live_reader<'a>(path: &Path, budget: &'a Budget<'a>) -> Result<BufReader<HistoryReader<'a>>, String> {
     let (file, len) = live_snapshot(path).map_err(|e| format!("Live shard unavailable: {e}"))?;
-    Ok(BufReader::new(file.take(len)))
+    if len > LIVE_HISTORY_BYTES {
+        return Err("Live shard exceeds history scan limit".into());
+    }
+    Ok(BufReader::new(HistoryReader { input: file.take(len), budget }))
 }
 
 fn parse_telnet_spot_line(line: &str, ts_ms: i64) -> Option<Spot> {
@@ -1186,7 +1220,7 @@ fn handle_live_request(params: &HashMap<String, String>, stream: &mut TcpStream)
     let mut reset = false;
     let (mut day, mut offset, mut since_ms) = match cursor_param {
         Some(value) => match parse_live_cursor(value) {
-            Some((day, offset)) => (day, offset, None),
+            Some(cursor) => cursor,
             None => {
                 respond_json(stream, 400, "Bad Request", r#"{"error":"Invalid cursor"}"#);
                 return;
@@ -1322,7 +1356,9 @@ const SCAN_WAITERS: usize = 2;
 const SCAN_WAIT: Duration = Duration::from_secs(15);
 
 fn acquire_scan(stream: &mut TcpStream) -> Option<ScanPermit<'static>> {
-    let permit = SCAN_QUEUE.acquire(SCAN_WAITERS, SCAN_WAIT);
+    let permit = SCAN_QUEUE.acquire_while(SCAN_WAITERS, SCAN_WAIT, || {
+        matches!(stream.take_error(), Ok(None))
+    });
     if permit.is_none() {
         respond_json(stream, 503, "Service Unavailable", r#"{"error":"Historical RBN service is busy"}"#);
     }
@@ -1409,7 +1445,7 @@ fn handle_request(method: &str, url: &str, stream: &mut TcpStream) {
         let result = if let Err(error) = budget.check() {
             Err(error)
         } else if day == &today_utc {
-            scan_live_day(day, &call, cap_of_us, cap_by_us)
+            scan_live_day(&budget, day, &call, cap_of_us, cap_by_us)
         } else {
             scan_day(&budget, day, &call, cap_of_us, cap_by_us)
         };
@@ -1549,7 +1585,7 @@ fn commit_batch_day(
 
 fn scan_batch_day(budget: &Budget, day: &str, filter: Option<&OpportunityFilter>, results: &mut HashMap<String, BatchCall>, stored: &mut usize) -> Result<(), String> {
     if day == current_utc_day() {
-        let reader = live_reader(&live_day_path(day))?;
+        let reader = live_reader(&live_day_path(day), budget)?;
         for line in records(reader) {
             if let Some(spot) = parse_live_record(&line.map_err(|e| e.to_string())?) {
                 record_batch_spot(filter, results, spot, stored);
@@ -1705,8 +1741,13 @@ fn read_request_line(stream: &mut TcpStream, deadline: Instant) -> Option<(Strin
     Some((method, url))
 }
 
-fn handle_connection(mut stream: TcpStream) {
-    if let Some((method, url)) = read_request_line(&mut stream, Instant::now() + HTTP_READ_DEADLINE) {
+fn handle_connection(mut stream: TcpStream, health_only: bool) {
+    let timeout = if health_only { Duration::from_millis(500) } else { HTTP_READ_DEADLINE };
+    if let Some((method, url)) = read_request_line(&mut stream, Instant::now() + timeout) {
+        if health_only && url.split('?').next() != Some("/health") {
+            respond_json(&mut stream, 503, "Service Unavailable", r#"{"error":"RBN service busy"}"#);
+            return;
+        }
         handle_request(&method, &url, &mut stream);
     } else {
         respond_text(&mut stream, 400, "Bad Request", "bad request");
@@ -1716,10 +1757,10 @@ fn handle_connection(mut stream: TcpStream) {
 struct ConnectionPermit(&'static AtomicUsize);
 
 impl ConnectionPermit {
-    fn acquire(active: &'static AtomicUsize) -> Option<Self> {
+    fn acquire(active: &'static AtomicUsize, cap: usize) -> Option<Self> {
         let previous = active.fetch_add(1, Ordering::Relaxed);
         // Dropping a refused permit immediately returns its counter slot.
-        (previous < MAX_CONNECTIONS).then_some(Self(active))
+        (previous < cap).then_some(Self(active))
     }
 }
 
@@ -1742,12 +1783,15 @@ fn main() {
     let listener = TcpListener::bind(&listen_address)
         .unwrap_or_else(|_| panic!("Failed to bind {}", listen_address));
     static ACTIVE: AtomicUsize = AtomicUsize::new(0);
+    static PROBES: AtomicUsize = AtomicUsize::new(0);
     for incoming in listener.incoming() {
         let Ok(mut stream) = incoming else {
             thread::sleep(Duration::from_millis(50));
             continue;
         };
-        let Some(permit) = ConnectionPermit::acquire(&ACTIVE) else {
+        let ordinary = ConnectionPermit::acquire(&ACTIVE, MAX_CONNECTIONS);
+        let health_only = ordinary.is_none();
+        let Some(permit) = ordinary.or_else(|| ConnectionPermit::acquire(&PROBES, HEALTH_RESERVE)) else {
             // The accept loop must not block behind an overloaded connection.
             if stream.set_nonblocking(true).is_ok() {
                 let _ = stream.write_all(b"HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
@@ -1756,7 +1800,7 @@ fn main() {
         };
         if let Err(error) = thread::Builder::new().spawn(move || {
             let _permit = permit;
-            handle_connection(stream);
+            handle_connection(stream, health_only);
         }) {
             eprintln!("rbn-proxy connection worker failed: {error}");
         }
@@ -1781,10 +1825,10 @@ mod tests {
     fn connection_capacity_returns_on_drop() {
         static ACTIVE: AtomicUsize = AtomicUsize::new(0);
         let mut permits: Vec<_> = (0..MAX_CONNECTIONS)
-            .map(|_| ConnectionPermit::acquire(&ACTIVE).unwrap()).collect();
-        assert!(ConnectionPermit::acquire(&ACTIVE).is_none());
+            .map(|_| ConnectionPermit::acquire(&ACTIVE, MAX_CONNECTIONS).unwrap()).collect();
+        assert!(ConnectionPermit::acquire(&ACTIVE, MAX_CONNECTIONS).is_none());
         permits.pop();
-        assert!(ConnectionPermit::acquire(&ACTIVE).is_some());
+        assert!(ConnectionPermit::acquire(&ACTIVE, MAX_CONNECTIONS).is_some());
         drop(permits);
         assert_eq!(ACTIVE.load(Ordering::Relaxed), 0);
     }
@@ -1901,13 +1945,14 @@ mod tests {
     #[test]
     fn history_reads_require_a_shard_and_stop_at_snapshot_length() {
         let path = live_fixture("1000|RX1|DX1|14025|20M|CW|10\n");
-        let reader = live_reader(&path).unwrap();
+        let budget = Budget::new(None, Instant::now());
+        let reader = live_reader(&path, &budget).unwrap();
         writeln!(OpenOptions::new().append(true).open(&path).unwrap(),
                  "2000|RX2|DX1|14025|20M|CW|10").unwrap();
         assert_eq!(reader.lines().count(), 1);
-        assert_eq!(live_reader(&path).unwrap().lines().count(), 2);
+        assert_eq!(live_reader(&path, &budget).unwrap().lines().count(), 2);
         fs::remove_file(&path).unwrap();
-        assert!(live_reader(&path).is_err());
+        assert!(live_reader(&path, &budget).is_err());
         assert!(scan_live_cursor(&path, "20260807", 0, None, None, 1).unwrap().spots.is_empty());
     }
 
@@ -1937,10 +1982,53 @@ mod tests {
     }
 
     #[test]
+    fn history_limits_fail_closed_and_cursor_keeps_lookback() {
+        let old = "1000|RX1|DX1|14025|20M|CW|10\n";
+        let mut contents = old.repeat((LIVE_PAGE_BYTES as usize / old.len()) + 10);
+        contents.push_str("3000|RX2|DX2|14025|20M|CW|10\n");
+        let path = live_fixture(&contents);
+        let first = scan_live_cursor(&path, "20260807", 0, Some(2000), None, 10).unwrap();
+        assert!(first.has_more && first.spots.is_empty());
+        assert!(first.next_offset <= LIVE_PAGE_BYTES + MAX_RECORD_BYTES as u64);
+        let cursor = format!("20260807:{}:2000", first.next_offset);
+        assert!(live_batch_to_json(&first, false).contains(&cursor));
+        let (_, offset, since) = parse_live_cursor(&cursor).unwrap();
+        let mut current = offset;
+        loop {
+            let next = scan_live_cursor(&path, "20260807", current, since, None, 10).unwrap();
+            assert!(next.next_offset > current);
+            if !next.has_more {
+                assert_eq!(next.spots.len(), 1);
+                assert_eq!(next.spots[0].dxCall, "DX2");
+                break;
+            }
+            assert!(next.spots.is_empty());
+            current = next.next_offset;
+        }
+        let expired = Budget::new(None, Instant::now() - Duration::from_secs(TIMEOUT_SECS + 1));
+        assert!(live_reader(&path, &expired).unwrap().lines().next().unwrap().is_err());
+        fs::File::create(&path).unwrap().set_len(LIVE_HISTORY_BYTES + 1).unwrap();
+        assert!(live_reader(&path, &Budget::new(None, Instant::now())).is_err());
+        fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn health_reserve_serves_only_probes() {
+        for (url, status) in [("/health", 200), ("/rbn/live", 503)] {
+            let (mut client, server) = tcp_pair();
+            write!(client, "GET {url} HTTP/1.1\r\n\r\n").unwrap();
+            handle_connection(server, true);
+            let mut response = String::new();
+            client.read_to_string(&mut response).unwrap();
+            assert!(response.starts_with(&format!("HTTP/1.1 {status}")));
+        }
+    }
+
+    #[test]
     fn live_cursor_is_strict() {
         assert_eq!(
             parse_live_cursor("20260807:123"),
-            Some(("20260807".to_string(), 123))
+            Some(("20260807".to_string(), 123, None))
         );
         assert!(parse_live_cursor("2026-08-07:123").is_none());
         assert!(parse_live_cursor("20260807:-1").is_none());

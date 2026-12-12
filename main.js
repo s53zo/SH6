@@ -77,7 +77,6 @@
 
   const ANALYSIS_MODE_CONTESTER = 'contester';
   const ANALYSIS_MODE_DXER = 'dxer';
-  const DUPE_WINDOW_MS = 15 * 60 * 1000;
   const ANALYSIS_MODE_LABELS = Object.freeze({
     [ANALYSIS_MODE_CONTESTER]: 'Contester',
     [ANALYSIS_MODE_DXER]: 'DXer'
@@ -6305,15 +6304,6 @@
     return Number.isFinite(n) ? n : null;
   }
 
-  function classifyCallStructure(call) {
-    const m = call.match(/^([A-Z]+)(\d+)([A-Z]+)$/);
-    if (!m) return 'other';
-    const pre = m[1].length;
-    const digits = m[2].length;
-    const suf = m[3].length;
-    return `${pre}x${suf}d${digits}`;
-  }
-
   function parseOperatorsList(raw) {
     if (!raw) return [];
     const tokens = String(raw)
@@ -6457,28 +6447,6 @@
     };
   }
 
-  function parseDateTime(dateStr, timeStr) {
-    const d = (dateStr || '').trim().replace(/\D/g, '');
-    const t = (timeStr || '').trim().replace(/\D/g, '');
-    if (d.length !== 8) return null;
-    const year = parseInt(d.slice(0, 4), 10);
-    const month = parseInt(d.slice(4, 6), 10) - 1;
-    const day = parseInt(d.slice(6, 8), 10);
-    let hh = 0, mm = 0, ss = 0;
-    if (t.length >= 2) hh = parseInt(t.slice(0, 2), 10) || 0;
-    if (t.length >= 4) mm = parseInt(t.slice(2, 4), 10) || 0;
-    if (t.length >= 6) ss = parseInt(t.slice(4, 6), 10) || 0;
-    const ts = Date.UTC(year, month, day, hh, mm, ss);
-    return Number.isNaN(ts) ? null : ts;
-  }
-
-  function normalizeCabrilloMode(mode) {
-    const m = normalizeMode(mode);
-    if (m === 'RY' || m === 'RTTY') return 'RTTY';
-    if (m === 'PH') return 'SSB';
-    return m;
-  }
-
   function isMaidenheadGrid(token) {
     if (!token) return false;
     const t = token.trim().toUpperCase();
@@ -6503,90 +6471,6 @@
     const t = token.trim().toUpperCase();
     if (isMaidenheadGrid(t)) return false;
     return /[A-Z]/.test(t) && /\d/.test(t);
-  }
-
-  function parseCabrilloFreqToken(token) {
-    return getAnalysisCore().parseCabrilloFreqToken(token);
-  }
-
-  function parseCabrillo(text) {
-    return getAnalysisCore().parseCabrillo(text);
-  }
-
-  function parseEdi(text) {
-    return getAnalysisCore().parseEdi(text);
-  }
-
-  function parseAdif(text) {
-    // Minimal ADIF parser: splits on <eor> and extracts <field:length[:type]>value
-    const records = [];
-    const parts = text.split(/<eor>/i);
-    for (const raw of parts) {
-      const rec = {};
-      let i = 0;
-      while (i < raw.length) {
-        const lt = raw.indexOf('<', i);
-        if (lt === -1) break;
-        const gt = raw.indexOf('>', lt);
-        if (gt === -1) break;
-        const header = raw.slice(lt + 1, gt);
-        const [namePart, restPart] = header.split(':');
-        const name = (namePart || '').trim().toUpperCase();
-        const lenStr = (restPart || '').split(/[>:]/)[0];
-        const len = parseInt(lenStr, 10);
-        if (!name || !Number.isFinite(len) || len <= 0) {
-          i = gt + 1;
-          continue;
-        }
-        const value = raw.substr(gt + 1, len);
-        rec[name] = value.trim();
-        i = gt + 1 + len;
-      }
-      if (Object.keys(rec).length > 0) {
-        records.push(rec);
-      }
-    }
-    return records;
-  }
-
-  function parseCbf(text) {
-    // Basic CBF parser: expects columns separated by semicolons or commas or tabs.
-    // Typical fields (up to): DATE, TIME, CALL, BAND/FREQ, MODE, RST_SENT, RST_RCVD, EXCH_SENT, EXCH_RCVD, OPERATOR, GRIDSQUARE, CQZ, ITUZ
-    const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0 && !l.startsWith(';'));
-    const qsos = [];
-    for (const line of lines) {
-      // Handle comma decimal separators by replacing ',' in numbers before splitting; keep delimiter splitting on semicolon/tab.
-      const cleaned = line.replace(/(\d),(?=\d)/g, '$1.');
-      const parts = cleaned.split(/[\t;]+/).map((p) => p.trim());
-      if (parts.length < 5) continue;
-      // If still too many tokens, try comma as delimiter fallback
-      const fields = parts.length >= 5 ? parts : line.split(',').map((p) => p.trim());
-      const [date, time, call, bandOrFreq, mode, rstSent, rstRcvd, exchSent, exchRcvd, operator, grid, cqz, ituz] = fields;
-      const freqInfo = parseCabrilloFreqToken(bandOrFreq);
-      let band = freqInfo.band || normalizeBandToken(bandOrFreq);
-      let freq = Number.isFinite(freqInfo.freqMHz) ? freqInfo.freqMHz : null;
-      qsos.push({
-        DATE: date,
-        TIME: time,
-        BAND: band,
-        MODE: mode,
-        CALL: call,
-        FREQ: freq,
-        RST_SENT: rstSent,
-        RST_RCVD: rstRcvd,
-        EXCH_SENT: exchSent,
-        EXCH_RCVD: exchRcvd,
-        OPERATOR: operator,
-        GRIDSQUARE: grid,
-        CQZ: cqz,
-        ITUZ: ituz
-      });
-    }
-    return qsos;
-  }
-
-  function parseLogFile(text, filename) {
-    return getAnalysisCore().parseLogFile(text, filename);
   }
 
   function mapSpotStatus(status) {
@@ -8639,43 +8523,6 @@ function syncEngineCompareLogForSlot(slot) {
       case 'OC': return 'Oceania';
       default: return code || '';
     }
-  }
-
-  function markDupes(qsos, analysisMode = ANALYSIS_MODE_CONTESTER) {
-    const seen = new Map();
-    const windowMs = DUPE_WINDOW_MS;
-    const dupes = [];
-    const isDxer = analysisMode === ANALYSIS_MODE_DXER;
-    for (const q of qsos) {
-      if (!q.call) {
-        q.isDupe = false;
-        continue;
-      }
-      const call = q.call;
-      const band = q.band || '';
-      const key = `${call}|${band}`;
-      if (isDxer) {
-        const lastTs = seen.get(key);
-        if (Number.isFinite(q.ts) && Number.isFinite(lastTs) && (q.ts - lastTs) <= windowMs && (q.ts - lastTs) >= 0) {
-          q.isDupe = true;
-          dupes.push(q);
-        } else {
-          q.isDupe = false;
-        }
-        if (Number.isFinite(q.ts)) seen.set(key, q.ts);
-        continue;
-      }
-      const mode = q.mode || '';
-      const strictKey = `${key}|${mode}`;
-      if (seen.has(strictKey)) {
-        q.isDupe = true;
-        dupes.push(q);
-      } else {
-        q.isDupe = false;
-        seen.set(strictKey, true);
-      }
-    }
-    return dupes;
   }
 
   function buildDerived(qsos, context = {}) {
@@ -13376,82 +13223,7 @@ function syncEngineCompareLogForSlot(slot) {
   }
 
   function applyLogFilters(qsos, filters) {
-    if (globalThis.SH6CompareCore && typeof globalThis.SH6CompareCore.applyLogFilters === 'function') {
-      return globalThis.SH6CompareCore.applyLogFilters(qsos, filters);
-    }
-    let filtered = qsos || [];
-    if (filters.monthOfYear) filtered = filtered.filter(q => Number.isFinite(q.ts) && new Date(q.ts).getUTCMonth() + 1 === filters.monthOfYear);
-    if (filters.search) {
-      filtered = filtered.filter((q) => filters.searchKind === 'call' ? q.call === filters.search : filters.searchKind === 'wpx' ? q.wpxPrefix === filters.search : q.call && q.call.includes(filters.search));
-    }
-    if (filters.fieldFilter) {
-      filtered = filtered.filter((q) => q.grid && q.grid.startsWith(filters.fieldFilter));
-    }
-    if (filters.bandFilter) {
-      filtered = filtered.filter((q) => q.band && q.band.toUpperCase() === filters.bandFilter);
-    }
-    if (filters.modeFilter && filters.modeFilter !== 'All') {
-      filtered = filtered.filter((q) => modeBucket(q.mode) === filters.modeFilter);
-    }
-    if (filters.radioFilter && radioRuntime) {
-      filtered = getRadioRuntime().filterQsosByRadio(filtered, filters.radioFilter);
-    }
-    if (filters.opFilter) {
-      filtered = filtered.filter((q) => q.op && q.op.toUpperCase() === filters.opFilter);
-    }
-    if (Number.isFinite(filters.callLenFilter)) {
-      filtered = filtered.filter((q) => q.call && q.call.length === filters.callLenFilter);
-    }
-    if (filters.callStructFilter) {
-      filtered = filtered.filter((q) => q.call && classifyCallStructure(q.call) === filters.callStructFilter);
-    }
-    if (filters.countryFilter) {
-      filtered = filtered.filter((q) => q.country && q.country.toUpperCase() === filters.countryFilter);
-    }
-    if (filters.continentFilter) {
-      filtered = filtered.filter((q) => q.continent && q.continent.toUpperCase() === filters.continentFilter);
-    }
-    if (filters.cqFilter) {
-      filtered = filtered.filter((q) => String(q.cqZone || '') === filters.cqFilter);
-    }
-    if (filters.ituFilter) {
-      filtered = filtered.filter((q) => String(q.ituZone || '') === filters.ituFilter);
-    }
-    if (filters.operatingStyleFilter) {
-      const band = String(filters.operatingStyleFilter.band || '').trim().toUpperCase();
-      const role = String(filters.operatingStyleFilter.role || '').trim().toUpperCase();
-      filtered = filtered.filter((q) => {
-        const qBand = String(q.operatingStyleBand || q.band || '').trim().toUpperCase();
-        if (band && band !== 'ALL' && qBand !== band) return false;
-        const qRole = String(q.operatingStyleRole || '').trim().toUpperCase();
-        if (role === 'ALL') return Boolean(qRole);
-        if (role === 'SP') return qRole === 'INBAND' || qRole === 'SEARCH';
-        if (role === 'OFFBAND') return qRole === 'SEARCH';
-        return qRole === role;
-      });
-    }
-    if (filters.rangeFilter && Number.isFinite(filters.rangeFilter.start) && Number.isFinite(filters.rangeFilter.end)) {
-      filtered = filtered.filter((q) => {
-        const n = Number(q.qsoNumber);
-        return Number.isFinite(n) && n >= filters.rangeFilter.start && n <= filters.rangeFilter.end;
-      });
-      if (filters.rangeFilter.excludeDupes) {
-        filtered = filtered.filter((q) => !q.isDupe);
-      }
-    }
-    if (filters.timeRange && Number.isFinite(filters.timeRange.startTs) && Number.isFinite(filters.timeRange.endTs)) {
-      filtered = filtered.filter((q) => typeof q.ts === 'number' && q.ts >= filters.timeRange.startTs && q.ts <= filters.timeRange.endTs);
-    }
-    if (filters.headingRange && Number.isFinite(filters.headingRange.start) && Number.isFinite(filters.headingRange.end)) {
-      filtered = filtered.filter((q) => Number.isFinite(q.bearing) && q.bearing >= filters.headingRange.start && Math.floor(q.bearing) <= filters.headingRange.end);
-    }
-    if (filters.stationQsoRange && Number.isFinite(filters.stationQsoRange.min) && Number.isFinite(filters.stationQsoRange.max)) {
-      filtered = filtered.filter((q) => Number.isFinite(q.callCount) && q.callCount >= filters.stationQsoRange.min && q.callCount <= filters.stationQsoRange.max);
-    }
-    if (filters.distanceRange && Number.isFinite(filters.distanceRange.start) && Number.isFinite(filters.distanceRange.end)) {
-      filtered = filtered.filter((q) => Number.isFinite(q.distance) && q.distance >= filters.distanceRange.start && Math.floor(q.distance) <= filters.distanceRange.end);
-    }
-    return filtered;
+    return globalThis.SH6CompareCore.applyLogFilters(qsos, filters);
   }
 
   function loadDemoLog(slotId = 'A') {
@@ -13725,64 +13497,6 @@ function syncEngineCompareLogForSlot(slot) {
     return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}Z`;
   }
 
-  function buildTenMinuteBuckets(qsos) {
-    if (globalThis.SH6CompareCore && typeof globalThis.SH6CompareCore.buildTenMinuteBuckets === 'function') {
-      return globalThis.SH6CompareCore.buildTenMinuteBuckets(qsos, {
-        indexGetter: (q) => (Number.isFinite(q?.id) ? q.id : (Number.isFinite(q?.qsoNumber) ? q.qsoNumber - 1 : null))
-      });
-    }
-    const buckets = new Map();
-    (qsos || []).forEach((q) => {
-      let key = 'unknown';
-      if (Number.isFinite(q.ts)) {
-        const d = new Date(q.ts);
-        const minOfDay = d.getUTCHours() * 60 + d.getUTCMinutes();
-        const day = d.getUTCDay();
-        key = `${day}-${Math.floor(minOfDay / 10)}`;
-      }
-      if (!buckets.has(key)) buckets.set(key, []);
-      const idx = Number.isFinite(q.id) ? q.id : (Number.isFinite(q.qsoNumber) ? q.qsoNumber - 1 : null);
-      if (idx != null) buckets.get(key).push(idx);
-    });
-    return buckets;
-  }
-
-  function buildCompareBucketOrder(bucketMaps, qsoLists) {
-    if (globalThis.SH6CompareCore && typeof globalThis.SH6CompareCore.buildCompareBucketOrder === 'function') {
-      return globalThis.SH6CompareCore.buildCompareBucketOrder(bucketMaps, qsoLists);
-    }
-    const allKeys = new Set();
-    bucketMaps.forEach((map) => {
-      map.forEach((_, key) => allKeys.add(key));
-    });
-    const numericKeys = Array.from(allKeys).filter((k) => k !== 'unknown');
-    let startIndex = null;
-    const timestampRange = getFiniteTimestampRange(qsoLists);
-    if (timestampRange) {
-      const minTs = timestampRange.min;
-      const d = new Date(minTs);
-      const startDay = d.getUTCDay();
-      const startSlot = Math.floor((d.getUTCHours() * 60 + d.getUTCMinutes()) / 10);
-      startIndex = startDay * 144 + startSlot;
-    }
-    const slotIndex = (key) => {
-      const [dayStr, slotStr] = String(key).split('-');
-      const day = Number(dayStr);
-      const slot = Number(slotStr);
-      return day * 144 + slot;
-    };
-    const numericSorted = numericKeys.slice().sort((a, b) => {
-      const ai = slotIndex(a);
-      const bi = slotIndex(b);
-      if (startIndex == null) return ai - bi;
-      const da = (ai - startIndex + 1008) % 1008;
-      const db = (bi - startIndex + 1008) % 1008;
-      return da - db;
-    });
-    const hasUnknown = allKeys.has('unknown');
-    return hasUnknown ? numericSorted.concat(['unknown']) : numericSorted;
-  }
-
   function buildCompareLogKey(filters) {
     const rangeKey = filters.rangeFilter
       ? `${filters.rangeFilter.start}-${filters.rangeFilter.end}-${filters.rangeFilter.excludeDupes ? 'nd' : 'all'}`
@@ -13828,21 +13542,9 @@ function syncEngineCompareLogForSlot(slot) {
       if (state.multiplierLogFocus) return getMultiplierFocusedQsos(entry.id);
       return entry.slot?.qsoData ? applyLogFilters(entry.slot.qsoData.qsos, filters) : [];
     });
-    const bucketMaps = lists.map((qsos) => buildTenMinuteBuckets(qsos));
-    const orderedKeys = buildCompareBucketOrder(bucketMaps, lists);
-    const buckets = orderedKeys.map((key) => ({
-      key,
-      lists: bucketMaps.map((map) => map.get(key) || [])
-    }));
-    const totalRows = buckets.reduce((sum, bucket) => {
-      const lens = bucket.lists.map((list) => list.length);
-      return sum + Math.max(1, ...lens);
-    }, 0);
-    return {
-      counts: lists.map((qsos) => qsos.length),
-      totalRows,
-      buckets
-    };
+    return globalThis.SH6CompareCore.bucketFilteredLogs(lists, {
+      indexGetter: q => Number.isFinite(q.id) ? q.id : Number.isFinite(q.qsoNumber) ? q.qsoNumber - 1 : null
+    });
   }
 
   function requestCompareLogData(compareKey, filters) {
@@ -20100,9 +19802,11 @@ function syncEngineCompareLogForSlot(slot) {
     };
     Object.assign(state, slot);
     if (options.slotId) state.renderSlotId = options.slotId;
-    const result = fn();
-    Object.assign(state, snapshot);
-    return result;
+    try {
+      return fn();
+    } finally {
+      Object.assign(state, snapshot);
+    }
   }
 
   const COMPARE_SCROLL_SYNC_REPORTS = new Set([

@@ -8,6 +8,7 @@
    * @property {string} call
    * @property {string} wpxPrefix
    * @property {string} grid
+   * @property {string | null} maidenheadField
    * @property {string} band
    * @property {string} mode
    * @property {string} op
@@ -37,6 +38,7 @@
       call: q.call || '',
       wpxPrefix: q.wpxPrefix || '',
       grid: q.grid || '',
+      maidenheadField: q.maidenheadField ?? null,
       band: q.band || '',
       mode: q.mode || '',
       op: q.op || '',

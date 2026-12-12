@@ -71,7 +71,11 @@
           : filters.searchKind === 'wpx' ? q.wpxPrefix === search : q.call?.includes(search);
         if (!matches) continue;
       }
-      if (fieldFilter && (!q.grid || !q.grid.startsWith(fieldFilter))) continue;
+      if (fieldFilter) {
+        const grid = String(q.grid || '').toUpperCase();
+        const field = fieldFilter.length === 2 ? (q.maidenheadField || grid) : grid;
+        if (!field.startsWith(fieldFilter)) continue;
+      }
       if (bandFilter && (!q.band || q.band.toUpperCase() !== bandFilter)) continue;
       if (modeFilter && modeFilter !== 'All' && modeBucket(q.mode) !== modeFilter) continue;
       if (radioFilter) {

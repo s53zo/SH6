@@ -7421,16 +7421,15 @@
       const comment = q.raw?.COMMENT || q.raw?.NOTES;
       if (comment) comments.add(comment);
 
+      // Preserve the exact field used by the report, including inferred locations.
+      // Keep q.grid reserved for the submitted locator.
       if (q.grid && q.grid.length >= 2) {
-        const field = q.grid.slice(0, 2).toUpperCase();
-        fields.set(field, (fields.get(field) || 0) + 1);
+        q.maidenheadField = q.grid.slice(0, 2).toUpperCase();
       } else {
         const remote = deriveRemoteLatLon(q, prefix);
-        if (remote) {
-          const field = latLonToField(remote.lat, remote.lon);
-          if (field) fields.set(field, (fields.get(field) || 0) + 1);
-        }
+        q.maidenheadField = remote ? latLonToField(remote.lat, remote.lon) : null;
       }
+      if (q.maidenheadField) fields.set(q.maidenheadField, (fields.get(q.maidenheadField) || 0) + 1);
 
       const freqBand = Number.isFinite(q.freq) ? parseBandFromFreq(q.freq) : null;
       if (!q.call) possibleErrors.push({ reason: 'Missing callsign', q });

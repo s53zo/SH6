@@ -65,6 +65,8 @@ for (const name of [
 const good = { id: 'A', rawText: 'saved' };
 const local = { id: 'A', sourceType: 'local', file: { name: 'wanted.log' } };
 for (const payload of [
+  { slots: [{ ...good, spots: {windowMinutes: {toString:0}} }] },
+  { slots: [good, { id:'B', rawText:'saved', rbn:{bandFilter:[{}]} }] },
   { slots: [good], logPageSize: 0 },
   { slots: [good], logFilters: { countryFilter: [] } },
   { slots: [good], logFilters: { headingRange: { start: 5, end: 'bad' } } },

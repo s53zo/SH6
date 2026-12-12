@@ -1141,6 +1141,15 @@
     const record = value => value && typeof value === 'object' && !Array.isArray(value);
     const invalid = () => { throw new Error('Invalid or unsupported SH6 session.'); };
     if (!record(raw)) invalid();
+    // Reject shadowed conversion methods before any setting is coerced or committed.
+    const pending = [raw];
+    while (pending.length) {
+      const current = pending.pop();
+      if (Object.hasOwn(current, 'toString') || Object.hasOwn(current, 'valueOf')) invalid();
+      for (const value of Object.values(current)) {
+        if (value && typeof value === 'object') pending.push(value);
+      }
+    }
     const payload = { ...raw };
     const version = payload.version === undefined ? 0 : payload.version;
     if (!Number.isInteger(version) || version < 0 || version > SESSION_VERSION) invalid();
@@ -1189,6 +1198,14 @@
       if (slot.file?.name != null && typeof slot.file.name !== 'string') invalid();
       for (const key of ['rawText', 'rawBytesBase64', 'archivePath']) {
         if (slot[key] != null && typeof slot[key] !== 'string') invalid();
+      }
+      for (const settings of [slot.spots, slot.rbn]) {
+        if (settings == null) continue;
+        if (!record(settings)) invalid();
+        if (settings.windowMinutes != null && !Number.isFinite(settings.windowMinutes)) invalid();
+        for (const list of [settings.bandFilter, settings.selectedDays]) {
+          if (list != null && (!Array.isArray(list) || list.some(item => typeof item !== 'string'))) invalid();
+        }
       }
       if (slot.sourceType != null && !['archive', 'local'].includes(slot.sourceType)) invalid();
       if (slot.empty) {

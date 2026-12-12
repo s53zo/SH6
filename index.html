@@ -379,19 +379,21 @@
 
   <!-- Google tag (gtag.js) -->
   <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-N11FPFQNJG', {
-      page_location: location.origin + location.pathname,
-      page_referrer: ''
-    });
-    window.addEventListener('load', function loadAnalytics() {
-      var script = document.createElement('script');
-      script.async = true;
-      script.src = 'https://www.googletagmanager.com/gtag/js?id=G-N11FPFQNJG';
-      document.head.appendChild(script);
-    }, { once: true });
+    if (location.protocol === 'https:' || location.protocol === 'http:') {
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { window.dataLayer.push(arguments); };
+      window.gtag('js', new Date());
+      window.gtag('config', 'G-N11FPFQNJG', {
+        page_location: location.origin + location.pathname,
+        page_referrer: ''
+      });
+      window.addEventListener('load', function loadAnalytics() {
+        var script = document.createElement('script');
+        script.async = true;
+        script.src = 'https://www.googletagmanager.com/gtag/js?id=G-N11FPFQNJG';
+        document.head.appendChild(script);
+      }, { once: true });
+    }
   </script>
   <script src="modules/compare/compare-core.js?v=6.3.75"></script>
   <script src="modules/analysis/core.js?v=6.3.75"></script>

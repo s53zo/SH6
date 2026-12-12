@@ -2,7 +2,7 @@
   "name": "sh6",
   "private": true,
   "scripts": {
-    "quality": "tsc -p tsconfig.json && eslint --max-warnings=0 \"modules/{engine/compare-log,reports/countries,reports/continents}.js\" && prettier --check \"modules/{engine/compare-log,reports/countries,reports/continents}.js\""
+    "quality": "tsc -p tsconfig.json && eslint --max-warnings=0 \"modules/{engine/compare-log,reports/countries,reports/continents,reports/zones}.js\" && prettier --check \"modules/{engine/compare-log,reports/countries,reports/continents,reports/zones}.js\""
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

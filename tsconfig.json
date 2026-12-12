@@ -7,5 +7,5 @@
     "target": "ES2022",
     "types": []
   },
-  "include": ["modules/engine/compare-log.js", "modules/reports/countries.js", "modules/reports/continents.js", "modules/reports/geography.d.ts"]
+  "include": ["modules/engine/compare-log.js", "modules/reports/countries.js", "modules/reports/continents.js", "modules/reports/zones.js", "modules/reports/geography.d.ts"]
 }

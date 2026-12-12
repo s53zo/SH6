@@ -299,7 +299,7 @@ async function scroll() {
 
 export async function run(title) {
   try {
-    await wait(() => win.SH6 && one('#viewTitle')?.textContent.trim() === 'Start');
+    await wait(() => win.SH6?.getPerformance().events.some(event => event.name === 'start_interactive'));
     await load('A');
     const original = JSON.stringify(slot('A').qsoData.qsos);
     await matrix(title, false);

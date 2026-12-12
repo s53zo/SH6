@@ -11448,15 +11448,6 @@
     return Array.from(map.values()).sort((a, b) => a.zone - b.zone);
   }
 
-  function buildZoneSummaryMap(derived, field) {
-    const map = new Map();
-    if (!derived) return map;
-    const source = field === 'itu' ? derived.ituZoneSummary : derived.cqZoneSummary;
-    if (!source) return map;
-    source.forEach((z) => map.set(z[`${field}Zone`], z));
-    return map;
-  }
-
   function getMonthColumnsFromDerived(derived) {
     return Array.isArray(derived?.monthColumns) ? derived.monthColumns.slice() : [];
   }
@@ -11521,100 +11512,30 @@
     return map;
   }
 
-  function renderZoneRowsFromList(list, derived, field) {
-    const bandCols = getDisplayBandList();
-    const summaryMap = buildZoneSummaryMap(derived, field);
-    const scope = field === 'itu' ? 'itu_zone' : 'cq_zone';
-    const dataAttr = field === 'itu' ? 'data-itu' : 'data-cq';
-    const linkClass = field === 'itu' ? 'log-itu' : 'log-cq';
-    return list.map((info, idx) => {
-      const z = summaryMap.get(info.zone);
-      const zoneText = escapeHtml(info.zone ?? '');
-      const zoneAttr = escapeAttr(info.zone ?? '');
-      const mapLink = z ? `<a href="#" class="map-link" data-scope="${scope}" data-key="${zoneAttr}">map</a>` : '';
-      const zoneLink = z ? `<a href="#" class="${linkClass}" ${dataAttr}="${zoneAttr}">${zoneText}</a>` : zoneText;
-      const bandCells = bandCols.map((b) => {
-        const count = z?.bandCounts?.get(b) || 0;
-        if (!count) return '<td></td>';
-        return `<td><a href=\"#\" class=\"${linkClass}\" ${dataAttr}=\"${zoneAttr}\" data-band=\"${escapeAttr(b)}\">${formatNumberSh6(count)}</a></td>`;
-      }).join('');
-      const allLink = z ? `<a href=\"#\" class=\"${linkClass}\" ${dataAttr}=\"${zoneAttr}\">${formatNumberSh6(z.qsos)}</a>` : '';
-      return `
-      <tr class="${idx % 2 === 0 ? 'td1' : 'td0'}">
-        <td>${zoneLink}</td>
-        <td>${z ? formatNumberSh6(z.countries) : ''}</td>
-        ${bandCells}
-        <td>${allLink}</td>
-        <td class="tac">${mapLink}</td>
-      </tr>
-    `;
-    });
+  function zonesTable(source, slot, list, field) {
+    const summaries = field === 'itu' ? source.derived.ituZoneSummary : source.derived.cqZoneSummary;
+    const model = globalThis.SH6Zones.render({
+      ...geographyContext(source, slot), list, field, summaries
+    }, geographyFormat);
+    return renderRetainedVirtualTable('zones_' + field, model);
   }
 
-  function renderZonesTable(rows) {
-    const bandCols = getDisplayBandList();
-    const bandHeaders = bandCols.map((b) => `<th>${escapeHtml(formatBandLabel(b))}</th>`).join('');
-    return `
-      <table class="mtc" style="margin-top:5px;margin-bottom:10px;text-align:right;">
-        <tr class="thc"><th>Zone</th><th>DXCC</th>${bandHeaders}<th>All</th><th>Map</th></tr>
-        ${joinTableRows(rows)}
-        ${mapAllFooter(bandCols.length + 4)}
-      </table>
-    `;
-  }
-
-  function renderCqZonesContent() {
-    if (!state.derived) return renderPlaceholder({ id: 'zones_cq', title: 'CQ zones' });
-    const list = buildZoneListFromDerived(state.derived, 'cq');
-    const rows = renderZoneRowsFromList(list, state.derived, 'cq');
-    const bandCols = getDisplayBandList();
-    const bandHeaders = bandCols.map((b) => `<th>${escapeHtml(formatBandLabel(b))}</th>`).join('');
-    return renderRetainedVirtualTable('zones_cq', {
-      rows,
-      rowHeight: 28,
-      overscan: 10,
-      columnCount: bandCols.length + 4,
-      emptyHtml: `<tr class="td1"><td colspan="${bandCols.length + 4}">No CQ zone data available.</td></tr>`,
-      headerHtml: `<tr class="thc"><th>Zone</th><th>DXCC</th>${bandHeaders}<th>All</th><th>Map</th></tr>`,
-      footerHtml: mapAllFooter(bandCols.length + 4)
-    });
-  }
-
-  function renderCqZonesCompareContent() {
-    return renderZoneCompareAligned('cq');
+  function zoneReportContent(field) {
+    if (state.compareEnabled) return renderZoneCompareAligned(field);
+    if (!state.derived) return renderPlaceholder({ id: 'zones_' + field, title: field.toUpperCase() + ' zones' });
+    return zonesTable(state, 'A', buildZoneListFromDerived(state.derived, field), field);
   }
 
   function renderCqZonesReportContent() {
-    return state.compareEnabled ? renderCqZonesCompareContent() : renderCqZonesContent();
+    return zoneReportContent('cq');
   }
 
   function renderCqZones() {
     return renderRetainedReportShell('zones_cq', renderCqZonesReportContent());
   }
 
-  function renderItuZonesContent() {
-    if (!state.derived) return renderPlaceholder({ id: 'zones_itu', title: 'ITU zones' });
-    const list = buildZoneListFromDerived(state.derived, 'itu');
-    const rows = renderZoneRowsFromList(list, state.derived, 'itu');
-    const bandCols = getDisplayBandList();
-    const bandHeaders = bandCols.map((b) => `<th>${escapeHtml(formatBandLabel(b))}</th>`).join('');
-    return renderRetainedVirtualTable('zones_itu', {
-      rows,
-      rowHeight: 28,
-      overscan: 10,
-      columnCount: bandCols.length + 4,
-      emptyHtml: `<tr class="td1"><td colspan="${bandCols.length + 4}">No ITU zone data available.</td></tr>`,
-      headerHtml: `<tr class="thc"><th>Zone</th><th>DXCC</th>${bandHeaders}<th>All</th><th>Map</th></tr>`,
-      footerHtml: mapAllFooter(bandCols.length + 4)
-    });
-  }
-
-  function renderItuZonesCompareContent() {
-    return renderZoneCompareAligned('itu');
-  }
-
   function renderItuZonesReportContent() {
-    return state.compareEnabled ? renderItuZonesCompareContent() : renderItuZonesContent();
+    return zoneReportContent('itu');
   }
 
   function renderItuZones() {
@@ -16359,7 +16280,7 @@
     const list = mergeListsMany(mergeZoneLists, lists);
     const htmlBlocks = slots.map((entry) => (
       entry.ready
-        ? renderZonesTable(renderZoneRowsFromList(list, entry.snapshot.derived, field))
+        ? withStaticVirtualTableRender(() => zonesTable(entry.snapshot, entry.id, list, field))
         : `<p>No ${entry.label} loaded.</p>`
     ));
     return renderComparePanels(slots, htmlBlocks, field === 'itu' ? 'zones_itu' : 'zones_cq');

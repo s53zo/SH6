@@ -9284,7 +9284,10 @@
           </div>
           <h1>SH6 — Hamradio log analyzer</h1>
           <p>Analyze hamradio logs in your browser: countries, rates, operators, maps, and side-by-side comparisons.</p>
-          <a href="#" class="landing-start-link" data-action="start-load">Start log selection →</a>
+          <div class="guide-row">
+            <a href="#" class="landing-start-link" data-action="start-load">Start log selection →</a>
+            <span class="guide-arrow" aria-hidden="true">Start here</span>
+          </div>
         </section>
         <section class="landing-section landing-panel">
           <h3>What you can explore</h3>
@@ -17702,6 +17705,7 @@
       landingStart.forEach((link) => {
         link.addEventListener('click', (evt) => {
           evt.preventDefault();
+          if (dom.loadPanel) dom.loadPanel.dataset.guide = 'count';
           revealLoadPanel();
           if (dom.loadPanel) {
             dom.loadPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -18307,6 +18311,18 @@
 
   async function init() {
     recordPerformanceEvent('init_start');
+    // Listen for clicks as well as keyboard changes, including the already checked 1.
+    const advanceGuide = (event) => {
+      const panel = dom.loadPanel;
+      if (!panel.dataset.guide) return;
+      if (event.target.matches('input[name="compareCount"]')) {
+        panel.dataset.guide = 'source';
+      } else if (event.target.closest('.slot-choice, .slot-panels button, .slot-panels input, .drop-zone')) {
+        delete panel.dataset.guide;
+      }
+    };
+    dom.loadPanel?.addEventListener('click', advanceGuide);
+    dom.loadPanel?.addEventListener('change', advanceGuide);
     if (dom.appVersion) dom.appVersion.textContent = APP_VERSION;
     if (dom.viewTitle) dom.viewTitle.setAttribute('aria-live', 'polite');
     if (dom.viewContainer) dom.viewContainer.setAttribute('aria-busy', 'false');

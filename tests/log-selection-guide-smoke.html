@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Log selection guide</title>
+  <div id="status">RUNNING</div>
+  <pre id="result"></pre>
+  <iframe id="app" src="../index.html" style="width: 100%; height: 800px"></iframe>
+  <script type="module">
+    const frame = document.querySelector('#app');
+    const doc = () => frame.contentDocument;
+    const one = (selector) => doc().querySelector(selector);
+    async function waitFor(test) {
+      for (let i = 0; i < 200; i++) {
+        if (test()) return;
+        await new Promise((resolve) => setTimeout(resolve, 30));
+      }
+      throw Error('Timed out waiting for ' + test);
+    }
+    async function guide(text) {
+      await waitFor(() => {
+        const visible = [...doc().querySelectorAll('.guide-arrow')].filter(
+          (el) => el.getClientRects().length
+        );
+        if (!text) return !visible.length;
+        return visible.length === 1 && visible[0].textContent === text;
+      });
+      const arrow = [...doc().querySelectorAll('.guide-arrow')].find((el) => el.getClientRects().length);
+      if (!arrow) return;
+      const row = arrow.parentElement;
+      if (
+        row.scrollWidth > row.clientWidth + 1 ||
+        arrow.getBoundingClientRect().left < arrow.previousElementSibling.getBoundingClientRect().right
+      )
+        throw Error('Arrow exceeds its row or overlaps its target');
+    }
+    try {
+      for (const [design, count, source] of [
+        ['analytics', '1', 'upload'],
+        ['classic', '4', 'archive'],
+        ['minimalistic', null, 'demo']
+      ]) {
+        if (design !== 'analytics') {
+          const loaded = new Promise((resolve) => frame.addEventListener('load', resolve, { once: true }));
+          frame.src = '../index.html?design=' + design;
+          await loaded;
+        }
+        await guide('Start here');
+        one('.landing-start-link').click();
+        await guide('Choose number of logs');
+        if (count) one('[name=compareCount][value="' + count + '"]').click();
+        else one('[name=analysisModeLoad][value=dxer]').click();
+        await guide('Choose log source');
+        one('.log-a .slot-choice[data-action="' + source + '"]').click();
+        await guide('');
+      }
+      document.querySelector('#status').textContent = 'PASS';
+    } catch (error) {
+      document.querySelector('#result').textContent = error.stack;
+      document.querySelector('#status').textContent = 'FAIL';
+    }
+  </script>
+</html>

@@ -119,23 +119,26 @@
               <div class="load-step-title" id="loadStepCompareTitle">Step 2 · Choose how many logs to compare</div>
               <div class="compare-toggle" role="group" aria-label="Compare logs">
                 <div class="compare-toggle-title">Compare logs</div>
-                <div class="compare-options">
-                  <label class="compare-option">
-                    <input type="radio" name="compareCount" value="1" checked>
-                    <span>1</span>
-                  </label>
-                  <label class="compare-option">
-                    <input type="radio" name="compareCount" value="2">
-                    <span>2</span>
-                  </label>
-                  <label class="compare-option">
-                    <input type="radio" name="compareCount" value="3">
-                    <span>3</span>
-                  </label>
-                  <label class="compare-option">
-                    <input type="radio" name="compareCount" value="4">
-                    <span>4</span>
-                  </label>
+                <div class="guide-row guide-count">
+                  <div class="compare-options">
+                    <label class="compare-option">
+                      <input type="radio" name="compareCount" value="1" checked>
+                      <span>1</span>
+                    </label>
+                    <label class="compare-option">
+                      <input type="radio" name="compareCount" value="2">
+                      <span>2</span>
+                    </label>
+                    <label class="compare-option">
+                      <input type="radio" name="compareCount" value="3">
+                      <span>3</span>
+                    </label>
+                    <label class="compare-option">
+                      <input type="radio" name="compareCount" value="4">
+                      <span>4</span>
+                    </label>
+                  </div>
+                  <span class="guide-arrow" aria-hidden="true">Choose number of logs</span>
                 </div>
                 <div class="compare-helper" id="compareHelper">Single log mode</div>
               </div>
@@ -150,10 +153,13 @@
                 <div class="log-panel-title">Log A</div>
                 <div class="slot-status status-empty" id="slotStatusA">Empty</div>
               </div>
-              <div class="slot-choices" role="tablist" aria-label="Log A source">
-                <button type="button" class="slot-choice is-active" data-slot="A" data-action="upload">Upload</button>
-                <button type="button" class="slot-choice slot-choice-archive" data-slot="A" data-action="archive">Archive</button>
-                <button type="button" class="slot-choice slot-choice-demo" data-slot="A" data-action="demo">Demo</button>
+              <div class="guide-row guide-source">
+                <div class="slot-choices" role="tablist" aria-label="Log A source">
+                  <button type="button" class="slot-choice is-active" data-slot="A" data-action="upload">Upload</button>
+                  <button type="button" class="slot-choice slot-choice-archive" data-slot="A" data-action="archive">Archive</button>
+                  <button type="button" class="slot-choice slot-choice-demo" data-slot="A" data-action="demo">Demo</button>
+                </div>
+                <span class="guide-arrow" aria-hidden="true">Choose log source</span>
               </div>
               <div class="slot-panels">
                 <div class="slot-panel is-active" data-panel="upload">

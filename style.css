@@ -7413,3 +7413,77 @@ body:has(#viewContainer [data-advanced]) :is(#bandRibbon, #radioFilterRibbon) {
   outline: 2px solid currentColor;
   outline-offset: 1px;
 }
+
+/* Log selection guide. Keep the arrow in flow beside its target. */
+.guide-row {
+  display: flex;
+  align-items: center;
+  container-type: inline-size;
+}
+.guide-arrow {
+  display: none;
+  flex: 0 0 min(48%, 12rem);
+  margin-left: 0.5rem;
+  box-sizing: border-box;
+  min-height: 3.25rem;
+  padding: 0.75rem 0.35em 0.8rem 1.9em;
+  align-items: center;
+  justify-content: center;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 56' preserveAspectRatio='none'%3E%3Cpath d='M3 28 L34 2 Q38 1 36 6 L31 11 L176 8 Q178 8 178 11 V46 Q178 49 175 49 L31 45 L36 52 Q37 56 33 54 Z' fill='%23ed1c24' stroke='%23211e20' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M5 29 L34 51 L29 42 L176 45 V48 L31 45 L35 53 Z' fill='%239b1119'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  color: #fff;
+  text-shadow: 0 1px 2px #820b0b;
+  text-align: center;
+  font: 800 0.875rem/1.1 system-ui, sans-serif;
+  pointer-events: none;
+  user-select: none;
+}
+.landing-hero .guide-arrow,
+#loadPanel[data-guide="count"] .guide-count .guide-arrow,
+#loadPanel[data-guide="source"] .guide-source .guide-arrow,
+#loadPanel[data-guide="count"]:has(#compareModeLoadStep[hidden]) .guide-source .guide-arrow {
+  display: flex;
+}
+.landing-hero .guide-arrow {
+  flex-basis: min(45%, 10rem);
+  font-size: 1rem;
+}
+.guide-count .guide-arrow {
+  flex-basis: min(48%, 14rem);
+}
+@container (max-width: 24rem) {
+  .guide-row .guide-arrow {
+    font-size: 0.75rem;
+    padding-inline: 10cqi 1.5cqi;
+    text-wrap: balance;
+  }
+  .guide-row .landing-start-link {
+    text-align: center;
+    justify-content: center;
+    text-wrap: balance;
+    padding-inline: 0.5rem;
+  }
+}
+
+@container (max-width: 22rem) {
+  #loadPanel[data-guide="source"] .guide-source .slot-choices,
+  #loadPanel[data-guide="count"]:has(#compareModeLoadStep[hidden]) .guide-source .slot-choices {
+    flex-direction: column;
+  }
+  .guide-source .slot-choice {
+    min-height: 2.75rem;
+  }
+}
+@container (max-width: 16rem) {
+  .guide-count .compare-options {
+    gap: 0.125rem;
+  }
+  .guide-count .guide-arrow {
+    flex-basis: 46%;
+    margin-left: 0.25rem;
+  }
+}
+@container (max-width: 20rem) {
+  .guide-row .landing-start-link {
+    font-size: 0.8125rem;
+  }
+}

@@ -1155,6 +1155,29 @@
     for (const key of ['globalBandFilter', 'globalRadioFilter']) {
       if (payload[key] != null && typeof payload[key] !== 'string') invalid();
     }
+    for (const key of ['logPageSize', 'compareLogWindowSize', 'logPage', 'compareLogWindowStart']) {
+      const minimum = key.endsWith('Size') ? 1 : 0;
+      if (payload[key] != null && (!Number.isSafeInteger(payload[key]) || payload[key] < minimum)) invalid();
+    }
+    const filters = payload.logFilters || {};
+    for (const key of ['search', 'fieldFilter', 'bandFilter', 'modeFilter', 'radioFilter',
+      'opFilter', 'callStructFilter', 'countryFilter', 'continentFilter', 'callsignsCountry']) {
+      if (filters[key] != null && typeof filters[key] !== 'string') invalid();
+    }
+    for (const key of ['cqFilter', 'ituFilter']) {
+      if (filters[key] != null && typeof filters[key] !== 'string' && !Number.isInteger(filters[key])) invalid();
+      if (Number.isInteger(filters[key])) payload.logFilters = { ...payload.logFilters, [key]: String(filters[key]) };
+    }
+    for (const [key, start, end] of [
+      ['rangeFilter', 'start', 'end'], ['headingRange', 'start', 'end'],
+      ['distanceRange', 'start', 'end'], ['stationQsoRange', 'min', 'max'],
+      ['timeRange', 'startTs', 'endTs']
+    ]) {
+      const range = filters[key];
+      if (range == null) continue;
+      if (!record(range) || !Number.isFinite(range[start]) || !Number.isFinite(range[end])
+          || range[start] > range[end]) invalid();
+    }
     const ids = new Set();
     for (const slot of payload.slots) {
       if (!record(slot) || typeof slot.id !== 'string' || !/^[ABCD]$/i.test(slot.id)) invalid();
@@ -1178,10 +1201,27 @@
     return payload;
   }
 
+  // Large UTF-8 files can have many more bytes than decoded characters.
+  // Check that the engine can represent the result before allocating the full buffer.
+  async function checkTextCapacity(file) {
+    const chunkSize = 4 * 1024 * 1024;
+    if (!(file.size >= 512 * 1024 * 1024)) return;
+    const decoder = new TextDecoder();
+    let characters = 0;
+    for (let offset = 0; offset < file.size; offset += chunkSize) {
+      const bytes = await file.slice(offset, offset + chunkSize).arrayBuffer();
+      characters += decoder.decode(bytes, {stream: offset + chunkSize < file.size}).length;
+      if (characters > 2 ** 29 - 24) {
+        throw new RangeError('This file exceeds the browser text capacity. Use a smaller file.');
+      }
+    }
+  }
+
   let sessionFileRead = 0;
   async function readSessionFile(file) {
     const read = ++sessionFileRead;
     const before = ['A', 'B', 'C', 'D'].map(id => [id, slotLoads.get(id)]);
+    await checkTextCapacity(file);
     const text = await file.text();
     if (read !== sessionFileRead || before.some(([id, token]) => !isCurrentSlotLoad(id, token))) return false;
     await applySessionPayload(JSON.parse(text));
@@ -1200,6 +1240,9 @@
       const text = data.rawText || (await fetchArchiveLogText(path))?.text;
       if (!text) throw new Error('Could not read the session log for slot ' + id);
       const filename = data.file?.name || path.split('/').pop() || id + '.log';
+      if (/\.edi$/i.test(filename) && text.length > EDI_MAX_UPLOAD_BYTES) {
+        throw new Error('EDI log in slot ' + id + ' exceeds the 100 MiB import limit.');
+      }
       entry.prepared = await prepareSlotLog(id, text, filename, data.file?.size || text.length,
         data.rawText ? 'Session' : 'Archive', path, {
           analysisMode, entryCategory: data.file?.entryCategory,
@@ -6814,6 +6857,8 @@
     try {
       const startedAt = performanceNow();
       recordPerformanceEvent('file_load_start', { inputBytes: Number(file.size) || 0, slotId: String(slotId || 'A') });
+      await checkTextCapacity(file);
+      if (!isCurrentSlotLoad(slotId, loadToken)) return null;
       const fileBytes = await file.arrayBuffer();
       if (!isCurrentSlotLoad(slotId, loadToken)) return null;
       const isEdiFile = /\.edi$/i.test(String(file.name || ''));
@@ -6842,7 +6887,7 @@
       if (statusEl) {
         statusEl.textContent = `Failed to parse ${file.name}: ${err && err.message ? err.message : 'unknown error'}`;
       }
-      showInvalidFileAlert(err?.name === 'InvalidLogError' ? err.message : 'Failed to read the log file. Please try a different file.');
+      showInvalidFileAlert(['InvalidLogError', 'RangeError'].includes(err?.name) ? err.message : 'Failed to read the log file. Please try a different file.');
       return null;
     }
   }

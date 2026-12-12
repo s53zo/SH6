@@ -34,6 +34,7 @@ const codec = createSessionCodec({
 });
 const ctx = vm.createContext({
   state: structuredClone(initial), dom: {}, reports: [], SESSION_VERSION: 1, slotLoads: new Map(),
+  TextDecoder, EDI_MAX_UPLOAD_BYTES: 100 * 1024 * 1024,
   sessionFileRead: 0, ANALYSIS_MODE_DEFAULT: 'contester', ANALYSIS_MODE_DXER: 'dxer',
   window: { SH6OperatingTime: time, gtag: (...args) => events.push(args) },
   getSessionCodec: () => codec, getSlotById: () => ({}), normalizeAnalysisMode: value => value,
@@ -56,7 +57,7 @@ for (const name of [
   'showSessionRestoreOverlay', 'closeSessionRestoreOverlay'
 ]) ctx[name] = () => {};
 for (const name of [
-  'beginSlotLoad', 'isCurrentSlotLoad', 'readSessionFile', 'migrateSessionPayload',
+  'beginSlotLoad', 'isCurrentSlotLoad', 'checkTextCapacity', 'readSessionFile', 'migrateSessionPayload',
   'prepareSessionSlots', 'applySessionPayload', 'applySessionFilters', 'trackEvent',
   'normalizeSortText', 'makeTablesSortable'
 ]) vm.runInContext(controller(name), ctx);
@@ -64,6 +65,9 @@ for (const name of [
 const good = { id: 'A', rawText: 'saved' };
 const local = { id: 'A', sourceType: 'local', file: { name: 'wanted.log' } };
 for (const payload of [
+  { slots: [good], logPageSize: 0 },
+  { slots: [good], logFilters: { countryFilter: [] } },
+  { slots: [good], logFilters: { headingRange: { start: 5, end: 'bad' } } },
   {}, null, [], { slots: [] }, { version: 99, slots: [good] },
   { slots: [local] }, { slots: [{ id: 'E', empty: true }] },
   { slots: [good, { id: 'a', empty: true }] },
@@ -75,6 +79,12 @@ for (const payload of [
   assert.deepEqual(ctx.state, initial);
   assert.deepEqual(commits, []);
 }
+const block = new Uint8Array(4 * 1024 * 1024);
+await assert.rejects(ctx.readSessionFile({
+  size: 512 * 1024 * 1024,
+  slice: () => ({arrayBuffer: async () => block.buffer}),
+  text: () => assert.fail('oversize file read')
+}), /browser text capacity/);
 const saved = codec.buildSessionPayload(true);
 const earlier = ctx.readSessionFile({ text: async () => JSON.stringify(saved) });
 ctx.beginSlotLoad('B');

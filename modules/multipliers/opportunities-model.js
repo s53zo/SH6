@@ -1,4 +1,4 @@
-import { quotedCsvCell as csvCell } from '../export/csv.js?v=6.8.2';
+import { quotedCsvCell as csvCell } from '../export/csv.js?v=6.8.3';
 const DEFAULT_WINDOW_MINUTES = 15;
 const ALLOWED_WINDOWS = new Set([5, 10, 15, 30, 60]);
 

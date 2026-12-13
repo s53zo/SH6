@@ -1,4 +1,4 @@
-import {encodeV3State} from '../session/permalink-v3.js?v=6.8.2';
+import {encodeV3State} from '../session/permalink-v3.js?v=6.8.3';
 
 export function counterpartPermalink(path) {
  if(typeof path!=='string' || !path || /^[\\/]|[\\\x00-\x1f]/.test(path) || path.includes(':') || path.split('/').some(part=>part==='..'))return null;

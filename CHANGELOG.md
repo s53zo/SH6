@@ -2,6 +2,10 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.8.3 (2026-12-13)
+
+- The first ten visits now include a callsign prompt when you select Archive. Typing moves the guide to the next log without moving keyboard focus.
+
 ## v6.8.2 (2026-12-12)
 
 - Hide Compare Insights in the sidebar, report search, comparison More menu and Previous/Next navigation. Keep the report available for saved references and exports.

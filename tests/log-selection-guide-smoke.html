@@ -61,7 +61,18 @@
         await guide('Choose log source', 'A');
         one('.log-a .slot-choice[data-action="' + source + '"]').click();
         if (count === '4') {
+          await guide('Type callsign', 'A');
+          const input = one('#repoSearch');
+          input.focus();
+          input.click();
+          await guide('Type callsign', 'A');
+          input.value = 'S';
+          input.dispatchEvent(new frame.contentWindow.Event('input', { bubbles: true }));
           await guide('Choose log source', 'B');
+          if (doc().activeElement !== input) throw Error('Typing lost focus');
+          input.value = '';
+          input.dispatchEvent(new frame.contentWindow.Event('input', { bubbles: true }));
+          await guide('Type callsign', 'A');
           one('.log-a .slot-choice[data-action="upload"]').click();
           await guide('Choose log source', 'B');
           one('.log-b .slot-choice[data-action="demo"]').click();
@@ -75,6 +86,10 @@
           one('[name=compareCount][value="4"]').click();
           await guide('Choose log source', 'D');
           one('.log-d .slot-choice[data-action="archive"]').click();
+          await guide('Type callsign', 'D');
+          const last = one('#repoSearchD');
+          last.value = 'K';
+          last.dispatchEvent(new frame.contentWindow.Event('input', { bubbles: true }));
         }
         await guide('');
       }

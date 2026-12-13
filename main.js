@@ -3979,18 +3979,21 @@
   // choosing Upload and then opening the file picker) count just once.
   const selectedSources = new Set();
 
-  function updateSourceGuide() {
+  function updateSourceGuide(preferredSlot) {
     const panel = dom.loadPanel;
     if (!panel?.dataset.guide) return;
-    const arrow = panel.querySelector('.guide-source .guide-arrow');
-    const next = getActiveCompareSlots().find(({ id, slot }) =>
+    const arrow = panel.querySelector('.log-panel .guide-arrow');
+    const pending = getActiveCompareSlots().filter(({ id, slot }) =>
       !selectedSources.has(id) && !slot?.qsoData && !slot?.skipped
     );
+    const next = pending.find(({ id }) => id === preferredSlot) || pending[0];
     arrow.hidden = !next;
-    if (next) {
-      const row = getSlotPanel(next.id).querySelector('.guide-source');
-      if (arrow.parentElement !== row) row.append(arrow);
-    }
+    if (!next) return;
+    const slot = getSlotPanel(next.id);
+    const field = slot.querySelector('.slot-panel.is-active .guide-callsign');
+    const row = field || slot.querySelector('.guide-source');
+    arrow.textContent = field ? 'Type callsign' : 'Choose log source';
+    if (arrow.parentElement !== row) row.append(arrow);
   }
 
   function updateLoadSummary() {
@@ -18383,17 +18386,31 @@
     const advanceGuide = (event) => {
       const panel = dom.loadPanel;
       if (!panel.dataset.guide) return;
+      const field = event.target.closest('.guide-callsign input');
       const choice = event.target.closest('.slot-choice, .slot-panels button, .slot-panels input, .drop-zone');
+      const id = choice?.closest('.log-panel').dataset.slot;
+      if (field) {
+        // Let the user finish typing without scrolling or shifting focus.
+        if (event.type !== 'input') return;
+        if (field.value.trim()) selectedSources.add(id);
+        else selectedSources.delete(id);
+        updateSourceGuide(id);
+        return;
+      }
+      if (event.type === 'input') return;
       if (choice) {
-        const id = choice.closest('.log-panel').dataset.slot;
-        if (selectedSources.has(id)) return;
-        selectedSources.add(id);
+        if (choice.dataset.action === 'archive' && !getSlotPanel(id).querySelector('.guide-callsign input').value.trim()) {
+          selectedSources.delete(id);
+        } else {
+          if (selectedSources.has(id)) return;
+          selectedSources.add(id);
+        }
       } else if (!event.target.matches('input[name="compareCount"]')) return;
       panel.dataset.guide = 'source';
-      updateSourceGuide();
+      updateSourceGuide(id);
       // Wait for the count change and tab content to settle before measuring.
       requestAnimationFrame(() => {
-        const arrow = panel.querySelector('.guide-source .guide-arrow:not([hidden])');
+        const arrow = panel.querySelector('.log-panel .guide-arrow:not([hidden])');
         if (!arrow?.getClientRects().length) return;
         const bounds = arrow.getBoundingClientRect();
         if (bounds.bottom > window.innerHeight || bounds.top < 0) {
@@ -18403,6 +18420,7 @@
     };
     dom.loadPanel?.addEventListener('click', advanceGuide);
     dom.loadPanel?.addEventListener('change', advanceGuide);
+    dom.loadPanel?.addEventListener('input', advanceGuide);
     if (dom.appVersion) dom.appVersion.textContent = APP_VERSION;
     if (dom.viewTitle) dom.viewTitle.setAttribute('aria-live', 'polite');
     if (dom.viewContainer) dom.viewContainer.setAttribute('aria-busy', 'false');

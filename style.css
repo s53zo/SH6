@@ -7441,8 +7441,8 @@ body:has(#viewContainer [data-advanced]) :is(#bandRibbon, #radioFilterRibbon) {
 }
 .landing-hero .guide-arrow,
 #loadPanel[data-guide="count"] .guide-count .guide-arrow,
-#loadPanel[data-guide="source"] .guide-source .guide-arrow:not([hidden]),
-#loadPanel[data-guide="count"]:has(#compareModeLoadStep[hidden]) .guide-source .guide-arrow:not([hidden]) {
+#loadPanel[data-guide="source"] .log-panel .guide-arrow:not([hidden]),
+#loadPanel[data-guide="count"]:has(#compareModeLoadStep[hidden]) .log-panel .guide-arrow:not([hidden]) {
   display: flex;
 }
 .landing-hero .guide-arrow {
@@ -7491,4 +7491,11 @@ body:has(#viewContainer [data-advanced]) :is(#bandRibbon, #radioFilterRibbon) {
   .guide-row .landing-start-link {
     font-size: 0.8125rem;
   }
+}
+
+.guide-callsign input {
+  min-width: 0;
+}
+.guide-callsign .guide-arrow {
+  flex-basis: min(42%, 6.5rem);
 }

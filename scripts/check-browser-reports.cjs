@@ -39,6 +39,14 @@ async function run(browser, name, fixtures, base) {
     hasTouch: profile !== 'desktop',
     serviceWorkers: 'block'
   });
+  let pickerCount = 0;
+  if (name === 'log-selection-guide-smoke.html') {
+    // Enable interception before navigation. Chromium can process Enter before
+    // Playwright finishes enabling file chooser events on the first listener.
+    page.on('filechooser', () => {
+      pickerCount++;
+    });
+  }
   let pageError = false;
   page.on('pageerror', () => {
     pageError = true;
@@ -87,6 +95,7 @@ async function run(browser, name, fixtures, base) {
       await page.keyboard.press('Enter');
       await page.keyboard.press('Tab');
       if (!await app.locator('#dropZoneA').evaluate(el => el === el.ownerDocument.activeElement)) throw Error('File picker focus');
+      if (pickerCount) throw Error('File picker opened before keyboard activation');
       const [picker] = await Promise.all([
         page.waitForEvent('filechooser', { timeout: 5000 }),
         page.keyboard.press('Enter')

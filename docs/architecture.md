@@ -1,0 +1,56 @@
+# SH6 architecture
+
+## Startup and report ownership
+
+The browser loads classic scripts in the order listed in `index.html`. The analysis and compare scripts expose synchronous APIs. Feature scripts register report handlers on `SH6ReportFeatures` before `main.js` starts the application. This keeps initial rendering synchronous. Other feature runtimes load through the existing dynamic imports in `main.js`.
+
+The application shell owns the active log slots, navigation, worker lifecycle and render sequence. Its `bindReportInteractions` function supplies each feature with its own dependencies. Getters expose values such as the report list that can change after event registration. Keep listener registration order stable, especially around table sorting, navigation and virtual table setup. Bind listeners to the newly rendered view. Avoid retaining DOM nodes after navigation.
+
+| Change | Implementation |
+|---|---|
+| Audit disclosure and keyboard handling | `modules/audit/interactions.js` |
+| Integrity evidence and cancellation | `modules/integrity/interactions.js` |
+| Log filters, raw log and QSO navigation | `modules/reports/log-interactions.js` |
+| Operating time, breaks and in-band controls | `modules/reports/operating-interactions.js` |
+| Map and country controls | `modules/reports/map-interactions.js` |
+| Spot rendering and interaction | `modules/spots/report.js` and `modules/spots/interactions.js` |
+| Multipliers, QTC, radio, export and session | Each feature's `interactions.js` |
+| Log selection | `modules/ui/load-interactions.js` |
+| Shared replay map geometry | `modules/geography/land.js`, also re-exported by `preview/land.js` |
+
+## Domain calculations
+
+The browser shell and `modules/engine/task-worker.js` both consume `modules/analysis/core.js`. The core remains directly loadable for Node, worker and browser tools. Its `radio` API owns band definitions and classification, report mode grouping, callsign validation, WPX and CTY lookup. Each caller owns its CTY table and prefix cache. Replace or clear the cache when replacing the table. The internal analysis environment is scoped to synchronous work.
+
+The separate `worker.js` and standalone comparison can run without analysis. Comparison uses the shared mode bucket when available and retains a standalone fallback covered by parity tests. Contest-specific mode eligibility and RBN filter families have different contracts.
+
+## Scoring and opportunity identity
+
+The scoring specification lives in `data/contest_scoring_spec.json`. Check the model, duplicate rule, multiplier groups and scope together. Extend the scoring regression fixtures before changing dispatch. The California QSO Party implementation in the core groups its exchange, points and location decisions. The common pipeline still handles time limits, duplicate eligibility, ledger construction and caps.
+
+The scoring engine resolves multiplier credit policies. The frontend formats the resolved policy. The ledger and `modules/multipliers/spot-identity.js` share radio-derived entity values and scope construction. Exchange-dependent groups cannot be inferred from a spot. The spot projection retains historical HF labels LOW_HF and HIGH_HF while the ledger uses LOW and HIGH. The mixed BARTG spot scope also retains its previous ALL value. These differences can affect matching and require separate behavior decisions before changing saved or displayed identities.
+
+## Data services and contracts
+
+* The archive client owns SQL.js queries, log validation and trusted-cache decisions. The worker and browser use `modules/archive/fetch-text.js` for candidate URLs. The browser validates the worker response and can retry mirrors.
+* IndexedDB access belongs to `modules/storage/persistence.js`. Session encoding and permalink handling live in `modules/session/`.
+* The spots runtime controls fetch cancellation, request scheduling and cache lifetime. `modules/spots/rbn-batch.js` validates batch membership, partitions retries, merges days and checks completeness. Missing days, errors or relevant truncation prevent cache admission.
+* The Rust proxy owns request parsing in `src/request.rs` and radio classification in `src/radio.rs`. Its scan queue and archive processing remain independent. Receiver identity and frequency examples are shared under `tests/fixtures/`. Frequency limits are in kHz with an inclusive lower bound and exclusive upper bound. The browser also classifies 8M and 5M, which the proxy currently leaves unclassified.
+
+## Verification
+
+Run from the repository root with project dependencies installed.
+
+```sh
+npm run quality
+node --test tests/*.test.mjs
+node scripts/check-protected-scoring-baseline.mjs
+cargo test --locked --manifest-path server/rbn-proxy/Cargo.toml
+bash scripts/run-scoring-regression-smoke.sh
+bash scripts/run-log-report-smoke.sh
+bash scripts/run-permalink-v3-browser-smoke.sh
+node scripts/run-multiplier-ui-smoke.mjs
+node scripts/run-performance-benchmark.js
+```
+
+For report changes, select a matching browser page such as `SH6_UI_SMOKE_PAGE=log-integrity-ui-smoke.html node scripts/run-multiplier-ui-smoke.mjs`. Compare scoring fixtures at the QSO and multiplier-credit level, including rejected credits and duplicate flags. Compare benchmark counts and payload sizes separately from elapsed times, which vary with machine load.

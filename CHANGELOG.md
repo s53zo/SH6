@@ -2,6 +2,12 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.9.1 (2026-12-14)
+
+- Startup shows a recovery message when the analysis core is unavailable or outdated. Missing report controls no longer prevent unrelated reports from opening.
+- RBN comparisons preserve distinct receiver identities through selection, zoom and export.
+- California QSO Party reports explain duplicate multiplier credit using the scoring engine's policy.
+
 ## v6.9.0 (2026-12-14)
 
 - Analytics adds collapsible UTC activity charts, keyboard navigation and station comparisons in the original blue palette.

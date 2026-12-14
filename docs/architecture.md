@@ -4,6 +4,8 @@
 
 The browser loads classic scripts in the order listed in `index.html`. The analysis and compare scripts expose synchronous APIs. Feature scripts register report handlers on `SH6ReportFeatures` before `main.js` starts the application. This keeps initial rendering synchronous. Other feature runtimes load through the existing dynamic imports in `main.js`.
 
+Startup validates the core and its radio API inside the guarded initialization path. A stale or missing core displays a recovery message. Report-specific handlers run through the optional runtime boundary only for relevant reports or matching controls. A missing handler must leave unrelated reports usable.
+
 The application shell owns the active log slots, navigation, worker lifecycle and render sequence. Its `bindReportInteractions` function supplies each feature with its own dependencies. Getters expose values such as the report list that can change after event registration. Keep listener registration order stable, especially around table sorting, navigation and virtual table setup. Bind listeners to the newly rendered view. Avoid retaining DOM nodes after navigation.
 
 | Change | Implementation |
@@ -35,13 +37,16 @@ The scoring engine resolves multiplier credit policies. The frontend formats the
 * The archive client owns SQL.js queries, log validation and trusted-cache decisions. The worker and browser use `modules/archive/fetch-text.js` for candidate URLs. The browser validates the worker response and can retry mirrors.
 * IndexedDB access belongs to `modules/storage/persistence.js`. Session encoding and permalink handling live in `modules/session/`.
 * The spots runtime controls fetch cancellation, request scheduling and cache lifetime. `modules/spots/rbn-batch.js` validates batch membership, partitions retries, merges days and checks completeness. Missing days, errors or relevant truncation prevent cache admission.
-* The Rust proxy owns request parsing in `src/request.rs` and radio classification in `src/radio.rs`. Its scan queue and archive processing remain independent. Receiver identity and frequency examples are shared under `tests/fixtures/`. Frequency limits are in kHz with an inclusive lower bound and exclusive upper bound. The browser also classifies 8M and 5M, which the proxy currently leaves unclassified.
+* Receiver IDs are stripped once from raw input during ingestion. The canonical `spotter` value may still end in a suffix such as `-U`. Comparison, selection, zoom and export use that key without stripping it again.
+* The Rust proxy owns request parsing in `src/request.rs` and radio classification in `src/radio.rs`. Its scan queue and archive processing remain independent. Receiver identity and frequency examples are shared under `server/rbn-proxy/tests/fixtures/`. Frequency limits are in kHz with an inclusive lower bound and exclusive upper bound. The browser also classifies 8M and 5M, which the proxy currently leaves unclassified.
 
 ## Verification
 
 Run from the repository root with project dependencies installed.
 
 ```sh
+node scripts/check-release.mjs
+bash scripts/run-radio-regression.sh
 npm run quality
 node --test tests/*.test.mjs
 node scripts/check-protected-scoring-baseline.mjs

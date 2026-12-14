@@ -1,3 +1,4 @@
+import { fetchArchiveText } from './fetch-text.js';
 export function createArchiveClient(deps = {}) {
   const {
     sqlJsBaseUrls,
@@ -278,17 +279,8 @@ export function createArchiveClient(deps = {}) {
     } catch (err) {
       /* fall back to main-thread fetch */
     }
-    for (const url of fetchUrls) {
-      try {
-        const res = await fetch(url, { cache: 'no-store' });
-        if (res.ok) {
-          const text = await res.text();
-          if (looksLikeLog(path, text)) return remember(text, url);
-        }
-      } catch (err) {
-        /* ignore and try next */
-      }
-    }
+    const fetched = await fetchArchiveText(fetchUrls, text => looksLikeLog(path, text)).catch(() => null);
+    if (fetched) return remember(fetched.text, fetched.url);
     return trusted && !refresh ? { text: cached.text, source: 'Browser cache (refresh failed)' } : null;
   }
 

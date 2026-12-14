@@ -1,3 +1,4 @@
+import { fetchArchiveText } from '../archive/fetch-text.js';
 import './compare-log.js?v=6.9.0';
 import '../analysis/core.js?v=6.9.0';
 import '../compare/compare-core.js?v=6.9.0';
@@ -116,24 +117,6 @@ function buildSpotIndexes(qsos) {
     timeIndexEntries: Array.from(timeIndex.entries()),
     callIndexEntries: Array.from(callIndex.entries()).map(([band, bandMap]) => [band, Array.from(bandMap.entries())])
   };
-}
-
-async function fetchArchiveText(candidateUrls) {
-  const urls = Array.isArray(candidateUrls) ? candidateUrls.filter(Boolean) : [];
-  let lastError = null;
-  for (const url of urls) {
-    try {
-      const response = await fetch(url, { cache: 'no-store' });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      return {
-        url,
-        text: await response.text()
-      };
-    } catch (err) {
-      lastError = err;
-    }
-  }
-  throw lastError || new Error('Archive fetch failed.');
 }
 
 // These series contain independent summaries. Keep QSO objects, their event

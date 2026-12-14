@@ -12,9 +12,11 @@ test('worker retains the WPX prefix for comparisons of a selected station', asyn
   });
   await import('../modules/engine/task-worker.js');
   const text = await readFile(new URL('./fixtures/radio-m2.log', import.meta.url), 'utf8');
+  const direct = globalThis.SH6AnalysisCore.analyzeLogText(text, 'radio-m2.log', {}, {});
   for (const slotId of ['A', 'B']) {
     await self.onmessage({data: {type:'analyzeLog', filename:'radio-m2.log', text, slotId, slotLogVersion:1}});
     assert.equal(reply.type, 'taskResult', reply.error);
+    assert.deepEqual(structuredClone(reply.data), structuredClone(direct));
   }
   await self.onmessage({data: {
     type:'compareBuckets', slotIds:['A','B'], loadedSlotIds:['B'], slotVersions:{B:{slotLogVersion:1}},

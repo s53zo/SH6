@@ -65,3 +65,18 @@ for (const scope of ['once_total', 'per_band', 'per_mode', 'per_band_per_mode'])
 }
 assert.equal(projection('per_hf_band_group')[0].scopeKey, 'HIGH_HF');
 assert.equal(engine.multiplierScopeKey('per_hf_band_group', '20M'), 'HIGH');
+
+const limits = read('tests/fixtures/band-limits-khz.txt').trim().split('\n');
+assert.equal(limits.length, radio.bands.length);
+for (const line of limits) {
+  const [label, min, max] = line.split(' ');
+  assert.notEqual(radio.parseBandFromFreq((Number(min) - 0.001) / 1000), label);
+  assert.equal(radio.parseBandFromFreq(min / 1000), label);
+  assert.equal(radio.parseBandFromFreq((Number(max) - 0.001) / 1000), label);
+  assert.notEqual(radio.parseBandFromFreq(max / 1000), label);
+}
+for (const alias of ['valid_qso_zero_points', 'valid_qso_allow_zero_point', 'valid_qso_allow_zero_points']) {
+  assert.match(ui.describeMultiplierCreditPolicy(alias), /even with zero/);
+}
+assert.equal(ui.describeMultiplierCreditPolicy(''), 'N/A');
+assert.match(ui.describeMultiplierCreditPolicy('unknown'), /Only positive-point/);

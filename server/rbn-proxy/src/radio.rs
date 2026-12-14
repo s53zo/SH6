@@ -144,3 +144,22 @@ pub(crate) fn band_from_freq_khz(freq_khz: f64) -> String {
     }
     String::new()
 }
+
+#[test]
+fn band_limits_match_shared_contract() {
+    for row in include_str!("../../../tests/fixtures/band-limits-khz.txt").lines() {
+        let mut fields = row.split_whitespace();
+        let label = fields.next().unwrap();
+        let min: f64 = fields.next().unwrap().parse().unwrap();
+        let max: f64 = fields.next().unwrap().parse().unwrap();
+        let expected = match fields.next().unwrap() {
+            "shared" => label,
+            "browser-only" => "",
+            other => panic!("Unknown band coverage {}", other),
+        };
+        assert_ne!(band_from_freq_khz(min - 0.001), label);
+        assert_eq!(band_from_freq_khz(min), expected);
+        assert_eq!(band_from_freq_khz(max - 0.001), expected);
+        assert_ne!(band_from_freq_khz(max), label);
+    }
+}

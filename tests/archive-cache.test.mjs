@@ -80,3 +80,23 @@ test('session and storage preserve unpadded URL-safe raw bytes with both encoder
   assert.equal(calls, 2);
   assert.deepEqual(saved, ['-_8', '-_8']);
 });
+
+test('invalid worker and primary HTML fall through to a validated mirror log', async t => {
+  const calls = [];
+  const previous = globalThis.fetch;
+  t.after(() => { globalThis.fetch = previous; });
+  globalThis.fetch = async url => {
+    calls.push(url);
+    return new Response(url.includes('mirror') ? 'QSO: current' : '<html>Unavailable</html>');
+  };
+  const client = createArchiveClient({
+    archiveBaseUrl: 'https://primary.invalid',
+    archiveFallbackBaseUrls: ['https://mirror.invalid'],
+    ensureDurableStorageReady: async () => null,
+    runEngineTask: async () => ({ text: '<html>Unavailable</html>' })
+  });
+  assert.deepEqual(await client.fetchArchiveLogText('example.log'), {
+    text: 'QSO: current', source: 'https://mirror.invalid/example.log'
+  });
+  assert.deepEqual(calls, ['https://primary.invalid/example.log', 'https://mirror.invalid/example.log']);
+});

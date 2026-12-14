@@ -3679,21 +3679,6 @@
     ));
   }
 
-  function normalizeMultiplierCreditPolicy(value) {
-    const key = String(value || '').trim().toLowerCase();
-    if (key === 'valid_qso_allow_zero_points' || key === 'valid_qso_zero_points' || key === 'valid_qso_allow_zero_point') {
-      return 'valid_qso_allow_zero_points';
-    }
-    return 'positive_points_non_dupe';
-  }
-
-  function resolveMultiplierCreditPolicy(rule) {
-    if (rule?.multipliers?.credit_on_zero_point_valid_qso === true) {
-      return 'valid_qso_allow_zero_points';
-    }
-    return normalizeMultiplierCreditPolicy(rule?.multipliers?.credit_policy);
-  }
-
   function describeScoringDuplicatePolicy(value) {
     if (!value) return 'N/A';
     const key = normalizeScoringDuplicatePolicy(value);
@@ -3703,7 +3688,8 @@
 
   function describeMultiplierCreditPolicy(value) {
     if (!value) return 'N/A';
-    const key = normalizeMultiplierCreditPolicy(value);
+    const key = getAnalysisCore().resolveMultiplierCreditPolicy({ multipliers: { credit_policy: value } });
+    if (key === 'valid_qso_allow_duplicates') return 'Valid QSOs, including duplicates, may earn multipliers even with zero QSO points.';
     if (key === 'valid_qso_allow_zero_points') return 'Valid non-dupe QSOs may earn multipliers even with zero QSO points.';
     return 'Only positive-point, non-dupe QSOs earn multipliers.';
   }

@@ -7849,6 +7849,7 @@
   }
 
   const api = {
+    resolveMultiplierCreditPolicy,
     isContestDuplicate,
     missingCategoryOptions,
     parseCtyDat,

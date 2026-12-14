@@ -1,3 +1,4 @@
+import { receiverCall } from './receiver.js';
 export function createRbnCompareRuntime(deps = {}) {
   const {
     getDom,
@@ -53,10 +54,7 @@ export function createRbnCompareRuntime(deps = {}) {
     if (typeof scheduleRbnCompareIndexBuild === 'function') scheduleRbnCompareIndexBuild(slotId, slot);
   }
 
-  function normalizeSpotterBaseSafe(value) {
-    if (typeof normalizeSpotterBase === 'function') return normalizeSpotterBase(value);
-    return String(value || '').trim().toUpperCase().replace(/\s+/g, '').replace(/-\d+$/, '');
-  }
+  const normalizeSpotterBaseSafe = typeof normalizeSpotterBase === 'function' ? normalizeSpotterBase : receiverCall;
 
   function normalizeBandTokenSafe(value) {
     if (typeof normalizeBandToken === 'function') return normalizeBandToken(value);

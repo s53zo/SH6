@@ -2525,7 +2525,6 @@
           }
           canvasZoomRuntime = mod.createCanvasZoomRuntime({
             getState: () => state,
-            normalizeSpotterBase,
             normalizeBandToken,
             minDragPx: CANVAS_ZOOM_MIN_DRAG_PX,
             minSpanMs: CANVAS_ZOOM_MIN_SPAN_MS
@@ -2552,7 +2551,6 @@
           }
           rbnSignalExportRuntime = mod.createRbnSignalExportRuntime({
             canvasToBlobAsync,
-            normalizeSpotterBase,
             sanitizeFilenameToken,
             showOverlayNotice,
             trackEvent,
@@ -2752,7 +2750,6 @@
             normalizeBandToken,
             parseBandFromFreq,
             normalizeCall,
-            normalizeSpotterBase,
             runEngineTask,
             updateDataStatus,
             renderActiveReport,
@@ -2828,7 +2825,6 @@
             computeProportionalCaps,
             slotMarkerShape,
             slotLineDash,
-            normalizeSpotterBase,
             normalizeBandToken,
             formatBandLabel,
             sortBands,
@@ -2873,7 +2869,6 @@
             buildRbnDayList,
             getRbnCompareRankingCached,
             continentLabel,
-            normalizeSpotterBase,
             formatNumberSh6,
             renderReportIntroCard,
             renderRbnRecommendationCallout,
@@ -2908,7 +2903,6 @@
             lookupPrefix,
             baseCall,
             normalizeContinent,
-            normalizeSpotterBase,
             normalizeBandToken,
             escapeAttr,
             escapeHtml,
@@ -2945,7 +2939,6 @@
             updateDataStatus,
             bindSpotControls: (source) => getSpotsActionsRuntime().bindSpotControls(source),
             scheduleRbnCompareIndexBuild,
-            normalizeSpotterBase,
             normalizeBandToken,
             scheduleRbnCompareSignalDraw,
             copyRbnSignalCardImage,
@@ -4330,12 +4323,6 @@
   } = radioDomain;
   const BAND_DEF_BY_LABEL = new Map(radioDomain.bands.map(band => [band.label, band]));
 
-  function normalizeSpotterBase(call) {
-    const norm = normalizeCall(call || '');
-    if (!norm) return '';
-    // Preserve long numeric suffixes belonging to the station identity.
-    return norm.replace(/-(?:#|U|\d{1,2})$/, '');
-  }
 
   const numberFormatCache = new Map();
   function formatNumberSh6(value) {

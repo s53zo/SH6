@@ -1,3 +1,4 @@
+import { receiverCall } from './receiver.js';
 const defaultHtml2CanvasUrl = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
 
 export function createRbnSignalExportRuntime(deps = {}) {
@@ -30,10 +31,7 @@ export function createRbnSignalExportRuntime(deps = {}) {
     return Promise.reject(new Error('canvasToBlobAsync unavailable'));
   }
 
-  function normalizeSpotterBaseSafe(value) {
-    if (typeof normalizeSpotterBase === 'function') return normalizeSpotterBase(value);
-    return String(value || '').trim().toUpperCase().replace(/\s+/g, '').replace(/-\d+$/, '');
-  }
+  const normalizeSpotterBaseSafe = typeof normalizeSpotterBase === 'function' ? normalizeSpotterBase : receiverCall;
 
   function sanitizeFilenameTokenSafe(value, fallback = 'item') {
     if (typeof sanitizeFilenameToken === 'function') return sanitizeFilenameToken(value, fallback);

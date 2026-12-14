@@ -1,3 +1,4 @@
+import { receiverCall } from './receiver.js';
 import { mergeRbnSkimmerRankings } from './rbn-compare-model-runtime.js?v=6.9.0';
 import { contestDayOrigins } from '../compare/contest-days.js?v=6.9.0';
 
@@ -99,10 +100,7 @@ export function createRbnCompareViewRuntime(deps = {}) {
     return String(value || '').trim().toUpperCase() || 'N/A';
   }
 
-  function normalizeSpotterBaseSafe(value) {
-    if (typeof normalizeSpotterBase === 'function') return normalizeSpotterBase(value);
-    return String(value || '').trim().toUpperCase().replace(/\s+/g, '').replace(/-\d+$/, '');
-  }
+  const normalizeSpotterBaseSafe = typeof normalizeSpotterBase === 'function' ? normalizeSpotterBase : receiverCall;
 
   function formatNumberSafe(value) {
     if (typeof formatNumberSh6 === 'function') return formatNumberSh6(value);

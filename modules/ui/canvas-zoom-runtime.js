@@ -1,3 +1,4 @@
+import { receiverCall } from '../spots/receiver.js';
 export function createCanvasZoomRuntime(deps = {}) {
   const {
     getState,
@@ -20,10 +21,7 @@ export function createCanvasZoomRuntime(deps = {}) {
     return getState?.() || {};
   }
 
-  function normalizeSpotterBaseSafe(value) {
-    if (typeof normalizeSpotterBase === 'function') return normalizeSpotterBase(value);
-    return String(value || '').trim().toUpperCase().replace(/\s+/g, '').replace(/-\d+$/, '');
-  }
+  const normalizeSpotterBaseSafe = typeof normalizeSpotterBase === 'function' ? normalizeSpotterBase : receiverCall;
 
   function normalizeBandTokenSafe(value) {
     if (typeof normalizeBandToken === 'function') return normalizeBandToken(value);

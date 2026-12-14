@@ -1,3 +1,5 @@
+import { completeHistory, emptyHistory, mergeDays, retryGroups, truncatedCalls, validateBatch } from './rbn-batch.js';
+import { receiverCall } from './receiver.js';
 export { createSpotMultiplierMapper } from '../multipliers/spot-identity.js';
 import { contestDayOrigins } from '../compare/contest-days.js?v=6.9.0';
 
@@ -520,7 +522,7 @@ export function createSpotsDataRuntime(deps = {}) {
   function normalizeRbnSpot(raw) {
     if (!raw) return null;
     const spotterRaw = String(raw.spotterRaw || raw.spotter || '').trim();
-    const spotter = normalizeCallSafe(raw.spotter || spotterRaw.replace(/-(?:#|U|[0-9]{1,2})$/i, ''));
+    const spotter = normalizeCallSafe(raw.spotter || receiverCall(spotterRaw));
     const dxCall = normalizeCallSafe(raw.dxCall || '');
     const ts = Number(raw.ts);
     const freqKHz = raw.freqKHz != null ? Number(raw.freqKHz) : Number(raw.freq);
@@ -610,10 +612,8 @@ export function createSpotsDataRuntime(deps = {}) {
     const wanted = [...new Set(days || [])].sort();
     const dx = normalizeCallSafe(call);
     const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-    const complete = data => !data.notFound && data.byUsIncluded!==false && normalizeCallSafe(data.call) === dx
-      && Array.isArray(data.ofUsSpots) && Array.isArray(data.days)
-      && wanted.every(day => data.days.includes(day))
-      && !data.errors?.length && !data.truncatedOfUs && !data.truncatedByUs;
+    const complete = data => data.byUsIncluded !== false && normalizeCallSafe(data.call) === dx
+      && Array.isArray(data.ofUsSpots) && completeHistory(data, wanted);
     const prefix = 'rbn:exact:' + rbnProxyUrl + ':' + dx + ':';
     for (const [key, cached] of historyCache) {
       if (key.startsWith(prefix) && cached.expires > Date.now() && complete(cached.value)) {
@@ -710,7 +710,7 @@ export function createSpotsDataRuntime(deps = {}) {
       if (bands.length) params.set('bands', bands.join(';'));
       return params;
     }
-    const merged=new Map(wantedCalls.map(call=>[call,{call,byUsIncluded:!ofUsOnly,days:[],ofUsSpots:[],byUsSpots:[],errors:[],total:0,totalOfUs:0,totalByUs:0,truncatedOfUs:false,truncatedByUs:false}]));
+    const merged = new Map(wantedCalls.map(call => [call, emptyHistory(call, ofUsOnly)]));
     // A count-limited response is incomplete even when HTTP succeeded. Preserve
     // complete calls and retry only truncated calls in smaller bounded groups.
     const readGroup=async(group,groupDays)=>{
@@ -738,33 +738,17 @@ export function createSpotsDataRuntime(deps = {}) {
         }
         return fallback;
       }
-      if(data.batchVersion!==1 || !Array.isArray(data.results))throw new Error('Invalid RBN batch response');
-      if (data.filterVersion != null && data.filterVersion !== 1) throw new Error('Unsupported RBN filter response.');
-      const results=new Map();
-      for(const entry of data.results){
-        const dx=normalizeCallSafe(entry.call);
-        if(!group.includes(dx) || results.has(dx))throw new Error('Unexpected/duplicate RBN batch callsign');
-        if(!Array.isArray(entry.days) || !Array.isArray(entry.errors) || !Array.isArray(entry.ofUsSpots) || !Array.isArray(entry.byUsSpots))throw new Error('Invalid RBN per-call result');
-        results.set(dx, entry);
-      }
-      if(group.some(dx=>!results.has(dx)))throw new Error('RBN batch omitted requested callsigns');
-      data.results=[]; // Do not retain replaced truncated payloads during recursive retries.
-      const retry=group.filter(dx=>{const r=results.get(dx);return !r.errors.length && groupDays.every(day=>r.days.includes(day)) && (r.truncatedOfUs || (!ofUsOnly && r.truncatedByUs));});
-      if(retry.length && group.length>1){
-        const budget=Math.max(1,Math.min(100000,Number(data.maxSpots) || 100000)*0.9);
-        let parts=[],part=[],weight=0;
-        for(const dx of retry){const r=results.get(dx),n=Math.max(1,(Number(r.totalOfUs)||0)+(Number(r.totalByUs)||0));if(part.length && weight+n>budget){parts.push(part);part=[];weight=0;}part.push(dx);weight+=n;}
-        if(part.length)parts.push(part);
-        // Missing/inaccurate totals must still make every retry strictly smaller.
-        if(parts.length===1 && parts[0].length===group.length){const mid=Math.ceil(group.length/2);parts=[group.slice(0,mid),group.slice(mid)];}
+      const results = validateBatch(data, group, normalizeCallSafe);
+      data.results = []; // Release replaced payloads during recursive retries.
+      const retry = truncatedCalls(group, results, groupDays, ofUsOnly);
+      if (retry.length && group.length > 1) {
+        const parts = retryGroups(retry, results, data.maxSpots, group.length);
         onProgress({retryingCalls:retry.length,total:wantedCalls.length*Math.ceil(wantedDays.length/2)});
         for(const smaller of parts)for(const [dx,result] of await readGroup(smaller,groupDays))results.set(dx,result);
       } else if(retry.length && groupDays.length>1){
         const dx=group[0],pieces=[];
         for(const day of groupDays)pieces.push((await readGroup([dx],[day])).get(dx));
-        const combined={call:dx,byUsIncluded:!ofUsOnly,days:[],ofUsSpots:[],byUsSpots:[],errors:[],total:0,totalOfUs:0,totalByUs:0,truncatedOfUs:false,truncatedByUs:false};
-        for(const piece of pieces){for(const key of ['days','ofUsSpots','byUsSpots','errors'])for(const value of piece[key])combined[key].push(value);for(const key of ['total','totalOfUs','totalByUs'])combined[key]+=Number(piece[key])||0;if(piece.notFound)combined.notFound=true;combined.truncatedOfUs ||= Boolean(piece.truncatedOfUs);combined.truncatedByUs ||= Boolean(piece.truncatedByUs);}
-        results.set(dx,combined);
+        results.set(dx, mergeDays(dx, pieces, ofUsOnly));
       }
       // A server without the filter-version acknowledgement returned whole-day data.
       // Keep its truncation flags through all recovery attempts before narrowing it.
@@ -807,7 +791,7 @@ export function createSpotsDataRuntime(deps = {}) {
           const value = ofUsOnly ? { ...result, byUsIncluded: false, byUsSpots: [], truncatedByUs: false } : result;
           if (scopes.get(dx)) rbnCoverage.set(value, scopes.get(dx));
           return value;
-        },result=>!result.notFound && Array.isArray(result.days) && groupDays.every(d=>result.days.includes(d)) && !result.errors?.length && !result.truncatedOfUs && (ofUsOnly || !result.truncatedByUs),
+        }, result => completeHistory(result, groupDays, ofUsOnly),
           groupDays.some(day=>day>=new Date().toISOString().slice(0,10).replace(/-/g,'')), inflightKey(keyFor(dx)))]);
         const settled=await Promise.allSettled(jobs.map(([,job])=>job));
         // Stop on failure/rate limiting rather than flooding the serialized archive scanner.

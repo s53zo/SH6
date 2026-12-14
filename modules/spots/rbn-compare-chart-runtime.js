@@ -1,3 +1,4 @@
+import { receiverCall } from './receiver.js';
 import { contestDayOrigins } from '../compare/contest-days.js?v=6.9.0';
 
 export function createRbnCompareChartRuntime(deps = {}) {
@@ -64,10 +65,7 @@ export function createRbnCompareChartRuntime(deps = {}) {
     return [];
   }
 
-  function normalizeSpotterBaseSafe(value) {
-    if (typeof normalizeSpotterBase === 'function') return normalizeSpotterBase(value);
-    return String(value || '').trim().toUpperCase().replace(/\s+/g, '').replace(/-\d+$/, '');
-  }
+  const normalizeSpotterBaseSafe = typeof normalizeSpotterBase === 'function' ? normalizeSpotterBase : receiverCall;
 
   function normalizeBandTokenSafe(value) {
     if (typeof normalizeBandToken === 'function') return normalizeBandToken(value);

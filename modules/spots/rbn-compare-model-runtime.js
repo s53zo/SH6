@@ -1,3 +1,4 @@
+import { receiverCall } from './receiver.js';
 export function mergeRbnSkimmerRankings(rankings) {
   const available = rankings.filter(Boolean);
   if (available.length < 2) return available[0] || null;
@@ -71,10 +72,7 @@ export function createRbnCompareModelRuntime(deps = {}) {
     return String(value || '').trim().toUpperCase();
   }
 
-  function normalizeSpotterBaseSafe(value) {
-    if (typeof normalizeSpotterBase === 'function') return normalizeSpotterBase(value);
-    return String(value || '').trim().toUpperCase().replace(/\s+/g, '').replace(/-\d+$/, '');
-  }
+  const normalizeSpotterBaseSafe = typeof normalizeSpotterBase === 'function' ? normalizeSpotterBase : receiverCall;
 
   function normalizeBandTokenSafe(value) {
     if (typeof normalizeBandToken === 'function') return normalizeBandToken(value);

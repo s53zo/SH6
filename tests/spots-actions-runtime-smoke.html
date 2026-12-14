@@ -86,11 +86,13 @@
       }
 
       try {
-        const [mainSource, moduleSource, actionsModule] = await Promise.all([
+        const [mainSource, spotBindings, operatingBindings, moduleSource, actionsModule] = await Promise.all([
           fetch('../main.js', { cache: 'no-store' }).then(async (res) => {
             if (!res.ok) throw new Error(`Unable to read main.js (${res.status})`);
             return res.text();
           }),
+          fetch('../modules/spots/interactions.js', { cache: 'no-store' }).then(res => res.text()),
+          fetch('../modules/reports/operating-interactions.js', { cache: 'no-store' }).then(res => res.text()),
           fetch('../modules/spots/actions-runtime.js', { cache: 'no-store' }).then(async (res) => {
             if (!res.ok) throw new Error(`Unable to read modules/spots/actions-runtime.js (${res.status})`);
             return res.text();
@@ -101,17 +103,17 @@
         add('Main.js imports the spots actions runtime module', /const SPOTS_ACTIONS_RUNTIME_MODULE_URL = '\.\/modules\/spots\/actions-runtime\.js\?v=[^']+';/.test(mainSource));
         add('Main.js preloads the spots actions runtime during init', mainSource.includes('const spotsActionsRuntimeReady = loadSpotsActionsRuntimeModule();') && mainSource.includes("await awaitInitRuntime('spots actions runtime', spotsActionsRuntimeReady);"));
         add(
-          'Main.js delegates the standard spots reports to the spots actions runtime',
-          mainSource.includes('getSpotsActionsRuntime().bindSpotReport(reportId)'),
+          'Report wiring delegates the standard spots reports to the spots actions runtime',
+          spotBindings.includes('getSpotsActionsRuntime().bindSpotReport(reportId)'),
           ''
         );
         add(
-          'Main.js requests spot/RBN anchor data from the operating-style report',
-          mainSource.includes("if (reportId === 'run_sp_inband') {")
-            && mainSource.includes("dom.spotsStatusRow) dom.spotsStatusRow.classList.remove('hidden')")
-            && mainSource.includes("dom.rbnStatusRow) dom.rbnStatusRow.classList.remove('hidden')")
-            && mainSource.includes("runtime.bindSpotControls('spots');")
-            && mainSource.includes("runtime.bindSpotControls('rbn');"),
+          'Operating report requests spot/RBN anchor data from the operating-style report',
+          operatingBindings.includes("if (reportId === 'run_sp_inband') {")
+            && operatingBindings.includes("dom.spotsStatusRow) dom.spotsStatusRow.classList.remove('hidden')")
+            && operatingBindings.includes("dom.rbnStatusRow) dom.rbnStatusRow.classList.remove('hidden')")
+            && operatingBindings.includes("runtime.bindSpotControls('spots');")
+            && operatingBindings.includes("runtime.bindSpotControls('rbn');"),
           ''
         );
         add('Spots actions runtime exports the factory', moduleSource.includes('export function createSpotsActionsRuntime'));

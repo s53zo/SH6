@@ -70,11 +70,12 @@
       }
 
       try {
-        const [mainSource, moduleSource, compareModule] = await Promise.all([
+        const [mainSource, spotBindings, moduleSource, compareModule] = await Promise.all([
           fetch('../main.js', { cache: 'no-store' }).then(async (res) => {
             if (!res.ok) throw new Error(`Unable to read main.js (${res.status})`);
             return res.text();
           }),
+          fetch('../modules/spots/interactions.js', { cache: 'no-store' }).then(res => res.text()),
           fetch('../modules/spots/rbn-compare-runtime.js', { cache: 'no-store' }).then(async (res) => {
             if (!res.ok) throw new Error(`Unable to read modules/spots/rbn-compare-runtime.js (${res.status})`);
             return res.text();
@@ -85,9 +86,9 @@
         add('Main.js imports the RBN compare runtime module', mainSource.includes("const RBN_COMPARE_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-runtime.js?v=6.9.0';"));
         add('Main.js preloads the RBN compare runtime during init', mainSource.includes('const rbnCompareRuntimeReady = loadRbnCompareRuntimeModule();') && mainSource.includes("await awaitInitRuntime('rbn compare runtime', rbnCompareRuntimeReady);"));
         add(
-          'Main.js delegates cleanup and report binding to the runtime',
+          'Report wiring delegates cleanup and report binding to the runtime',
           mainSource.includes('getRbnCompareRuntime().teardownIfInactive(reportId)')
-            && mainSource.includes('getRbnCompareRuntime().bindRbnCompareSignalReport(reportId)')
+            && spotBindings.includes('getRbnCompareRuntime().bindRbnCompareSignalReport(reportId)')
         );
         add('RBN compare runtime exports the factory', moduleSource.includes('export function createRbnCompareRuntime'));
 

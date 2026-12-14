@@ -69,9 +69,13 @@
       }
 
       try {
-        const [source, indexSource] = await Promise.all([
+        const [source, spotBindings, indexSource] = await Promise.all([
           fetch('../main.js', { cache: 'no-store' }).then(async (res) => {
             if (!res.ok) throw new Error(`Unable to read main.js (${res.status})`);
+            return res.text();
+          }),
+          fetch('../modules/spots/interactions.js', { cache: 'no-store' }).then(async (res) => {
+            if (!res.ok) throw new Error(`Unable to read spot bindings (${res.status})`);
             return res.text();
           }),
           fetch('../index.html', { cache: 'no-store' }).then(async (res) => {
@@ -105,8 +109,10 @@
           source.includes("invokeOptionalRuntime('rbn compare runtime', () => getRbnCompareRuntime().teardownIfInactive(reportId));")
             && source.includes("invokeOptionalRuntime('compare controller runtime', () => getCompareControllerRuntime().bindWorkspaceInteractions(reportId));")
             && source.includes("invokeOptionalRuntime('investigation actions runtime', () => getInvestigationActionsRuntime().bindInvestigationActions(reportId));")
-            && source.includes("invokeOptionalRuntime('spots actions runtime', () => getSpotsActionsRuntime().bindSpotReport(reportId));")
-            && source.includes("invokeOptionalRuntime('rbn compare runtime', () => getRbnCompareRuntime().bindRbnCompareSignalReport(reportId));")
+            && source.includes('reportFeatures.bindSpots(reportId,')
+            && indexSource.includes('modules/spots/interactions.js')
+            && spotBindings.includes("invokeOptionalRuntime('spots actions runtime', () => getSpotsActionsRuntime().bindSpotReport(reportId));")
+            && spotBindings.includes("invokeOptionalRuntime('rbn compare runtime', () => getRbnCompareRuntime().bindRbnCompareSignalReport(reportId));")
         );
 
         add(

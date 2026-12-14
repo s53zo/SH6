@@ -69,11 +69,12 @@
       }
 
       try {
-        const [mainSource, moduleSource, diagnosticsModule] = await Promise.all([
+        const [mainSource, spotReport, moduleSource, diagnosticsModule] = await Promise.all([
           fetch('../main.js', { cache: 'no-store' }).then(async (res) => {
             if (!res.ok) throw new Error(`Unable to read main.js (${res.status})`);
             return res.text();
           }),
+          fetch('../modules/spots/report.js', { cache: 'no-store' }).then(res => res.text()),
           fetch('../modules/spots/diagnostics-runtime.js', { cache: 'no-store' }).then(async (res) => {
             if (!res.ok) throw new Error(`Unable to read modules/spots/diagnostics-runtime.js (${res.status})`);
             return res.text();
@@ -84,19 +85,19 @@
         add('Main.js imports the spots diagnostics runtime module', mainSource.includes("const SPOTS_DIAGNOSTICS_RUNTIME_MODULE_URL = './modules/spots/diagnostics-runtime.js?v=6.9.0';"));
         add('Main.js preloads the spots diagnostics runtime during init', mainSource.includes('const spotsDiagnosticsRuntimeReady = loadSpotsDiagnosticsRuntimeModule();') && mainSource.includes("await awaitInitRuntime('spots diagnostics runtime', spotsDiagnosticsRuntimeReady);"));
         add(
-          'Main.js delegates diagnostics helpers to the extracted runtime',
-          mainSource.includes("const buildAnalysisContext = () => getSpotsDiagnosticsRuntime().buildAnalysisContext({")
-            && mainSource.includes("const renderUnworkedRateTable = (spots) => getSpotsDiagnosticsRuntime().renderUnworkedRateTable(spots);")
-            && mainSource.includes("const renderTimeToFirstQsoTable = (spots, analysis) => getSpotsDiagnosticsRuntime().renderTimeToFirstQsoTable(spots, analysis);")
-            && mainSource.includes("const renderSpotUpliftTable = (spots, analysis) => getSpotsDiagnosticsRuntime().renderSpotUpliftTable(spots, analysis);")
-            && mainSource.includes("const renderSpottingFunnelTable = (spots, analysis) => getSpotsDiagnosticsRuntime().renderSpottingFunnelTable(spots, analysis);")
-            && mainSource.includes("const renderBandChangeEfficiencyTable = (analysis) => getSpotsDiagnosticsRuntime().renderBandChangeEfficiencyTable(analysis);")
-            && mainSource.includes("const renderSpotterReliabilityTable = (spots) => getSpotsDiagnosticsRuntime().renderSpotterReliabilityTable(spots);")
-            && mainSource.includes("const hasConcurrentBands = (qsos) => getSpotsDiagnosticsRuntime().hasConcurrentBands(qsos);")
-            && mainSource.includes("const renderMissedMultTable = (spots, analysis) => getSpotsDiagnosticsRuntime().renderMissedMultTable(spots, analysis);")
-            && mainSource.includes("const renderOpenCloseTable = (spots) => getSpotsDiagnosticsRuntime().renderOpenCloseTable(spots);")
-            && mainSource.includes("const renderPileupWindowTable = (spots, analysis) => getSpotsDiagnosticsRuntime().renderPileupWindowTable(spots, analysis);")
-            && mainSource.includes("const renderFrequencyAgilityTable = (spots, analysis) => getSpotsDiagnosticsRuntime().renderFrequencyAgilityTable(spots, analysis);"),
+          'Report wiring delegates diagnostics helpers to the extracted runtime',
+          spotReport.includes("const buildAnalysisContext = () => getSpotsDiagnosticsRuntime().buildAnalysisContext({")
+            && spotReport.includes("const renderUnworkedRateTable = (spots) => getSpotsDiagnosticsRuntime().renderUnworkedRateTable(spots);")
+            && spotReport.includes("const renderTimeToFirstQsoTable = (spots, analysis) => getSpotsDiagnosticsRuntime().renderTimeToFirstQsoTable(spots, analysis);")
+            && spotReport.includes("const renderSpotUpliftTable = (spots, analysis) => getSpotsDiagnosticsRuntime().renderSpotUpliftTable(spots, analysis);")
+            && spotReport.includes("const renderSpottingFunnelTable = (spots, analysis) => getSpotsDiagnosticsRuntime().renderSpottingFunnelTable(spots, analysis);")
+            && spotReport.includes("const renderBandChangeEfficiencyTable = (analysis) => getSpotsDiagnosticsRuntime().renderBandChangeEfficiencyTable(analysis);")
+            && spotReport.includes("const renderSpotterReliabilityTable = (spots) => getSpotsDiagnosticsRuntime().renderSpotterReliabilityTable(spots);")
+            && spotReport.includes("const hasConcurrentBands = (qsos) => getSpotsDiagnosticsRuntime().hasConcurrentBands(qsos);")
+            && spotReport.includes("const renderMissedMultTable = (spots, analysis) => getSpotsDiagnosticsRuntime().renderMissedMultTable(spots, analysis);")
+            && spotReport.includes("const renderOpenCloseTable = (spots) => getSpotsDiagnosticsRuntime().renderOpenCloseTable(spots);")
+            && spotReport.includes("const renderPileupWindowTable = (spots, analysis) => getSpotsDiagnosticsRuntime().renderPileupWindowTable(spots, analysis);")
+            && spotReport.includes("const renderFrequencyAgilityTable = (spots, analysis) => getSpotsDiagnosticsRuntime().renderFrequencyAgilityTable(spots, analysis);"),
           'Missing one or more diagnostics delegation wrappers'
         );
         add('Spots diagnostics runtime exports the factory', moduleSource.includes('export function createSpotsDiagnosticsRuntime'));

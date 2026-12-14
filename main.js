@@ -16455,28 +16455,25 @@
       calculateIntegrityImpacts,
       integrityProvenance
     });
-    dom.viewContainer.querySelector('#multiplier-clear-log-focus')?.addEventListener('click', () => {
-      state.multiplierLogFocus = null;
-      applySessionFilters({});
-      invalidateCompareLogData();
-      renderActiveReport();
+    reportFeatures.bindClearFocus(reportId, {
+      dom,
+      state,
+      applySessionFilters,
+      invalidateCompareLogData,
+      renderActiveReport
     });
     invokeOptionalRuntime('rbn compare runtime', () => getRbnCompareRuntime().teardownIfInactive(reportId));
     wrapWideTables(dom.viewContainer, reportId);
     makeTablesSortable(dom.viewContainer);
-    dom.viewContainer.querySelectorAll('.cqww-ms-qso, .integrity-qso').forEach(button => button.addEventListener('click', () => {
-      const slot = getSlotById(button.dataset.slot);
-      const qso = (slot?.fullQsoData || slot?.qsoData)?.qsos?.[Number(button.dataset.index)];
-      if (!slot || !qso) return;
-      const hasTime = window.SH6OperatingAuditEvidence?.minuteOf(qso) != null;
-      applySessionFilters({});
-      state.multiplierLogFocus = { slotId: button.dataset.slot, index: Number(button.dataset.index), logVersion: slot.logVersion, sourceLabel: button.classList.contains('integrity-qso') ? 'Log integrity review' : 'Operating rules audit', contextMinutes: hasTime ? 15 : undefined };
-      state.logPage = 0;
-      invalidateCompareLogData();
-      const index = reports.findIndex(report => report.id === 'log');
-      if (index >= 0) setActiveReport(index);
-    }));
-
+    reportFeatures.bindJump(reportId, {
+      dom,
+      getSlotById,
+      applySessionFilters,
+      state,
+      invalidateCompareLogData,
+      get reports() { return reports; },
+      setActiveReport
+    });
     invokeOptionalRuntime('compare controller runtime', () => getCompareControllerRuntime().bindWorkspaceInteractions(reportId));
     attachLongReportJumpBar(dom.viewContainer, reportId);
     bindVirtualTable(reportId);
@@ -16533,193 +16530,79 @@
         renderReportWithLoading(reports[state.activeIndex]);
       });
     });
-    if (reportId === 'operators') {
-      loadOperatorPhotos(dom.viewContainer);
-    }
+    reportFeatures.bindOperators(reportId, {
+      loadOperatorPhotos,
+      dom
+    });
     reportFeatures.bindHunter(reportId, {
       dom,
       updateDataStatus,
       loadSpotHunterModule,
       state
     });
-    if (reportId === 'run_sp_inband') {
-      if (dom.spotsStatusRow) dom.spotsStatusRow.classList.remove('hidden');
-      if (dom.rbnStatusRow) dom.rbnStatusRow.classList.remove('hidden');
-      updateDataStatus();
-      invokeOptionalRuntime('spots actions runtime', () => {
-        const runtime = getSpotsActionsRuntime();
-        runtime.bindSpotControls('spots');
-        runtime.bindSpotControls('rbn');
-      });
-    }
+    reportFeatures.bindInband(reportId, {
+      dom,
+      updateDataStatus,
+      invokeOptionalRuntime,
+      getSpotsActionsRuntime
+    });
     invokeOptionalRuntime('investigation actions runtime', () => getInvestigationActionsRuntime().bindInvestigationActions(reportId));
-    if (reportId === 'not_in_master') {
-      const buttons = document.querySelectorAll('.not-master-btn');
-      buttons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const list = state.derived?.notInMasterList || [];
-          const pageSize = state.notInMasterPageSize || 500;
-          const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
-          const dir = btn.dataset.dir || '';
-          if (dir === 'prev') {
-            if (state.notInMasterPage > 0) {
-              state.notInMasterPage -= 1;
-              renderReportWithLoading(reports[state.activeIndex]);
-            }
-          } else if (dir === 'next') {
-            if (state.notInMasterPage < totalPages - 1) {
-              state.notInMasterPage += 1;
-              renderReportWithLoading(reports[state.activeIndex]);
-            }
-          }
-        });
-      });
-    }
-    if (reportId === 'export') {
-      const exportButtons = document.querySelectorAll('.export-action');
-      exportButtons.forEach((btn) => {
-        btn.addEventListener('click', (evt) => {
-          evt.preventDefault();
-          const mode = btn.dataset.export;
-          if (mode === 'pdf' || mode === 'html') {
-            openExportDialog(mode);
-            return;
-          }
-          if (mode === 'cbr') {
-            const slotId = btn.dataset.slot || 'A';
-            exportCbrForSlot(slotId);
-          }
-        });
-      });
-    }
-    if (reportId === 'qtc_export') {
-      const buttons = dom.viewContainer.querySelectorAll('.qtc-export-btn');
-      buttons.forEach((btn) => {
-        btn.addEventListener('click', (evt) => {
-          evt.preventDefault();
-          const slotId = String(btn.dataset.slot || 'A').toUpperCase();
-          const slot = getSlotById(slotId);
-          let qtc = null;
-          if (slot?.qsoData) {
-            withSlotState(buildSlotSnapshot(slot), () => withBandContext('qtc_export', () => {
-              qtc = state.derived?.qtc || null;
-            }), { slotId });
-          }
-          if (!qtc?.items?.length) return;
-          const exportType = btn.dataset.qtcExport === 'series' ? 'series' : 'items';
-          const csv = exportType === 'series'
-            ? getQtcRuntime().buildQtcSeriesCsv(qtc.series || [])
-            : getQtcRuntime().buildQtcItemsCsv(qtc.items || []);
-          const station = slot.derived?.contestMeta?.stationCallsign || slotId;
-          const contest = slot.derived?.contestMeta?.contestId || 'wae';
-          const filename = `${sanitizeFilenameToken(station)}_${sanitizeFilenameToken(contest)}_qtc_${exportType}.csv`;
-          downloadBlobFile(new Blob([csv], { type: 'text/csv;charset=utf-8' }), filename);
-          trackEvent('download_qtc_csv', {
-            slot: slotId,
-            export_type: exportType,
-            qtc_count: qtc.items.length,
-            compare: state.compareCount > 1 ? 'yes' : 'no',
-            compare_count: Number(state.compareCount) || 1
-          });
-        });
-      });
-    }
-    if (reportId === 'qtc_partners') {
-      dom.viewContainer.querySelectorAll('.qtc-partner-search').forEach((input) => {
-        input.addEventListener('input', () => {
-          const panel = input.closest('.compare-panel') || dom.viewContainer;
-          const term = String(input.value || '').trim().toUpperCase();
-          panel.querySelectorAll('[data-qtc-partner-row]').forEach((row) => {
-            row.hidden = Boolean(term) && !String(row.dataset.qtcPartner || '').toUpperCase().includes(term);
-          });
-        });
-      });
-    }
-    if (reportId === 'radio_band_pairs') {
-      ['radioHeatA', 'radioHeatB', 'radioHeatMetric'].forEach((id) => {
-        const select = document.getElementById(id);
-        if (!select) return;
-        select.addEventListener('change', () => {
-          state.radioHeatA = String(document.getElementById('radioHeatA')?.value || '');
-          state.radioHeatB = String(document.getElementById('radioHeatB')?.value || '');
-          state.radioHeatMetric = String(document.getElementById('radioHeatMetric')?.value || 'minutes');
-          renderReportWithLoading(reports[state.activeIndex]);
-        });
-      });
-    }
-    if (RADIO_REPORT_IDS.has(reportId)) {
-      dom.viewContainer.querySelectorAll('.radio-csv-export').forEach((button) => {
-        button.addEventListener('click', (evt) => {
-          evt.preventDefault();
-          const slotId = String(button.dataset.slot || 'A').toUpperCase();
-          const slot = getSlotById(slotId);
-          if (!slot?.qsoData) return;
-          let model = null;
-          withSlotState(buildSlotSnapshot(slot), () => withBandContext(reportId, () => withRadioTimeContext(() => { model = buildRadioModelForContext(); })), { slotId });
-          const csv = getRadioRuntime().buildRadioCsv(reportId, model);
-          const call = slot.derived?.contestMeta?.stationCallsign || slotId;
-          downloadBlobFile(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `${sanitizeFilenameToken(call)}_${sanitizeFilenameToken(reportId)}.csv`);
-          trackEvent('download_radio_csv', { slot: slotId, report_id: reportId });
-        });
-      });
-    }
-    if (reportId === 'qsl_labels') {
-      const btn = document.querySelector('.qsl-open-btn');
-      if (btn) {
-        btn.addEventListener('click', (evt) => {
-          evt.preventDefault();
-          openQslLabelTool();
-        });
-      }
-    }
+    reportFeatures.bindMaster(reportId, {
+      state,
+      renderReportWithLoading,
+      get reports() { return reports; }
+    });
+    reportFeatures.bindExports(reportId, {
+      openExportDialog,
+      exportCbrForSlot
+    });
+    reportFeatures.bindQtc(reportId, {
+      dom,
+      getSlotById,
+      withSlotState,
+      buildSlotSnapshot,
+      withBandContext,
+      state,
+      getQtcRuntime,
+      sanitizeFilenameToken,
+      downloadBlobFile,
+      trackEvent
+    });
+    reportFeatures.bindRadio(reportId, {
+      state,
+      renderReportWithLoading,
+      get reports() { return reports; },
+      RADIO_REPORT_IDS,
+      dom,
+      getSlotById,
+      withSlotState,
+      buildSlotSnapshot,
+      withBandContext,
+      withRadioTimeContext,
+      buildRadioModelForContext,
+      getRadioRuntime,
+      downloadBlobFile,
+      sanitizeFilenameToken,
+      trackEvent
+    });
+    reportFeatures.bindLabels(reportId, {
+      openQslLabelTool
+    });
     reportFeatures.bindSpots(reportId, {
       invokeOptionalRuntime,
       getSpotsActionsRuntime,
       getRbnCompareRuntime
     });
-    if (reportId === 'load_logs') {
-      const revealLoadPanel = () => {
-        state.showLoadPanel = true;
-        document.body.classList.remove('landing-only');
-        document.body.classList.add('load-active');
-        if (dom.loadPanel) dom.loadPanel.style.display = 'block';
-        const landingPage = document.querySelector('.landing-page');
-        if (landingPage) landingPage.classList.add('is-hidden');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      };
-      const landingStart = document.querySelectorAll('.landing-start-link');
-      landingStart.forEach((link) => {
-        link.addEventListener('click', (evt) => {
-          evt.preventDefault();
-          if (showLogGuide && dom.loadPanel) {
-            selectedSources.clear();
-            dom.loadPanel.dataset.guide = 'count';
-            updateSourceGuide();
-          }
-          revealLoadPanel();
-          if (dom.loadPanel) {
-            dom.loadPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-        });
-      });
-      const shortcuts = document.querySelectorAll('.report-shortcut');
-      shortcuts.forEach((link) => {
-        link.addEventListener('click', (evt) => {
-          evt.preventDefault();
-          const reportId = link.dataset.report;
-          const mapScope = link.dataset.map;
-          if (mapScope) {
-            state.mapContext = { scope: mapScope, key: '' };
-            dom.viewTitle.textContent = 'Map';
-            dom.viewContainer.innerHTML = renderMapView();
-            bindReportInteractions('map_view');
-            return;
-          }
-          if (!reportId) return;
-          setActiveReportById(reportId, { silent: true });
-        });
-      });
-    }
+    reportFeatures.bindLoad(reportId, {
+      state,
+      dom,
+      showLogGuide,
+      selectedSources,
+      updateSourceGuide,
+      renderMapView,
+      bindReportInteractions,
+      setActiveReportById
+    });
     reportFeatures.bindLog(reportId, {
       dom,
       toggleLogPropagation,
@@ -16733,23 +16616,11 @@
       getLogFilters,
       clearReportFilters
     });
-    if (reportId === 'run_sp_inband') {
-      const compareButtons = document.querySelectorAll('.compare-window-btn');
-      compareButtons.forEach((btn) => {
-        btn.addEventListener('click', (evt) => {
-          evt.preventDefault();
-          if (btn.disabled) return;
-          const size = state.operatingStyleCompareWindowSize || 100;
-          const dir = btn.dataset.dir || '';
-          if (dir === 'prev') {
-            state.operatingStyleCompareWindowStart = Math.max(0, (state.operatingStyleCompareWindowStart || 0) - size);
-          } else {
-            state.operatingStyleCompareWindowStart = (state.operatingStyleCompareWindowStart || 0) + size;
-          }
-          renderReportWithLoading(reports[state.activeIndex]);
-        });
-      });
-    }
+    reportFeatures.bindInbandControls(reportId, {
+      state,
+      renderReportWithLoading,
+      get reports() { return reports; }
+    });
     reportFeatures.bindSession(reportId, {
       buildPermalink,
       trackEvent,
@@ -16785,130 +16656,27 @@
       dom.viewContainer.addEventListener('click', viewContainerMapLinkHandler);
     }
 
-    const kmzLinks = document.querySelectorAll('.kmz-link');
-    kmzLinks.forEach((link) => {
-      link.addEventListener('click', () => {
-        const band = link.dataset.band || '';
-        const mapSvg = document.getElementById('mapSvg');
-        if (mapSvg) {
-          const label = mapSvg.querySelector('text');
-          if (label) label.textContent = band ? `Map preview (KMZ ${band === 'All' ? 'All QSOs' : `${band}m`} selected)` : 'Map preview (placeholder)';
-        }
-      });
+    reportFeatures.bindMap(reportId, {
+      state,
+      renderActiveReport,
+      setActiveReport,
+      initLeafletMap
     });
-
-    const clearAllCallsCountryLinks = document.querySelectorAll('.all-calls-clear-country');
-    clearAllCallsCountryLinks.forEach((link) => {
-      link.addEventListener('click', (evt) => {
-        evt.preventDefault();
-        state.allCallsignsSlot = '';
-        state.allCallsignsCountryFilter = '';
-        renderActiveReport();
-      });
+    reportFeatures.bindOperating(reportId, {
+      dom,
+      state,
+      scheduleAutosaveSession,
+      renderReportWithLoading,
+      get reports() { return reports; },
+      getSlotById,
+      withSlotState,
+      buildSlotSnapshot,
+      withBandContext,
+      buildOperatingTimeModel,
+      downloadBlobFile,
+      sanitizeFilenameToken,
+      canvasToBlobAsync
     });
-
-
-    if (reportId === 'map_view') {
-      const backBtn = document.getElementById('mapBack');
-      if (backBtn) {
-        backBtn.addEventListener('click', () => {
-          setActiveReport(state.activeIndex);
-        });
-      }
-      initLeafletMap(state.mapContext);
-    }
-    if (reportId === 'breaks' || reportId === 'run_sp_inband') {
-      dom.viewContainer.querySelectorAll('.operating-time-gap').forEach((slider) => {
-        slider.addEventListener('input', () => {
-          state.operatingTimeGap = window.SH6OperatingTime.normalizeGap(slider.value);
-          dom.viewContainer.querySelectorAll('.operating-time-gap-value').forEach(el => { el.textContent = state.operatingTimeGap; });
-        });
-        slider.addEventListener('change', () => {
-          scheduleAutosaveSession();
-          renderReportWithLoading(reports[state.activeIndex]);
-        });
-      });
-      dom.viewContainer.querySelectorAll('.operating-time-csv').forEach(button => button.addEventListener('click', () => {
-        const slotId = button.dataset.slot || 'A';
-        const slot = getSlotById(slotId);
-        if (!slot?.derived) return;
-        withSlotState(buildSlotSnapshot(slot), () => withBandContext(reportId, () => {
-          const csv = window.SH6OperatingTime.csv(buildOperatingTimeModel(state.qsoData?.qsos || [], state.derived));
-          downloadBlobFile(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `operating_time_${slotId}.csv`);
-        }), { slotId });
-      }));
-      dom.viewContainer.querySelectorAll('.operating-time-image').forEach(button => button.addEventListener('click', async () => {
-        const slotId = button.dataset.slot || 'A';
-        const slot = getSlotById(slotId);
-        if (!slot?.derived) return;
-        const actions = button.parentElement;
-        const status = actions.querySelector('.operating-time-image-status');
-        const buttons = actions.querySelectorAll('button');
-        buttons.forEach(el => { el.disabled = true; });
-        status.textContent = 'Preparing image…';
-        try {
-          const format = button.dataset.format === 'jpg' ? 'jpg' : 'png';
-          const { canvas, filename } = withSlotState(buildSlotSnapshot(slot), () => withBandContext(reportId, () => {
-            const model = buildOperatingTimeModel(state.qsoData?.qsos || [], state.derived);
-            const meta = state.derived?.contestMeta || {};
-            return {
-              canvas: window.SH6OperatingTime.timelineCanvas(model, { station: meta.stationCallsign || `Log ${slotId}`, contest: meta.contestId || '' }),
-              filename: `operating_timeline_${sanitizeFilenameToken(meta.stationCallsign, slotId)}_${sanitizeFilenameToken(meta.contestId, 'contest')}_${new Date(model.start).toISOString().slice(0,10)}.${format}`
-            };
-          }), { slotId });
-          const blob = await canvasToBlobAsync(canvas, format === 'jpg' ? 'image/jpeg' : 'image/png', 0.95);
-          downloadBlobFile(blob, filename);
-          status.textContent = '';
-        } catch (error) {
-          console.error('Timeline image export failed', error);
-          status.textContent = 'Could not export image. Please try again.';
-        } finally {
-          buttons.forEach(el => { el.disabled = false; });
-        }
-      }));
-    }
-    if (reportId === 'breaks') {
-      const sliders = dom.viewContainer.querySelectorAll('.break-threshold');
-      const values = dom.viewContainer.querySelectorAll('.break-threshold-value');
-      const updateDisplay = (next) => {
-        const text = String(next);
-        values.forEach((el) => { el.textContent = text; });
-        sliders.forEach((el) => {
-          if (Number(el.value) !== next) el.value = text;
-        });
-      };
-      sliders.forEach((slider) => {
-        slider.addEventListener('input', () => {
-          const next = Number(slider.value) || 60;
-          state.breakThreshold = next;
-          updateDisplay(next);
-        });
-        slider.addEventListener('change', () => {
-          renderReportWithLoading(reports[state.activeIndex]);
-        });
-      });
-    }
-    if (reportId === 'passed_qsos') {
-      const sliders = dom.viewContainer.querySelectorAll('.passed-window');
-      const values = dom.viewContainer.querySelectorAll('.passed-window-value');
-      const updateDisplay = (next) => {
-        const text = String(next);
-        values.forEach((el) => { el.textContent = text; });
-        sliders.forEach((el) => {
-          if (Number(el.value) !== next) el.value = text;
-        });
-      };
-      sliders.forEach((slider) => {
-        slider.addEventListener('input', () => {
-          const next = Number(slider.value) || 10;
-          state.passedQsoWindow = next;
-          updateDisplay(next);
-        });
-        slider.addEventListener('change', () => {
-          renderReportWithLoading(reports[state.activeIndex]);
-        });
-      });
-    }
   }
 
   function renderBreaksForDerived(derived, slotLabel, options = {}) {

@@ -167,4 +167,64 @@
       });
     }
   };
+
+  api.bindMaster = function bindMaster(reportId, deps) {
+    const { state, renderReportWithLoading } = deps;
+    if (reportId === 'not_in_master') {
+      const buttons = document.querySelectorAll('.not-master-btn');
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const list = state.derived?.notInMasterList || [];
+          const pageSize = state.notInMasterPageSize || 500;
+          const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+          const dir = btn.dataset.dir || '';
+          if (dir === 'prev') {
+            if (state.notInMasterPage > 0) {
+              state.notInMasterPage -= 1;
+              renderReportWithLoading(deps.reports[state.activeIndex]);
+            }
+          } else if (dir === 'next') {
+            if (state.notInMasterPage < totalPages - 1) {
+              state.notInMasterPage += 1;
+              renderReportWithLoading(deps.reports[state.activeIndex]);
+            }
+          }
+        });
+      });
+    }
+  };
+
+  api.bindOperators = function bindOperators(reportId, deps) {
+    const { loadOperatorPhotos, dom } = deps;
+    if (reportId === 'operators') {
+      loadOperatorPhotos(dom.viewContainer);
+    }
+  };
+
+  api.bindClearFocus = function bindClearFocus(reportId, deps) {
+    const { dom, state, applySessionFilters, invalidateCompareLogData, renderActiveReport } = deps;
+    dom.viewContainer.querySelector('#multiplier-clear-log-focus')?.addEventListener('click', () => {
+      state.multiplierLogFocus = null;
+      applySessionFilters({});
+      invalidateCompareLogData();
+      renderActiveReport();
+    });
+  };
+
+  api.bindJump = function bindJump(reportId, deps) {
+    const { dom, getSlotById, applySessionFilters, state, invalidateCompareLogData, setActiveReport } = deps;
+    dom.viewContainer.querySelectorAll('.cqww-ms-qso, .integrity-qso').forEach(button => button.addEventListener('click', () => {
+      const slot = getSlotById(button.dataset.slot);
+      const qso = (slot?.fullQsoData || slot?.qsoData)?.qsos?.[Number(button.dataset.index)];
+      if (!slot || !qso) return;
+      const hasTime = window.SH6OperatingAuditEvidence?.minuteOf(qso) != null;
+      applySessionFilters({});
+      state.multiplierLogFocus = { slotId: button.dataset.slot, index: Number(button.dataset.index), logVersion: slot.logVersion, sourceLabel: button.classList.contains('integrity-qso') ? 'Log integrity review' : 'Operating rules audit', contextMinutes: hasTime ? 15 : undefined };
+      state.logPage = 0;
+      invalidateCompareLogData();
+      const index = deps.reports.findIndex(report => report.id === 'log');
+      if (index >= 0) setActiveReport(index);
+    }));
+
+  };
 })(globalThis.SH6ReportFeatures ??= {});

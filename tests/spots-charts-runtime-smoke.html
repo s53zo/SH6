@@ -69,11 +69,12 @@
       }
 
       try {
-        const [mainSource, moduleSource, chartsModule] = await Promise.all([
+        const [mainSource, spotReport, moduleSource, chartsModule] = await Promise.all([
           fetch('../main.js', { cache: 'no-store' }).then(async (res) => {
             if (!res.ok) throw new Error(`Unable to read main.js (${res.status})`);
             return res.text();
           }),
+          fetch('../modules/spots/report.js', { cache: 'no-store' }).then(res => res.text()),
           fetch('../modules/spots/charts-runtime.js', { cache: 'no-store' }).then(async (res) => {
             if (!res.ok) throw new Error(`Unable to read modules/spots/charts-runtime.js (${res.status})`);
             return res.text();
@@ -84,10 +85,10 @@
         add('Main.js imports the spots charts runtime module', mainSource.includes("const SPOTS_CHARTS_RUNTIME_MODULE_URL = './modules/spots/charts-runtime.js?v=6.9.0';"));
         add('Main.js preloads the spots charts runtime during init', mainSource.includes('const spotsChartsRuntimeReady = loadSpotsChartsRuntimeModule();') && mainSource.includes("await awaitInitRuntime('spots charts runtime', spotsChartsRuntimeReady);"));
         add(
-          'Main.js delegates chart helpers to the extracted runtime',
-          mainSource.includes("const buildTenMinuteSeries = (derived, bandSet) => getSpotsChartsRuntime().buildTenMinuteSeries({")
-            && mainSource.includes("const renderSpotRateTimeline = (derived, spots) => getSpotsChartsRuntime().renderSpotRateTimeline({")
-            && mainSource.includes("const renderHeatmap = (heatmapData) => getSpotsChartsRuntime().renderHeatmap({"),
+          'Report wiring delegates chart helpers to the extracted runtime',
+          spotReport.includes("const buildTenMinuteSeries = (derived, bandSet) => getSpotsChartsRuntime().buildTenMinuteSeries({")
+            && spotReport.includes("const renderSpotRateTimeline = (derived, spots) => getSpotsChartsRuntime().renderSpotRateTimeline({")
+            && spotReport.includes("const renderHeatmap = (heatmapData) => getSpotsChartsRuntime().renderHeatmap({"),
           'Missing one or more charts delegation wrappers'
         );
         add('Spots charts runtime exports the factory', moduleSource.includes('export function createSpotsChartsRuntime'));

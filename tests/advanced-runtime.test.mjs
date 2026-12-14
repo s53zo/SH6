@@ -105,7 +105,7 @@ test('overlap sums band counts and sorts the complete all-band calls list before
   const [summary, calls] = targets;
   const root = {
     querySelector: () => null,
-    querySelectorAll: (q) => q === '[data-adv-table]' ? targets : []
+    querySelectorAll: (q) => (q === '[data-adv-table]' ? targets : [])
   };
   function render() {
     runtime.render('advanced_overlap', logs);
@@ -123,4 +123,34 @@ test('overlap sums band counts and sorts the complete all-band calls list before
   root.onchange({ target: { dataset: { advSetting: 'band' }, value: '15M' } });
   render();
   assert.match(plain(calls.innerHTML), /1–1,000 of 1,001/);
+});
+
+test('overlap shows all-band extremes between the band overview and full calls list', () => {
+  const logs = [entry('A', 'S50A'), entry('B', 'S50B')];
+  const sample = logs[0].slot.qsoData.qsos[0];
+  const contacts = (call, count) =>
+    ['10M', '15M', '20M', '40M']
+      .slice(0, count)
+      .map((band, i) => ({ ...sample, call, band, ts: sample.ts + 60000 * i }));
+  logs[0].slot.qsoData.qsos = [...contacts('JA1AAA', 3), ...contacts('JA2BBB', 2), ...contacts('JA3CCC', 4)];
+  logs[1].slot.qsoData.qsos = [...contacts('JA4DDD', 4), ...contacts('JA3CCC', 1)];
+  const runtime = createAdvancedReports({
+    deriveStation: () => null,
+    getCallsignGrid: () => null,
+    getSpotStateBySource: () => ({ status: 'idle' }),
+    sortBands: (bands) => bands,
+    refresh() {}
+  });
+  const targets = ['0', '1', '2'].map((advTable) => ({ dataset: { advTable } }));
+  const root = {
+    querySelector: () => null,
+    querySelectorAll: (q) => (q === '[data-adv-table]' ? targets : [])
+  };
+  const html = runtime.render('advanced_overlap', logs);
+  runtime.bind({ querySelector: () => root }, 'advanced_overlap');
+  assert.match(html, /data-adv-table="0".*Extremes.*data-adv-table="1"/s);
+  const text = targets[1].innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert.match(text, /JA4DDD 0 4 JA1AAA 3 0/);
+  assert.doesNotMatch(text, /JA2BBB|JA3CCC/);
+  assert.match(targets[2].innerHTML, /JA2BBB/);
 });

@@ -134,6 +134,11 @@ function common({ a, b, ui, settings, bands }) {
   const rows = overlap(a.rows, b.rows, byBand);
   const categories = group(rows, (r) => r.side);
   const allCalls = !byBand && !settings.band ? rows : overlap(a.source.dated, b.source.dated, false);
+  const extremes = allCalls
+    .filter(({ own, rival }) => (own.length >= 3 && !rival.length) || (rival.length >= 3 && !own.length))
+    .sort(
+      (x, y) => y.own.length + y.rival.length - x.own.length - x.rival.length || x.call.localeCompare(y.call)
+    );
   const matches = allCalls.filter((r) => r.call.includes(settings.search));
   const selected = settings.side ? matches.filter((r) => settings.side === r.side) : matches;
   const stats = ['Primary only', 'Both', 'Reference only'].map((side) => [
@@ -185,6 +190,13 @@ function common({ a, b, ui, settings, bands }) {
           }
         )
       : '') +
+    '<h3>Extremes · 3 or more QSOs in one log and none in the other (all bands)</h3>' +
+    ui.table(
+      ['Call', a.call + ' QSOs', b.call + ' QSOs'],
+      extremes,
+      (r) => [r.call, ui.count(r.own, a.call), ui.count(r.rival, b.call)],
+      'No calls meet the extremes criteria.'
+    ) +
     note(
       'The table below combines all bands by exact logged call, including portable prefixes and suffixes. Select a column heading to sort. A positive delay means the primary worked the call first. Repeats appear in contact details.'
     ) +

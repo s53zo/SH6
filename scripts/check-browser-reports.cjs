@@ -31,6 +31,29 @@ if (!tests.length) {
   );
 }
 
+async function checkStartupRecovery(page, base) {
+  const core = '**/modules/analysis/core.js*';
+  const qtc = '**/modules/qtc/interactions.js*';
+  for (const fault of ['missing core', 'stale core', 'missing QTC']) {
+    const pattern = fault === 'missing QTC' ? qtc : core;
+    let intercepted = false;
+    await page.route(pattern, async route => {
+      intercepted = true;
+      if (fault !== 'stale core') return route.abort();
+      const response = await route.fetch();
+      await route.fulfill({ response, body: (await response.text()) + '\ndelete globalThis.SH6AnalysisCore.radio;' });
+    });
+    await page.goto(base.href, { waitUntil: 'domcontentloaded' });
+    if (!intercepted) throw new Error('Failed to simulate ' + fault);
+    const expected = fault === 'missing QTC'
+      ? page.locator('.landing-start-link').first()
+      : page.getByText('Startup partially failed', { exact: true });
+    await expected.waitFor({ state: 'visible', timeout: 10000 });
+    await page.unroute(pattern);
+    console.log('PASS startup recovery:', fault);
+  }
+}
+
 async function run(browser, name, fixtures, base) {
   const started = performance.now();
   const elapsed = () => Math.round(performance.now() - started) + 'ms';
@@ -68,6 +91,7 @@ async function run(browser, name, fixtures, base) {
     return route.abort();
   });
   try {
+    if (name === 'init-navigation-resilience-smoke.html') await checkStartupRecovery(page, base);
     await page.goto(new URL('tests/' + name, base).href, { waitUntil: 'domcontentloaded' });
     if (name === 'compare-insights-view-smoke.html') {
       await page.waitForFunction(() => window.recordCompareInsightsViewport);

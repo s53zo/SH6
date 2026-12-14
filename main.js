@@ -3330,13 +3330,29 @@
     'computeRuleQsoPoints',
     'computeRuleMultipliers',
     'resolveContestRuleSet',
-    'computeContestScoringSummary'
+    'computeContestScoringSummary',
+    'resolveMultiplierCreditPolicy',
+    'multiplierScopeKey',
+    'radioMultiplierValue',
+    'missingCategoryOptions',
+    'evaluateRuleFormula',
+    'classifyHistoricalOperatingStyles'
   ]);
 
+  const REQUIRED_RADIO_METHODS = [
+    'bandOrderIndex', 'sortBands', 'formatBandLabel', 'normalizeCall',
+    'parseBandFromFreq', 'normalizeBandToken', 'normalizeBand', 'normalizeMode',
+    'modeBucket', 'isMaidenheadGrid', 'isCallsignToken', 'baseCall',
+    'wpxPrefix', 'normalizeContinent', 'lookupPrefix', 'buildCountryPrefixMap'
+  ];
+
   function checkAnalysisCoreCapabilities(core = globalThis.SH6AnalysisCore) {
-    return !core
-      ? REQUIRED_ANALYSIS_CORE_METHODS.slice()
-      : REQUIRED_ANALYSIS_CORE_METHODS.filter((name) => typeof core[name] !== 'function');
+    const missing = REQUIRED_ANALYSIS_CORE_METHODS.filter(name => typeof core?.[name] !== 'function');
+    if (!Array.isArray(core?.radio?.bands)) missing.push('radio.bands');
+    for (const name of REQUIRED_RADIO_METHODS) {
+      if (typeof core?.radio?.[name] !== 'function') missing.push('radio.' + name);
+    }
+    return missing;
   }
 
   function getAnalysisCore() {
@@ -4315,14 +4331,15 @@
     });
   }
 
-  const radioDomain = getAnalysisCore().radio;
+  // Static report formatters and the public API capture these references before
+  // DOMContentLoaded. Validate availability in init so a stale script is recoverable.
+  const radioDomain = globalThis.SH6AnalysisCore?.radio;
   const {
     bandOrderIndex, sortBands, formatBandLabel, normalizeCall, parseBandFromFreq,
     normalizeBandToken, normalizeBand, normalizeMode, modeBucket, isMaidenheadGrid,
     isCallsignToken, baseCall, wpxPrefix, normalizeContinent
-  } = radioDomain;
-  const BAND_DEF_BY_LABEL = new Map(radioDomain.bands.map(band => [band.label, band]));
-
+  } = radioDomain || {};
+  const BAND_DEF_BY_LABEL = new Map();
 
   const numberFormatCache = new Map();
   function formatNumberSh6(value) {
@@ -16435,10 +16452,10 @@
     if (reportId !== 'log') propagationAction++;
     updateActiveFilterBanner();
     updateDataStatus();
-    reportFeatures.bindAudit(reportId, {
+    if (reportId === 'cqww_ms_audit') invokeOptionalRuntime('bindAudit', () => reportFeatures.bindAudit(reportId, {
       dom
-    });
-    reportFeatures.bindIntegrity(reportId, {
+    }));
+    if (reportId === 'log_integrity_review') invokeOptionalRuntime('bindIntegrity', () => reportFeatures.bindIntegrity(reportId, {
       get reports() { return reports; },
       state,
       getActiveCompareSlots,
@@ -16454,18 +16471,18 @@
       get integrityModules() { return integrityModules; },
       calculateIntegrityImpacts,
       integrityProvenance
-    });
-    reportFeatures.bindClearFocus(reportId, {
+    }));
+    if (dom.viewContainer.querySelector('#multiplier-clear-log-focus')) invokeOptionalRuntime('bindClearFocus', () => reportFeatures.bindClearFocus(reportId, {
       dom,
       state,
       applySessionFilters,
       invalidateCompareLogData,
       renderActiveReport
-    });
+    }));
     invokeOptionalRuntime('rbn compare runtime', () => getRbnCompareRuntime().teardownIfInactive(reportId));
     wrapWideTables(dom.viewContainer, reportId);
     makeTablesSortable(dom.viewContainer);
-    reportFeatures.bindJump(reportId, {
+    if (dom.viewContainer.querySelector('.cqww-ms-qso, .integrity-qso')) invokeOptionalRuntime('bindJump', () => reportFeatures.bindJump(reportId, {
       dom,
       getSlotById,
       applySessionFilters,
@@ -16473,11 +16490,11 @@
       invalidateCompareLogData,
       get reports() { return reports; },
       setActiveReport
-    });
+    }));
     invokeOptionalRuntime('compare controller runtime', () => getCompareControllerRuntime().bindWorkspaceInteractions(reportId));
     attachLongReportJumpBar(dom.viewContainer, reportId);
     bindVirtualTable(reportId);
-    reportFeatures.bindMultipliers(reportId, {
+    if (reportId === 'multipliers' || reportId === 'multiplier_opportunities') invokeOptionalRuntime('bindMultipliers', () => reportFeatures.bindMultipliers(reportId, {
       dom,
       state,
       renderActiveReport,
@@ -16499,7 +16516,7 @@
       loadMultiplierOpportunityRbnEvidence,
       getMultiplierCandidateCalls,
       getSpotsDataRuntime
-    });
+    }));
     const chartModeButtons = dom.viewContainer.querySelectorAll('.chart-mode-btn');
     chartModeButtons.forEach((btn) => {
       btn.addEventListener('click', (evt) => {
@@ -16530,33 +16547,33 @@
         renderReportWithLoading(reports[state.activeIndex]);
       });
     });
-    reportFeatures.bindOperators(reportId, {
+    if (reportId === 'operators') invokeOptionalRuntime('bindOperators', () => reportFeatures.bindOperators(reportId, {
       loadOperatorPhotos,
       dom
-    });
-    reportFeatures.bindHunter(reportId, {
+    }));
+    if (reportId === 'spot_hunter') invokeOptionalRuntime('bindHunter', () => reportFeatures.bindHunter(reportId, {
       dom,
       updateDataStatus,
       loadSpotHunterModule,
       state
-    });
-    reportFeatures.bindInband(reportId, {
+    }));
+    if (reportId === 'run_sp_inband') invokeOptionalRuntime('bindInband', () => reportFeatures.bindInband(reportId, {
       dom,
       updateDataStatus,
       invokeOptionalRuntime,
       getSpotsActionsRuntime
-    });
+    }));
     invokeOptionalRuntime('investigation actions runtime', () => getInvestigationActionsRuntime().bindInvestigationActions(reportId));
-    reportFeatures.bindMaster(reportId, {
+    if (reportId === 'not_in_master') invokeOptionalRuntime('bindMaster', () => reportFeatures.bindMaster(reportId, {
       state,
       renderReportWithLoading,
       get reports() { return reports; }
-    });
-    reportFeatures.bindExports(reportId, {
+    }));
+    if (reportId === 'export') invokeOptionalRuntime('bindExports', () => reportFeatures.bindExports(reportId, {
       openExportDialog,
       exportCbrForSlot
-    });
-    reportFeatures.bindQtc(reportId, {
+    }));
+    if (reportId === 'qtc_export' || reportId === 'qtc_partners') invokeOptionalRuntime('bindQtc', () => reportFeatures.bindQtc(reportId, {
       dom,
       getSlotById,
       withSlotState,
@@ -16567,8 +16584,8 @@
       sanitizeFilenameToken,
       downloadBlobFile,
       trackEvent
-    });
-    reportFeatures.bindRadio(reportId, {
+    }));
+    if (RADIO_REPORT_IDS.has(reportId)) invokeOptionalRuntime('bindRadio', () => reportFeatures.bindRadio(reportId, {
       state,
       renderReportWithLoading,
       get reports() { return reports; },
@@ -16584,16 +16601,16 @@
       downloadBlobFile,
       sanitizeFilenameToken,
       trackEvent
-    });
-    reportFeatures.bindLabels(reportId, {
+    }));
+    if (reportId === 'qsl_labels') invokeOptionalRuntime('bindLabels', () => reportFeatures.bindLabels(reportId, {
       openQslLabelTool
-    });
-    reportFeatures.bindSpots(reportId, {
+    }));
+    if (reportId === 'spots' || reportId === 'rbn_spots' || reportId === 'rbn_compare_signal') invokeOptionalRuntime('bindSpots', () => reportFeatures.bindSpots(reportId, {
       invokeOptionalRuntime,
       getSpotsActionsRuntime,
       getRbnCompareRuntime
-    });
-    reportFeatures.bindLoad(reportId, {
+    }));
+    if (reportId === 'load_logs') invokeOptionalRuntime('bindLoad', () => reportFeatures.bindLoad(reportId, {
       state,
       dom,
       showLogGuide,
@@ -16602,8 +16619,8 @@
       renderMapView,
       bindReportInteractions,
       setActiveReportById
-    });
-    reportFeatures.bindLog(reportId, {
+    }));
+    if (reportId === 'log') invokeOptionalRuntime('bindLog', () => reportFeatures.bindLog(reportId, {
       dom,
       toggleLogPropagation,
       get propagationUI() { return propagationUI; },
@@ -16615,13 +16632,13 @@
       applyLogFilters,
       getLogFilters,
       clearReportFilters
-    });
-    reportFeatures.bindInbandControls(reportId, {
+    }));
+    if (reportId === 'run_sp_inband') invokeOptionalRuntime('bindInbandControls', () => reportFeatures.bindInbandControls(reportId, {
       state,
       renderReportWithLoading,
       get reports() { return reports; }
-    });
-    reportFeatures.bindSession(reportId, {
+    }));
+    if (reportId === 'session') invokeOptionalRuntime('bindSession', () => reportFeatures.bindSession(reportId, {
       buildPermalink,
       trackEvent,
       showOverlayNotice,
@@ -16634,11 +16651,11 @@
       deleteStoredComparePerspective,
       renderReportWithLoading,
       get reports() { return reports; }
-    });
-    reportFeatures.bindRawLog(reportId, {
+    }));
+    if (reportId === 'raw_log') invokeOptionalRuntime('bindRawLog', () => reportFeatures.bindRawLog(reportId, {
       getSlotById,
       copyToClipboard
-    });
+    }));
     if (dom.viewContainer instanceof HTMLElement) {
       dom.viewContainer.addEventListener('click', openReportLogLink);
 
@@ -16656,13 +16673,13 @@
       dom.viewContainer.addEventListener('click', viewContainerMapLinkHandler);
     }
 
-    reportFeatures.bindMap(reportId, {
+    if (reportId === 'map_view' || document.querySelector('.kmz-link, .all-calls-clear-country')) invokeOptionalRuntime('bindMap', () => reportFeatures.bindMap(reportId, {
       state,
       renderActiveReport,
       setActiveReport,
       initLeafletMap
-    });
-    reportFeatures.bindOperating(reportId, {
+    }));
+    if (reportId === 'breaks' || reportId === 'run_sp_inband' || reportId === 'passed_qsos') invokeOptionalRuntime('bindOperating', () => reportFeatures.bindOperating(reportId, {
       dom,
       state,
       scheduleAutosaveSession,
@@ -16676,7 +16693,7 @@
       downloadBlobFile,
       sanitizeFilenameToken,
       canvasToBlobAsync
-    });
+    }));
   }
 
   function renderBreaksForDerived(derived, slotLabel, options = {}) {
@@ -16821,6 +16838,8 @@
 
   async function init() {
     recordPerformanceEvent('init_start');
+    getAnalysisCore();
+    for (const band of radioDomain.bands) BAND_DEF_BY_LABEL.set(band.label, band);
     // Listen for clicks as well as keyboard changes, including the already checked 1.
     const advanceGuide = (event) => {
       const panel = dom.loadPanel;

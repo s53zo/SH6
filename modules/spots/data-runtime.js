@@ -1,4 +1,4 @@
-import { completeHistory, emptyHistory, mergeDays, retryGroups, truncatedCalls, validateBatch } from './rbn-batch.js?v=6.9.2';
+import { completeHistory, emptyHistory, mergeDays, needsTruncationRetry, retryGroups, truncatedCalls, validateBatch } from './rbn-batch.js?v=6.9.2';
 import { receiverCall, receiverKey } from './receiver.js?v=6.9.2';
 export { createSpotMultiplierMapper } from '../multipliers/spot-identity.js?v=6.9.2';
 import { contestDayOrigins } from '../compare/contest-days.js?v=6.9.2';
@@ -609,6 +609,32 @@ export function createSpotsDataRuntime(deps = {}) {
     }
   }
 
+  async function readRbnByDay(call, days, ofUsOnly, readDay) {
+    const pieces = [];
+    // The archive proxy serializes scans. Keep retries sequential and bounded.
+    for (const day of days) pieces.push(await readDay(day));
+    return mergeDays(call, pieces, ofUsOnly);
+  }
+
+  async function fetchStationHistory(call, days) {
+    const initial = await fetchRbnSpotsUncached(call, days);
+    if (days.length < 2 || !needsTruncationRetry(initial, days)) return initial;
+    try {
+      const recovered = await readRbnByDay(call, days, false, async day => {
+        const part = await fetchRbnSpotsUncached(call, [day]);
+        if (!completeHistory(part, [day]) || part.days.length !== 1 || part.byUsIncluded === false) {
+          throw new Error('Incomplete RBN coverage for ' + day);
+        }
+        return { errors: [], ...part };
+      });
+      return { ...initial, ...recovered };
+    } catch (error) {
+      if (error.rbnBusy) throw error;
+      // Preserve usable partial data and its warning if a daily request fails.
+      return { ...initial, errors: [{ error: error.message }] };
+    }
+  }
+
   async function fetchRbnSpots(call, days) {
     const wanted = [...new Set(days || [])].sort();
     const dx = normalizeCallSafe(call);
@@ -623,7 +649,7 @@ export function createSpotsDataRuntime(deps = {}) {
       }
     }
     const data = await cachedHistory(prefix + wanted.join(','),
-      () => fetchRbnSpotsUncached(dx, wanted), complete, !wanted.length || wanted.some(day => day >= today));
+      () => fetchStationHistory(dx, wanted), complete, !wanted.length || wanted.some(day => day >= today));
     return structuredClone(data);
   }
 
@@ -747,9 +773,9 @@ export function createSpotsDataRuntime(deps = {}) {
         onProgress({retryingCalls:retry.length,total:wantedCalls.length*Math.ceil(wantedDays.length/2)});
         for(const smaller of parts)for(const [dx,result] of await readGroup(smaller,groupDays))results.set(dx,result);
       } else if(retry.length && groupDays.length>1){
-        const dx=group[0],pieces=[];
-        for(const day of groupDays)pieces.push((await readGroup([dx],[day])).get(dx));
-        results.set(dx, mergeDays(dx, pieces, ofUsOnly));
+        const dx = group[0];
+        results.set(dx, await readRbnByDay(dx, groupDays, ofUsOnly,
+          async day => (await readGroup([dx], [day])).get(dx)));
       }
       // A server without the filter-version acknowledgement returned whole-day data.
       // Keep its truncation flags through all recovery attempts before narrowing it.

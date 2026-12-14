@@ -26,11 +26,12 @@ export function validateBatch(data, calls, normalizeCall) {
   return results;
 }
 
+export function needsTruncationRetry(result, days, ofUsOnly = false) {
+  return coversDays(result, days) && isTruncated(result, ofUsOnly);
+}
+
 export function truncatedCalls(calls, results, days, ofUsOnly) {
-  return calls.filter(call => {
-    const result = results.get(call);
-    return coversDays(result, days) && isTruncated(result, ofUsOnly);
-  });
+  return calls.filter(call => needsTruncationRetry(results.get(call), days, ofUsOnly));
 }
 
 export function retryGroups(retry, results, maxSpots, originalSize) {

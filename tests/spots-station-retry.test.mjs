@@ -126,3 +126,45 @@ test('persistent station busy responses back off and leave manual retry availabl
   assert.equal(slot.rbnState.status, 'error');
   assert.equal(calls.mock.callCount(), 4);
 });
+
+test('station history replaces a capped response with complete daily results and caches it', async t => {
+  const days = ['20251129', '20251130'];
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', async url => {
+    const dates = new URL(url).searchParams.get('days').split(',');
+    requests.push(dates);
+    const capped = dates.length > 1;
+    return Response.json({
+      call: 'TEST', days: dates, errors: [], capPerSide: 1,
+      ofUsSpots: [], byUsSpots: [{day: dates[0]}], truncatedByUs: capped,
+      total: dates.length, totalByUs: dates.length, totalOfUs: 0
+    });
+  });
+  const runtime = createSpotsDataRuntime({normalizeCall: v => v, rbnProxyUrl: proxy});
+  const result = await runtime.fetchRbnSpots('TEST', days);
+  assert.deepEqual(result.byUsSpots, days.map(day => ({day})));
+  assert.equal(result.totalByUs, 2);
+  assert.equal(result.truncatedByUs, false);
+  assert.equal(result.capPerSide, 1);
+  await runtime.fetchRbnSpots('TEST', days);
+  assert.deepEqual(requests, [days, [days[0]], [days[1]]]);
+});
+
+test('failed or still capped daily recovery preserves partial station data without caching it', async t => {
+  const days = ['20251129', '20251130'];
+  let requests = 0;
+  t.mock.method(globalThis, 'fetch', async url => {
+    requests++;
+    const dates = new URL(url).searchParams.get('days').split(',');
+    if (requests === 2) throw new Error('Offline');
+    return Response.json({call: 'TEST', days: dates, errors: [], truncatedOfUs: true,
+      ofUsSpots: [{original: dates.length === 2}], byUsSpots: []});
+  });
+  const runtime = createSpotsDataRuntime({normalizeCall: v => v, rbnProxyUrl: proxy});
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const result = await runtime.fetchRbnSpots('TEST', days);
+    assert.equal(result.truncatedOfUs, true);
+    assert.deepEqual(result.ofUsSpots, [{original: true}]);
+  }
+  assert.equal(requests, 4);
+});

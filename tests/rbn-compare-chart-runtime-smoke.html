@@ -68,9 +68,6 @@
         resultEl.textContent = JSON.stringify(payload, null, 2);
       }
 
-      function normalizeSpotterBase(value) {
-        return String(value || '').trim().toUpperCase().replace(/\s+/g, '').replace(/-\d+$/, '');
-      }
 
       function normalizeBandToken(value) {
         return String(value || '').trim().toUpperCase();
@@ -219,7 +216,6 @@
           computeProportionalCaps: (entries) => entries,
           slotMarkerShape: (slotId) => (slotId === 'B' ? 'triangle' : 'circle'),
           slotLineDash: (slotId) => (slotId === 'B' ? [8, 6] : []),
-          normalizeSpotterBase,
           normalizeBandToken,
           formatBandLabel: (band) => String(band || '').trim().toUpperCase(),
           sortBands: (values) => Array.isArray(values) ? values.slice().sort() : [],
@@ -338,7 +334,6 @@
           computeProportionalCaps: (entries) => entries,
           slotMarkerShape: (slotId) => (slotId === 'B' ? 'triangle' : 'circle'),
           slotLineDash: (slotId) => (slotId === 'B' ? [8, 6] : []),
-          normalizeSpotterBase,
           normalizeBandToken,
           formatBandLabel: (band) => String(band || '').trim().toUpperCase(),
           sortBands: (values) => Array.isArray(values) ? values.slice().sort() : [],

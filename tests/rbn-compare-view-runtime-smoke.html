@@ -76,9 +76,6 @@
         return String(value || '').trim().toUpperCase();
       }
 
-      function normalizeSpotterBase(value) {
-        return normalizeCall(value).replace(/-\d+$/, '');
-      }
 
       function escapeHtml(value) {
         return String(value || '')
@@ -194,7 +191,6 @@
             AS: 'Asia',
             OC: 'Oceania'
           }[String(continent || '').trim().toUpperCase()] || String(continent || '').trim().toUpperCase()),
-          normalizeSpotterBase,
           formatNumberSh6: (value) => String(Number(value || 0)),
           renderReportIntroCard: (title, intro) => `<section class="report-intro"><h3>${escapeHtml(title)}</h3><p>${escapeHtml(intro)}</p></section>`,
           renderStateCard: (config) => `<section class="state-card"><h3>${escapeHtml(config.title || '')}</h3><p>${escapeHtml(config.message || '')}</p></section>`,

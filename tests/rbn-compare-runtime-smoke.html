@@ -196,7 +196,6 @@
           updateDataStatus: () => updateCalls.push('update'),
           bindSpotControls: (source) => bindSpotCalls.push(source),
           scheduleRbnCompareIndexBuild: (slotId) => indexBuildCalls.push(slotId),
-          normalizeSpotterBase: (value) => String(value || '').trim().toUpperCase().replace(/\s+/g, '').replace(/-\d+$/, ''),
           normalizeBandToken: (value) => String(value || '').trim().toUpperCase(),
           scheduleRbnCompareSignalDraw: () => drawCalls.push('draw'),
           copyRbnSignalCardImage: (button) => copyCalls.push(button.dataset.continent || ''),
@@ -215,7 +214,7 @@
               <button class="rbn-coach-nav" data-report="competitor_coach">Coach</button>
               <select class="rbn-signal-select" data-continent="NA">
                 <option value="K1ABC" selected>K1ABC</option>
-                <option value="W3LPL-1">W3LPL-1</option>
+                <option value="K1ABC-U">K1ABC-U</option>
               </select>
               <button class="rbn-signal-copy-btn" data-continent="NA">Copy</button>
               <button class="rbn-signal-reset-btn">Reset</button>
@@ -244,12 +243,12 @@
 
         const select = dom.viewContainer.querySelector('.rbn-signal-select');
         const canvas = dom.viewContainer.querySelector('.rbn-signal-canvas');
-        select.value = 'W3LPL-1';
+        select.value = 'K1ABC-U';
         select.dispatchEvent(new Event('change', { bubbles: true }));
         add(
           'Spotter selection updates state, canvas dataset, and redraw scheduling',
-          state.rbnCompareSignal?.selectedByContinent?.NA === 'W3LPL'
-            && canvas.dataset.spotter === 'W3LPL'
+          state.rbnCompareSignal?.selectedByContinent?.NA === 'K1ABC-U'
+            && canvas.dataset.spotter === 'K1ABC-U'
             && drawCalls.length >= 2,
           JSON.stringify({ selectedByContinent: state.rbnCompareSignal?.selectedByContinent, canvasSpotter: canvas.dataset.spotter, drawCalls: drawCalls.length })
         );
@@ -265,7 +264,7 @@
           'Reset zoom clears the stored zoom key and schedules a redraw',
           clearCalls.length === 1
             && clearCalls[0].chartType === 'rbn'
-            && clearCalls[0].key === 'rbn:NA:W3LPL:20M'
+            && clearCalls[0].key === 'rbn:NA:K1ABC-U:20M'
             && canvas.dataset.rbnDrawKey === '',
           JSON.stringify({ clearCalls, drawCalls: drawCalls.length, rbnDrawKey: canvas.dataset.rbnDrawKey })
         );

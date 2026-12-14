@@ -1,4 +1,4 @@
-import { receiverCall } from './receiver.js';
+import { receiverKey } from './receiver.js?v=6.9.0';
 import { mergeRbnSkimmerRankings } from './rbn-compare-model-runtime.js?v=6.9.0';
 import { contestDayOrigins } from '../compare/contest-days.js?v=6.9.0';
 
@@ -19,7 +19,6 @@ export function createRbnCompareViewRuntime(deps = {}) {
     buildRbnDayList,
     getRbnCompareRankingCached,
     continentLabel,
-    normalizeSpotterBase,
     formatNumberSh6,
     renderReportIntroCard,
     renderRbnRecommendationCallout,
@@ -100,7 +99,6 @@ export function createRbnCompareViewRuntime(deps = {}) {
     return String(value || '').trim().toUpperCase() || 'N/A';
   }
 
-  const normalizeSpotterBaseSafe = typeof normalizeSpotterBase === 'function' ? normalizeSpotterBase : receiverCall;
 
   function formatNumberSafe(value) {
     if (typeof formatNumberSh6 === 'function') return formatNumberSh6(value);
@@ -295,7 +293,7 @@ export function createRbnCompareViewRuntime(deps = {}) {
     }).sort((a, b) => (b.topCount - a.topCount) || (a.orderIndex - b.orderIndex)).map(({ continent, list }) => {
       const continentText = continentLabelSafe(continent) || continent;
       const continentHtml = escapeHtmlSafe(continentText);
-      const saved = normalizeSpotterBaseSafe(String(selections.selectedByContinent[continent] || '').trim());
+      const saved = receiverKey(String(selections.selectedByContinent[continent] || '').trim());
       const defaultSpotter = (list.length && saved && list.some((entry) => entry.spotter === saved)) ? saved : (list[0]?.spotter || '');
       if (defaultSpotter) selections.selectedByContinent[continent] = defaultSpotter;
       const options = list.length

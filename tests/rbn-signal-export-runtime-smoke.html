@@ -134,7 +134,6 @@
         const primaryBlob = new Blob(['primary'], { type: 'image/png' });
         const fallbackBlob = new Blob(['fallback'], { type: 'image/png' });
         const runtime = exportModule.createRbnSignalExportRuntime({
-          normalizeSpotterBase: (value) => String(value || '').trim().toUpperCase().replace(/\s+/g, '').replace(/-\d+$/, ''),
           sanitizeFilenameToken: (value) => String(value || '').trim().toLowerCase(),
           showOverlayNotice: (message, duration) => notices.push({ message, duration }),
           trackEvent: (name, params) => events.push({ name, params }),
@@ -179,7 +178,6 @@
         successRoot.remove();
 
         const fallbackRuntime = exportModule.createRbnSignalExportRuntime({
-          normalizeSpotterBase: (value) => String(value || '').trim().toUpperCase().replace(/\s+/g, '').replace(/-\d+$/, ''),
           sanitizeFilenameToken: (value) => String(value || '').trim().toLowerCase(),
           showOverlayNotice: (message, duration) => notices.push({ message, duration }),
           trackEvent: (name, params) => events.push({ name, params }),
@@ -204,7 +202,7 @@
           'copyRbnSignalCardImage falls back to html2canvas and download when clipboard copy is unavailable',
           fallbackCalls.some((entry) => entry.mode === 'html2canvas')
             && downloads.length === 1
-            && downloads[0].filename === 'rbn_compare_signal_na_w3lpl.png'
+            && downloads[0].filename === 'rbn_compare_signal_na_w3lpl-1.png'
             && events.at(-1)?.params?.method === 'download'
             && notices.at(-1)?.message === 'Clipboard image copy is not available, PNG downloaded instead.'
             && fallbackButton.disabled === false,
@@ -219,7 +217,7 @@
           '<canvas class="rbn-signal-canvas" data-slot="B"></canvas><span class="rbn-slot-chip-call">S53M</span>');
         await fallbackRuntime.copyRbnSignalCardImage(fallbackButton);
         add('Separate signal graph downloads identify the station and slot',
-          downloads.at(-1)?.filename === 'rbn_compare_signal_na_w3lpl_b_s53m.png');
+          downloads.at(-1)?.filename === 'rbn_compare_signal_na_w3lpl-1_b_s53m.png');
         fallbackRoot.remove();
 
         const missingRoot = document.createElement('div');

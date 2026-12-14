@@ -113,7 +113,6 @@
         const state = {};
         const runtime = runtimeModule.createCanvasZoomRuntime({
           getState: () => state,
-          normalizeSpotterBase: (value) => String(value || '').trim().toUpperCase().replace(/\s+/g, '').replace(/-\d+$/, ''),
           normalizeBandToken: (value) => String(value || '').trim().toUpperCase(),
           minDragPx: 6,
           minSpanMs: 100
@@ -162,7 +161,7 @@
         const spotsKey = runtime.getCanvasZoomKey(spotsCanvas, 'spots', '15M');
         add(
           'getCanvasZoomKey normalizes RBN and spots identities',
-          rbnKey === 'NA|W3LPL|20M' && spotsKey === 'B|rbn|15M',
+          rbnKey === 'NA|W3LPL-1|20M' && spotsKey === 'B|rbn|15M',
           JSON.stringify({ rbnKey, spotsKey })
         );
 

@@ -1,10 +1,9 @@
-import { receiverCall } from './receiver.js';
+import { receiverKey } from './receiver.js?v=6.9.0';
 const defaultHtml2CanvasUrl = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
 
 export function createRbnSignalExportRuntime(deps = {}) {
   const {
     canvasToBlobAsync,
-    normalizeSpotterBase,
     sanitizeFilenameToken,
     showOverlayNotice,
     trackEvent,
@@ -31,7 +30,6 @@ export function createRbnSignalExportRuntime(deps = {}) {
     return Promise.reject(new Error('canvasToBlobAsync unavailable'));
   }
 
-  const normalizeSpotterBaseSafe = typeof normalizeSpotterBase === 'function' ? normalizeSpotterBase : receiverCall;
 
   function sanitizeFilenameTokenSafe(value, fallback = 'item') {
     if (typeof sanitizeFilenameToken === 'function') return sanitizeFilenameToken(value, fallback);
@@ -345,7 +343,7 @@ export function createRbnSignalExportRuntime(deps = {}) {
     const prevLabel = labelEl ? labelEl.textContent : '';
     const continent = String(button.dataset.continent || '').trim().toUpperCase() || 'N/A';
     const select = card ? card.querySelector('.rbn-signal-select') : null;
-    const spotter = normalizeSpotterBaseSafe(String(select?.value || '').trim()) || 'spotter';
+    const spotter = receiverKey(String(select?.value || '').trim()) || 'spotter';
     const slot = body.querySelector('.rbn-signal-canvas')?.dataset.slot;
     const station = body.querySelector('.rbn-slot-chip-call')?.textContent || '';
     const stationSuffix = slot ? '_' + sanitizeFilenameTokenSafe([slot, station].filter(Boolean).join('_')) : '';

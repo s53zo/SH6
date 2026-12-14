@@ -1,4 +1,4 @@
-import { receiverCall } from './receiver.js';
+import { receiverKey } from './receiver.js?v=6.9.0';
 export function createRbnCompareRuntime(deps = {}) {
   const {
     getDom,
@@ -8,7 +8,6 @@ export function createRbnCompareRuntime(deps = {}) {
     updateDataStatus,
     bindSpotControls,
     scheduleRbnCompareIndexBuild,
-    normalizeSpotterBase,
     normalizeBandToken,
     scheduleRbnCompareSignalDraw,
     copyRbnSignalCardImage,
@@ -54,7 +53,6 @@ export function createRbnCompareRuntime(deps = {}) {
     if (typeof scheduleRbnCompareIndexBuild === 'function') scheduleRbnCompareIndexBuild(slotId, slot);
   }
 
-  const normalizeSpotterBaseSafe = typeof normalizeSpotterBase === 'function' ? normalizeSpotterBase : receiverCall;
 
   function normalizeBandTokenSafe(value) {
     if (typeof normalizeBandToken === 'function') return normalizeBandToken(value);
@@ -147,7 +145,7 @@ export function createRbnCompareRuntime(deps = {}) {
       select.addEventListener('change', () => {
         const store = ensureRbnCompareSignalState();
         const cont = String(select.dataset.continent || '').trim().toUpperCase() || 'N/A';
-        const value = normalizeSpotterBaseSafe(String(select.value || '').trim());
+        const value = receiverKey(String(select.value || '').trim());
         store.selectedByContinent[cont] = value;
         root.querySelectorAll('.rbn-signal-select').forEach(picker => {
           if (picker.dataset.continent !== select.dataset.continent) return;

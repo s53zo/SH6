@@ -1,6 +1,6 @@
-import { completeHistory, emptyHistory, mergeDays, retryGroups, truncatedCalls, validateBatch } from './rbn-batch.js';
-import { receiverCall } from './receiver.js';
-export { createSpotMultiplierMapper } from '../multipliers/spot-identity.js';
+import { completeHistory, emptyHistory, mergeDays, retryGroups, truncatedCalls, validateBatch } from './rbn-batch.js?v=6.9.0';
+import { receiverCall } from './receiver.js?v=6.9.0';
+export { createSpotMultiplierMapper } from '../multipliers/spot-identity.js?v=6.9.0';
 import { contestDayOrigins } from '../compare/contest-days.js?v=6.9.0';
 
 export function createSpotsDataRuntime(deps = {}) {
@@ -522,7 +522,7 @@ export function createSpotsDataRuntime(deps = {}) {
   function normalizeRbnSpot(raw) {
     if (!raw) return null;
     const spotterRaw = String(raw.spotterRaw || raw.spotter || '').trim();
-    const spotter = normalizeCallSafe(raw.spotter || receiverCall(spotterRaw));
+    const spotter = receiverCall(spotterRaw);
     const dxCall = normalizeCallSafe(raw.dxCall || '');
     const ts = Number(raw.ts);
     const freqKHz = raw.freqKHz != null ? Number(raw.freqKHz) : Number(raw.freq);

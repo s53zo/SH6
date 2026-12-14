@@ -1,4 +1,4 @@
-import { receiverCall } from './receiver.js';
+import { receiverKey } from './receiver.js?v=6.9.0';
 import { contestDayOrigins } from '../compare/contest-days.js?v=6.9.0';
 
 export function createRbnCompareChartRuntime(deps = {}) {
@@ -12,7 +12,6 @@ export function createRbnCompareChartRuntime(deps = {}) {
     computeProportionalCaps,
     slotMarkerShape,
     slotLineDash,
-    normalizeSpotterBase,
     normalizeBandToken,
     formatBandLabel,
     sortBands,
@@ -65,7 +64,6 @@ export function createRbnCompareChartRuntime(deps = {}) {
     return [];
   }
 
-  const normalizeSpotterBaseSafe = typeof normalizeSpotterBase === 'function' ? normalizeSpotterBase : receiverCall;
 
   function normalizeBandTokenSafe(value) {
     if (typeof normalizeBandToken === 'function') return normalizeBandToken(value);
@@ -415,7 +413,7 @@ export function createRbnCompareChartRuntime(deps = {}) {
 
     canvases.forEach((canvas) => {
       const continent = String(canvas.dataset.continent || '').trim().toUpperCase() || 'N/A';
-      const selectedSpotter = normalizeSpotterBaseSafe(String(canvas.dataset.spotter || '').trim());
+      const selectedSpotter = receiverKey(String(canvas.dataset.spotter || '').trim());
       const card = canvas.closest('.rbn-signal-card');
       const legendBandsNode = card ? card.querySelector('.rbn-signal-legend-bands') : null;
       const metaNode = card ? card.querySelector('.rbn-signal-meta') : null;

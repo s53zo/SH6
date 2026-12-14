@@ -72,9 +72,6 @@
         return String(value || '').trim().toUpperCase().replace(/\s+/g, '');
       }
 
-      function normalizeSpotterBase(value) {
-        return normalizeCall(value).replace(/-\d+$/, '');
-      }
 
       function normalizeBandToken(value) {
         return String(value || '').trim().toUpperCase();
@@ -177,7 +174,7 @@
             status: 'ready',
             raw: {
               ofUsSpots: [
-                { spotter: 'W3LPL-1', band: '20M', ts: Date.UTC(2025, 10, 16, 10, 0, 0), snr: 12 },
+                { spotterRaw: 'W3LPL-1', spotter: 'W3LPL', band: '20M', ts: Date.UTC(2025, 10, 16, 10, 0, 0), snr: 12 },
                 { spotter: 'W3LPL', band: '20M', ts: Date.UTC(2025, 10, 16, 10, 5, 0), snr: 18 },
                 { spotter: 'K1TTT', band: '20M', ts: Date.UTC(2025, 10, 16, 10, 10, 0), snr: 10 },
                 { spotter: 'EI0A', band: '20M', ts: Date.UTC(2025, 10, 16, 10, 15, 0), snr: 21 },
@@ -198,10 +195,9 @@
           getState: () => state,
           getActiveCompareSlots: () => loadedSlots,
           getActiveReportId: () => 'rbn_compare_signal',
-          lookupPrefix: (call) => prefixByCall.get(normalizeSpotterBase(call)) || null,
+          lookupPrefix: (call) => prefixByCall.get(normalizeCall(call)) || null,
           baseCall: (call) => normalizeCall(call).split('/')[0],
           normalizeContinent: (value) => String(value || '').trim().toUpperCase(),
-          normalizeSpotterBase,
           normalizeBandToken,
           escapeAttr,
           escapeHtml,

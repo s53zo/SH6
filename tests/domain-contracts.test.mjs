@@ -61,7 +61,16 @@ for (const scope of ['once_total', 'per_band', 'per_mode', 'per_band_per_mode'])
   assert.equal(rows.length, 1);
   assert.equal(rows[0].entityKey, 'S53');
   assert.equal(rows[0].scopeKey, engine.multiplierScopeKey(scope, '20M', 'CW'));
-  assert.equal(projection(scope, rows).length, 0);
+  const rule = {
+    id: 'wpx-test', qso_points: { model: 'fixed', rules: [{ points: 1 }] },
+    multipliers: { model: 'single_group', groups: ['wpx_prefix'], counting_scope: scope }
+  };
+  const qsos = [{ call: spot.dxCall, band: spot.band, mode: spot.mode, ts: 1, country: 'Slovenia', continent: 'EU' }];
+  const points = engine.computeRuleQsoPoints(rule, qsos, {}, new Set());
+  const { credits } = engine.computeRuleMultipliers(rule, qsos, {}, points, new Set());
+  assert.equal(credits.length, 1);
+  assert.equal(projection(scope, credits).length, 0);
+  assert.equal(projection(scope, [{ ...credits[0], entityKey: 'OTHER' }]).length, 1);
 }
 assert.equal(projection('per_hf_band_group')[0].scopeKey, 'HIGH_HF');
 assert.equal(engine.multiplierScopeKey('per_hf_band_group', '20M'), 'HIGH');
@@ -80,3 +89,20 @@ for (const alias of ['valid_qso_zero_points', 'valid_qso_allow_zero_point', 'val
 }
 assert.equal(ui.describeMultiplierCreditPolicy(''), 'N/A');
 assert.match(ui.describeMultiplierCreditPolicy('unknown'), /Only positive-point/);
+
+const { createSpotsDataRuntime } = await import('../modules/spots/data-runtime.js');
+const { createRbnCompareModelRuntime } = await import('../modules/spots/rbn-compare-model-runtime.js');
+const { normalizeRbnSpot } = createSpotsDataRuntime();
+const ofUsSpots = ['K1ABC-U-1', 'K1ABC-2', 'K1ABC-12-3'].map(spotterRaw =>
+  normalizeRbnSpot({ spotterRaw, spotter: receiverCall(spotterRaw), dxCall: 'S53F', ts: 1, snr: 12, band: '20M' })
+);
+const slot = { rbnState: { status: 'ready', raw: { ofUsSpots } } };
+let ready;
+const built = new Promise(resolve => { ready = resolve; });
+const model = createRbnCompareModelRuntime({ scheduleRbnCompareSignalDraw: ready });
+model.scheduleRbnCompareIndexBuild('A', slot);
+await built;
+const index = model.getRbnCompareIndexCached('A', slot);
+const ranking = model.buildRbnCompareRankingFromIndex('A', slot, '20M', index);
+assert.deepEqual([...ranking.byContinent.values()].flat().map(row => [row.spotter, row.count]).sort(),
+  [['K1ABC', 1], ['K1ABC-12', 1], ['K1ABC-U', 1]]);

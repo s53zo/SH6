@@ -1,4 +1,4 @@
-import { receiverCall } from './receiver.js';
+import { receiverKey } from './receiver.js?v=6.9.0';
 export function mergeRbnSkimmerRankings(rankings) {
   const available = rankings.filter(Boolean);
   if (available.length < 2) return available[0] || null;
@@ -27,7 +27,6 @@ export function createRbnCompareModelRuntime(deps = {}) {
     lookupPrefix,
     baseCall,
     normalizeContinent,
-    normalizeSpotterBase,
     normalizeBandToken,
     escapeAttr,
     escapeHtml,
@@ -72,7 +71,6 @@ export function createRbnCompareModelRuntime(deps = {}) {
     return String(value || '').trim().toUpperCase();
   }
 
-  const normalizeSpotterBaseSafe = typeof normalizeSpotterBase === 'function' ? normalizeSpotterBase : receiverCall;
 
   function normalizeBandTokenSafe(value) {
     if (typeof normalizeBandToken === 'function') return normalizeBandToken(value);
@@ -136,7 +134,7 @@ export function createRbnCompareModelRuntime(deps = {}) {
   }
 
   function resolveSpotterContinent(spotterCall) {
-    const key = normalizeSpotterBaseSafe(spotterCall || '');
+    const key = receiverKey(spotterCall || '');
     const prefix = key ? (lookupPrefixSafe(key) || lookupPrefixSafe(baseCallSafe(key))) : null;
     return normalizeContinentSafe(prefix?.continent || '') || 'N/A';
   }
@@ -233,7 +231,7 @@ export function createRbnCompareModelRuntime(deps = {}) {
   function appendSpotToIndex(bySpotter, spot) {
     if (!spot || !spot.spotter) return;
     if (!Number.isFinite(spot.ts) || !Number.isFinite(spot.snr)) return;
-    const spotter = normalizeSpotterBaseSafe(spot.spotter);
+    const spotter = receiverKey(spot.spotter);
     if (!spotter) return;
     const band = normalizeBandTokenSafe(spot.band || '') || '';
     let entry = bySpotter.get(spotter);
@@ -391,7 +389,7 @@ export function createRbnCompareModelRuntime(deps = {}) {
         }
         return;
       }
-      const saved = normalizeSpotterBaseSafe(String(selections.selectedByContinent[continent] || '').trim());
+      const saved = receiverKey(String(selections.selectedByContinent[continent] || '').trim());
       const defaultSpotter = saved && list.some((entry) => entry.spotter === saved) ? saved : list[0].spotter;
       selections.selectedByContinent[continent] = defaultSpotter;
       select.disabled = false;

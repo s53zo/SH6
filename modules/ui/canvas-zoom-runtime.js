@@ -1,8 +1,7 @@
-import { receiverCall } from '../spots/receiver.js';
+import { receiverKey } from '../spots/receiver.js?v=6.9.0';
 export function createCanvasZoomRuntime(deps = {}) {
   const {
     getState,
-    normalizeSpotterBase,
     normalizeBandToken,
     minDragPx = 8,
     minSpanMs = 5 * 60 * 1000
@@ -21,7 +20,6 @@ export function createCanvasZoomRuntime(deps = {}) {
     return getState?.() || {};
   }
 
-  const normalizeSpotterBaseSafe = typeof normalizeSpotterBase === 'function' ? normalizeSpotterBase : receiverCall;
 
   function normalizeBandTokenSafe(value) {
     if (typeof normalizeBandToken === 'function') return normalizeBandToken(value);
@@ -56,7 +54,7 @@ export function createCanvasZoomRuntime(deps = {}) {
     if (!isCanvasElement(canvas)) return '';
     if (chartType === 'rbn') {
       const continent = String(canvas.dataset.continent || '').trim().toUpperCase() || 'N/A';
-      const spotter = normalizeSpotterBaseSafe(String(canvas.dataset.spotter || '').trim()) || 'none';
+      const spotter = receiverKey(String(canvas.dataset.spotter || '').trim()) || 'none';
       return `${continent}|${spotter}|${bandKey || 'ALL'}`;
     }
     const slot = String(canvas.dataset.slot || '').trim().toUpperCase() || 'A';

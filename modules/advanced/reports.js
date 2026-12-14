@@ -15,15 +15,15 @@ import {
   survival,
   eligibleRepeats,
   planHours
-} from './model.js?v=6.8.4';
+} from './model.js?v=6.9.0';
 import {
   transmissionMode,
   matchSignals,
   signalsByDirection,
   openingWindows,
   spotImpact
-} from './evidence.js?v=6.8.4';
-import { escape, utc, radio, signed, number, metrics, note, select, action } from './display.js?v=6.8.4';
+} from './evidence.js?v=6.9.0';
+import { escape, utc, radio, signed, number, metrics, note, select, action } from './display.js?v=6.9.0';
 
 const pct = (n) => (Number.isFinite(n) ? number(100 * n) + '%' : '—');
 const duration = (a, b) => Math.round((b - a) / minute);
@@ -94,14 +94,48 @@ function gap({ a, b, settings, ui }) {
   );
 }
 
+function callDistribution(matches, side, primary, reference) {
+  const groups = group(matches, (row) => row.side);
+  const items = [
+    ['', 'All calls', matches.length],
+    ['Both', 'Both', groups.get('Both')?.length || 0],
+    ['Primary only', primary + ' only', groups.get('Primary only')?.length || 0],
+    ['Reference only', reference + ' only', groups.get('Reference only')?.length || 0]
+  ];
+  const buttons = items
+    .map(
+      ([value, label, count]) =>
+        `<button type="button" data-call-side="${value}" aria-pressed="${side === value}">${escape(label)} <b>${number(count)}</b></button>`
+    )
+    .join('');
+  // Round cumulative boundaries so that the display always contains exactly 100 tiles.
+  let total = 0;
+  let previous = 0;
+  const tiles = items
+    .slice(1)
+    .map(([value, , count]) => {
+      total += count;
+      const end = Math.round((100 * total) / (matches.length || 1));
+      const cells = `<i data-group="${value}" class="${side && side !== value ? 'dim' : ''}"></i>`.repeat(
+        end - previous
+      );
+      previous = end;
+      return cells;
+    })
+    .join('');
+  return `<div class="call-distribution no-print">
+    <div role="group" aria-label="Filter calls across all bands">${buttons}</div>
+    <div class="call-tiles" aria-hidden="true" title="Each square represents about 1% of matching calls">${tiles}</div>
+  </div>`;
+}
+
 function common({ a, b, ui, settings, bands }) {
   const byBand = settings.key === 'band';
   const rows = overlap(a.rows, b.rows, byBand);
   const categories = group(rows, (r) => r.side);
   const allCalls = !byBand && !settings.band ? rows : overlap(a.source.dated, b.source.dated, false);
-  const selected = allCalls.filter(
-    (r) => (!settings.side || settings.side === r.side) && r.call.includes(settings.search)
-  );
+  const matches = allCalls.filter((r) => r.call.includes(settings.search));
+  const selected = settings.side ? matches.filter((r) => settings.side === r.side) : matches;
   const stats = ['Primary only', 'Both', 'Reference only'].map((side) => [
     side,
     number(categories.get(side)?.length || 0)
@@ -154,6 +188,7 @@ function common({ a, b, ui, settings, bands }) {
     note(
       'The table below combines all bands by exact logged call, including portable prefixes and suffixes. Select a column heading to sort. A positive delay means the primary worked the call first. Repeats appear in contact details.'
     ) +
+    callDistribution(matches, settings.side, a.call, b.call) +
     `<div class="adv-controls">${select('side', 'Show', [['', 'All calls'], 'Both', 'Primary only', 'Reference only'], settings.side)}
       <form data-adv-search><label>Call <input name="search" value="${escape(settings.search)}" type="search"></label> <button type="submit">Search</button></form></div>` +
     ui.table(

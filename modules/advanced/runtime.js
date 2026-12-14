@@ -1,9 +1,9 @@
-import { analyzeSlot, comparable } from './model.js?v=6.8.4';
-import { validSpots, predictionSamples } from './evidence.js?v=6.8.4';
-import { reports } from './reports.js?v=6.8.4';
-import { mountReplay } from './replay.js?v=6.8.4';
-import { createDisplay, escape, action, select, note } from './display.js?v=6.8.4';
-import { createPropagationClient } from '../propagation.js?v=6.8.4';
+import { analyzeSlot, comparable } from './model.js?v=6.9.0';
+import { validSpots, predictionSamples } from './evidence.js?v=6.9.0';
+import { reports } from './reports.js?v=6.9.0';
+import { mountReplay } from './replay.js?v=6.9.0';
+import { createDisplay, escape, action, select, note } from './display.js?v=6.9.0';
+import { createPropagationClient } from '../propagation.js?v=6.9.0';
 
 const requiredPeer = new Set(['gap', 'overlap', 'signal']);
 const optionalPeer = new Set(['openings', 'changes', 'survival', 'map', 'plan']);
@@ -304,9 +304,14 @@ export function createAdvancedReports(api) {
     const settings = ctx.settings;
     ctx.ui.mount(root);
     if (focus?.reportId === reportId && root.ownerDocument.activeElement === root.ownerDocument.body) {
-      const control = focus.name
-        ? [...root.querySelectorAll('[data-adv-setting]')].find((el) => el.dataset.advSetting === focus.name)
-        : root.querySelector('[data-adv-search] input');
+      const control =
+        focus.name === 'callSide'
+          ? root.querySelector('[data-call-side][aria-pressed="true"]')
+          : focus.name
+            ? [...root.querySelectorAll('[data-adv-setting]')].find(
+                (el) => el.dataset.advSetting === focus.name
+              )
+            : root.querySelector('[data-adv-search] input');
       control?.focus({ preventScroll: true });
     }
     const status = root.querySelector('[data-adv-predictions]');
@@ -348,6 +353,13 @@ export function createAdvancedReports(api) {
       refresh();
     };
     root.onclick = (event) => {
+      const filter = event.target.closest('[data-call-side]');
+      if (filter?.dataset.callSide != null && active === ctx) {
+        settings.side = filter.dataset.callSide;
+        restoreFocus = { reportId, name: 'callSide' };
+        refresh('callSide');
+        return;
+      }
       const button = event.target.closest('[data-adv-action]');
       if (!button || active !== ctx) return;
       const name = button.dataset.advAction;
@@ -362,5 +374,13 @@ export function createAdvancedReports(api) {
       }
     };
   }
-  return { render, bind };
+  function activityLogs(reportId) {
+    if (active?.reportId !== reportId || !active.logs) return [];
+    return active.logs.map((log) => ({
+      name: log.call,
+      rows: log.rows,
+      range: { minTs: log.start, maxTs: log.end }
+    }));
+  }
+  return { render, bind, activityLogs };
 }

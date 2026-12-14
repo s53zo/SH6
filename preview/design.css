@@ -1028,7 +1028,7 @@ body.studio .app-layout-shell .content {
   color: var(--muted);
 }
 /* Radio charts retain their original white canvas and dark axis labels. */
-.studio #viewContainer .radio-series-legend {
+.studio #viewContainer :is(.radio-series-legend, .radio-timeline-figure) {
   color: #173a5e;
 }
 .studio[data-shade='dark'] #loadPanel .analysis-mode-diff-hint {
@@ -1399,5 +1399,608 @@ body[data-look='classic'] .studio-scrim {
     padding: 5px;
     text-align: center;
     white-space: normal;
+  }
+}
+
+/* Analytics report workspace */
+@media screen {
+  body.studio[data-look='analytics'] {
+    --radius: 18px;
+    --series-orange: #e37d38;
+    --series-teal: #12a68b;
+    --series-purple: #a16ae1;
+    --shadow: 0 6px 24px #172f4708;
+    font-variant-numeric: tabular-nums;
+  }
+  .studio[data-look='analytics'] {
+    & .studio-bar,
+    & .sidebar {
+      box-shadow: none;
+    }
+    & #navList [data-index] {
+      border-radius: 9px;
+    }
+    & #bandRibbon,
+    & #radioFilterRibbon {
+      flex-wrap: wrap;
+      background: var(--card);
+      border: 1px solid var(--line);
+      padding: 4px;
+      border-radius: 13px;
+      max-width: 100%;
+    }
+    & :is(.band-label, .radio-filter-label) {
+      padding-inline-start: 9px;
+    }
+    & #bandRibbon .band-pill,
+    & #radioFilterRibbon .radio-pill {
+      border-radius: 9px;
+    }
+    & .activity-header,
+    & .metrics,
+    & #viewContainer .adv-metrics {
+      color: var(--ink);
+      background: var(--card);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      border-radius: 20px;
+    }
+    & .activity-header {
+      order: -2;
+      padding: 20px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0 14px;
+    }
+    & .activity-header #viewTitle {
+      color: var(--ink);
+      font-size: clamp(22px, 2.1vw, 32px);
+      line-height: 1.16;
+    }
+    & .activity-toggle {
+      color: var(--ink);
+      background: transparent;
+      border: 1px solid var(--column);
+      border-radius: 11px;
+      font: 550 13px var(--face);
+      padding: 8px 13px;
+      cursor: pointer;
+    }
+    & .activity-toggle:hover {
+      background: var(--soft);
+    }
+    & .activity-toggle::after {
+      content: '';
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border: solid currentColor;
+      border-width: 1.5px 1.5px 0 0;
+      transform: rotate(-45deg);
+      margin: 0 0 0 12px;
+    }
+    & .activity-toggle[aria-expanded='false']::after {
+      transform: translateY(-3px) rotate(135deg);
+    }
+    & #activity-detail {
+      grid-column: 1/-1;
+      display: grid;
+      grid-template-rows: 1fr;
+    }
+    & .activity-toggle[aria-expanded='false'] + #activity-detail {
+      grid-template-rows: 0fr;
+    }
+    & .activity-inner {
+      overflow: hidden;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    & .activity-stations {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 24px;
+      padding-top: 10px;
+    }
+    & .activity-stations span {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    & .activity-stations b {
+      color: var(--accent);
+      font-size: 17px;
+    }
+    & .activity-stations span:not(:first-child) b {
+      color: var(--ink);
+    }
+    & .activity-stations span::before {
+      content: '';
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: currentColor;
+      color: var(--accent);
+    }
+    & .activity-stations span:nth-child(2)::before {
+      color: var(--series-orange);
+    }
+    & .activity-stations span:nth-child(3)::before {
+      color: var(--series-teal);
+    }
+    & .activity-stations span:nth-child(4)::before {
+      color: var(--series-purple);
+    }
+    & .activity-plot {
+      position: relative;
+      flex: 0 0 32%;
+      min-width: 250px;
+      margin-top: 10px;
+      text-align: right;
+      font-size: 11px;
+    }
+    & .activity-plot canvas {
+      display: block;
+      width: 100%;
+      height: 38px;
+      margin-bottom: 4px;
+      cursor: crosshair;
+    }
+    & .activity-plot:has(canvas:is(:hover, :focus))::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: var(--cursor);
+      height: 38px;
+      border-left: 1px solid var(--ink);
+      pointer-events: none;
+    }
+    & .pane {
+      box-shadow: var(--shadow);
+    }
+    & .pane-head h2 {
+      letter-spacing: -0.6px;
+    }
+    & #viewContainer {
+      &
+        :is(
+          .gradient,
+          .rates-header,
+          .rates-cell,
+          .rates-row,
+          .rates-grid,
+          .radio-context-details,
+          .operator-card,
+          .summary-card,
+          .compare-workspace,
+          .report-intro-card,
+          .operating-time-summary,
+          .compare-settings,
+          .report-more,
+          .multiplier-overview-panel,
+          .cqww-ms-audit,
+          .radio-summary,
+          .log-integrity-review,
+          .log-panel,
+          .state-card,
+          .export-panel,
+          .log-propagation-controls
+        ) {
+        background: var(--card);
+        border-color: var(--line);
+        color: var(--ink);
+        text-shadow: none;
+        box-shadow: none;
+      }
+      & .gradient {
+        border-bottom: 1px solid var(--line);
+        padding: 12px 16px;
+        font: 600 14px var(--face);
+        letter-spacing: 0;
+        text-transform: none;
+      }
+      & .gradient :is(a, button.sort-link) {
+        color: var(--accent);
+      }
+      & .gradient :is(th, td) {
+        color: var(--ink);
+      }
+      &
+        :is(
+          .table-wrap,
+          .chart-card,
+          .compare-panel,
+          .log-controls,
+          .report-jumpbar,
+          .adv-scroll,
+          .report-more,
+          .operator-card,
+          .radio-context-details,
+          .export-panel,
+          .summary-card,
+          .state-card
+        ) {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        box-shadow: var(--shadow);
+        background-color: var(--card);
+      }
+      & table.mtc {
+        border-radius: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+      & :is(.thc, thead) :is(th, td):not([style*='background']) {
+        background: var(--soft);
+        color: var(--ink);
+        text-shadow: none;
+        font-weight: 650;
+      }
+      & :is(.td0, .td1) {
+        background: var(--card);
+      }
+      & tr:is(.td0, .td1):hover > td:not([style*='background']) {
+        background: var(--tint);
+      }
+      & .rates-grid {
+        border-radius: 12px;
+        overflow: auto;
+        font-size: 13px;
+      }
+      & .rates-grid .rates-header {
+        background: var(--soft);
+        font-weight: 650;
+      }
+      & .rates-grid .rates-cell {
+        background: transparent;
+        color: var(--ink);
+      }
+      & .rates-grid .rates-row {
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        padding-block: 10px;
+      }
+      & .rates-grid .rates-row:hover {
+        background: var(--tint);
+      }
+      & .rates-grid .rates-row .rates-cell::before {
+        color: var(--muted);
+      }
+      & .rates-grid:not(.rates-grid-operators) :is(.rates-header, .rates-row) {
+        grid-template-columns: repeat(4, 1fr) 1.55fr 1fr 1.55fr 1fr;
+      }
+      & .rates-grid-operators :is(.rates-header, .rates-row) {
+        grid-template-columns: repeat(9, 1fr);
+      }
+      @media (max-width: 760px) {
+        & .rates-grid .rates-row,
+        & .rates-grid:not(.rates-grid-operators) .rates-row {
+          grid-template-columns: 1fr 1fr;
+        }
+        & .rates-grid .rates-row .rates-cell::before {
+          display: block;
+          font-weight: 600;
+        }
+      }
+      & .bar-row {
+        gap: 12px;
+        padding: 8px 18px;
+        font-size: 14px;
+      }
+      & .bar-row .bar-label {
+        width: 20%;
+        min-width: 60px;
+        overflow-wrap: anywhere;
+      }
+      & .bar-row .bar-value {
+        min-width: 54px;
+        color: var(--ink);
+      }
+      & .bar-track {
+        max-width: none;
+        flex: 1;
+        background: var(--soft);
+        border: none;
+        height: 13px;
+        border-radius: 6px;
+      }
+      & .bar-track .bar {
+        width: var(--share) !important;
+        min-width: 0;
+        background: var(--accent);
+        border-radius: 6px;
+      }
+      & .sum:not([style*='background']) {
+        background: var(--accent);
+        border-radius: 3px;
+      }
+      & .radio-summary,
+      & .radio-breakdown {
+        border-radius: 14px;
+        padding: 14px;
+      }
+      & .radio-summary h3 {
+        margin-top: 0;
+      }
+      & .radio-summary table.mtc {
+        width: 100%;
+      }
+      & .log-propagation-controls {
+        border-radius: 12px;
+        padding: 10px;
+      }
+      & .multiplier-overview-panel,
+      & .mult-op-section,
+      & .spots-controls,
+      & .spot-hunter-controls {
+        padding: 16px;
+        background: var(--card);
+        color: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+      }
+      &
+        :is(
+          .multiplier-overview-controls,
+          .mult-op-report,
+          .spots-controls,
+          .spot-hunter-controls,
+          .export-actions,
+          .radio-breakdown
+        )
+        :is(select, button:not(.multiplier-qso-link)),
+      & :is(.multiplier-overview-csv, [data-mult-view], .radio-csv-export) {
+        font: 550 13px var(--face);
+        color: var(--ink);
+        background: var(--card);
+        padding: 7px 11px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        cursor: pointer;
+      }
+      & [data-mult-view][aria-selected='true'] {
+        background: var(--tint);
+        color: var(--accent);
+      }
+      & .multiplier-chart svg[role='img'] {
+        border-radius: 12px;
+      }
+      & .call-distribution {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        padding: 14px 18px;
+        border-radius: 16px;
+        box-sizing: border-box;
+        width: 100%;
+      }
+      & .call-distribution [role='group'] {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      & .call-distribution button {
+        display: grid;
+        gap: 4px;
+        text-align: left;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 10px;
+        color: var(--muted);
+        padding: 8px 12px;
+        font: 500 13px var(--face);
+      }
+      & .call-distribution button:is(:hover, [aria-pressed='true']) {
+        background: var(--tint);
+        border-color: var(--accent);
+      }
+      & .call-distribution b {
+        font-size: 20px;
+        color: var(--ink);
+      }
+      & .call-tiles {
+        display: grid;
+        grid-template-columns: repeat(20, 1fr);
+        gap: 3px;
+        width: min(100%, 240px);
+      }
+      & .call-tiles i {
+        aspect-ratio: 1;
+        border-radius: 2px;
+        background: currentColor;
+      }
+      & .call-tiles i.dim {
+        opacity: 0.2;
+      }
+      & :is([data-group='Both'], [data-call-side='Both'] b) {
+        color: var(--accent);
+      }
+      & [data-call-side]:not([data-call-side='']) b::before {
+        content: '';
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        margin-right: 6px;
+        border-radius: 2px;
+        background: currentColor;
+      }
+      & [data-call-side='Primary only'] b::before,
+      & [data-group='Primary only'] {
+        color: var(--series-orange);
+      }
+      & [data-call-side='Reference only'] b::before,
+      & [data-group='Reference only'] {
+        color: var(--series-teal);
+      }
+      & label:has([data-adv-setting='side']) {
+        display: none;
+      }
+      & .adv-table {
+        width: 100%;
+      }
+      & .adv-scroll table.mtc,
+      & .chart-card table.mtc {
+        width: 100% !important;
+      }
+      & .adv-scroll .table-wrap {
+        width: 100%;
+        border: 0;
+        box-shadow: none;
+      }
+      & .adv-scroll :is(td, th) {
+        padding: 9px 13px;
+        font-size: 13px;
+      }
+      & .adv-detail {
+        color: var(--accent);
+        font-weight: 650;
+      }
+      & .adv-metrics {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 18px 22px;
+        gap: 14px 36px;
+      }
+      & .adv-metrics dt {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      & .adv-metrics dd {
+        color: var(--ink);
+        font-size: 23px;
+        letter-spacing: -0.6px;
+      }
+      & .adv-metrics > div:first-child dd {
+        color: var(--accent);
+      }
+      & .adv-controls {
+        color: var(--muted);
+        max-width: 100%;
+      }
+      & .adv-note {
+        color: var(--muted);
+      }
+      &
+        :is(.adv-controls, .adv-pages, .advanced-report, .log-controls, .chart-mode-controls, .report-jumpbar)
+        :is(
+          select,
+          input:not([type='range'], [type='checkbox'], [type='radio']),
+          button:not(.adv-sort, .adv-detail, [data-call-side])
+        ) {
+        background: var(--card);
+        color: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        padding: 7px 10px;
+        font: 550 13px var(--face);
+        box-shadow: none;
+      }
+      & .advanced-report button {
+        cursor: pointer;
+      }
+      & .advanced-report button:disabled {
+        cursor: default;
+      }
+      & .adv-controls button[data-replay-play],
+      & .chart-mode-controls .chart-mode-btn.active,
+      & .log-controls .log-page.active {
+        background: var(--tint);
+        color: var(--accent);
+      }
+      & [data-replay] {
+        width: 100%;
+      }
+      & [data-replay] svg {
+        border-radius: 16px;
+      }
+      & input[type='range'] {
+        accent-color: var(--accent);
+      }
+      & .compare-head {
+        border-bottom: 1px solid var(--line);
+      }
+      & .compare-slot-call {
+        color: var(--ink);
+        font-weight: 700;
+      }
+      & .compare-slot-badge {
+        background: var(--tint);
+        color: var(--accent);
+      }
+    }
+  }
+  @media (max-width: 700px) {
+    .studio[data-look='analytics'] {
+      & .activity-header {
+        padding: 15px;
+        gap: 0 8px;
+      }
+      & .activity-toggle {
+        font-size: 12px;
+        padding: 7px;
+      }
+      & .activity-inner {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+      }
+      & .activity-plot {
+        min-width: 0;
+        flex: auto;
+      }
+      & #viewContainer .adv-metrics {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      & #viewContainer .adv-scroll :is(td, th) {
+        padding: 7px;
+      }
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .studio[data-look='analytics'] {
+      & #activity-detail {
+        transition: grid-template-rows 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      & .activity-toggle::after {
+        transition: transform 0.24s;
+      }
+      &
+        :is(
+          .metric b,
+          .nav-item-label,
+          .band-pill,
+          .radio-pill,
+          .adv-detail,
+          .activity-toggle,
+          .go,
+          .button
+        ) {
+        transition:
+          background-color 0.16s,
+          color 0.16s,
+          box-shadow 0.16s;
+      }
+      & :is(.band-stat, .country-stat, .pane) {
+        transition:
+          box-shadow 0.2s,
+          background-color 0.2s;
+      }
+      & :is(.band-stat, .country-stat):hover {
+        background: var(--soft);
+      }
+      & .pane:hover {
+        box-shadow: 0 8px 24px #172f4710;
+      }
+    }
   }
 }

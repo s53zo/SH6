@@ -1,5 +1,6 @@
-import { icon } from './icons.js?v=6.8.4';
-import { land } from './land.js?v=6.8.4';
+import { createReportDesign } from './reports.js?v=6.9.0';
+import { icon } from './icons.js?v=6.9.0';
+import { land } from './land.js?v=6.9.0';
 
 const number = (value) => Math.round(value).toLocaleString('en-US');
 const hour = 3600000;
@@ -162,6 +163,7 @@ function map(m) {
 
 export function createPreview(api) {
   const { state, escapeHtml: esc, setActiveReportById: go } = api;
+  const reportDesign = createReportDesign(api);
   const requested = api.concept?.toLowerCase();
   let concept = ['current', 'classic'].includes(requested)
       ? 'classic'
@@ -265,7 +267,7 @@ export function createPreview(api) {
     }
     const sheet = document.createElement('link');
     sheet.rel = 'stylesheet';
-    sheet.href = './preview/design.css?v=6.8.4';
+    sheet.href = './preview/design.css?v=6.9.0';
     await new Promise((resolve, reject) => {
       sheet.onload = resolve;
       sheet.onerror = reject;
@@ -298,6 +300,7 @@ export function createPreview(api) {
     select('#shade').onclick = () => {
       dark = !dark;
       appearance();
+      if (select('.activity-header')) reportDesign.render(body.dataset.page, true);
     };
     document.querySelectorAll('[data-design]').forEach(
       (button) =>
@@ -336,6 +339,7 @@ export function createPreview(api) {
   function restoreClassic() {
     if (!select('#design-choices')) return;
     concept = 'classic';
+    reportDesign.reset();
     appearance();
     select('#design-choices').remove();
     select('.studio-bar').remove();
@@ -416,7 +420,8 @@ export function createPreview(api) {
   }
 
   function bind(reportId) {
-    if (!usesDashboard()) return;
+    if (!usesDashboard()) return reportDesign.reset();
+    reportDesign.render(reportId, concept === 'analytics');
     body.dataset.page = reportId;
     const meta = state.derived?.contestMeta;
     select('#contest-name').textContent =

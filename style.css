@@ -7252,6 +7252,9 @@ body:has(#viewContainer [data-advanced]) :is(#bandRibbon, #radioFilterRibbon) {
   color: var(--ink, #17385c);
   font-size: 13px;
 }
+.call-distribution {
+  display: none;
+}
 .advanced-report {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

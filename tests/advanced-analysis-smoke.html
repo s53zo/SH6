@@ -185,6 +185,11 @@
               'Band count incorrect'
             );
           }
+          const both = view().querySelector('[data-call-side="Both"]');
+          check(both.querySelector('b').textContent === '10', 'All-band comparison count incorrect');
+          both.click();
+          await wait(() => view()?.querySelector('[data-call-side="Both"][aria-pressed="true"]'));
+          check(view().querySelector('[data-adv-setting="side"]').value === 'Both', 'Lost callsign filter');
           const report = view();
           for (const design of ['classic', 'minimalistic', 'analytics']) {
             one('[data-design="' + design + '"]').click();

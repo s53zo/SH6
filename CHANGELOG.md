@@ -2,6 +2,13 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.9.0 (2026-12-14)
+
+- Analytics adds collapsible UTC activity charts, keyboard navigation and station comparisons in the original blue palette.
+- Updated report tables, charts and controls adapt to mobile screens and light or dark mode.
+- Filter the all-band callsign table by shared or exclusive calls and see their proportions in a 100-square chart.
+- SH6 serves the bundled Motion and Ola libraries locally and respects reduced-motion preferences.
+
 ## v6.8.4 (2026-12-14)
 
 - Common and Exclusive QSOs now totals the band breakdown and combines all bands in a sortable callsign table with 1,000 rows per page.

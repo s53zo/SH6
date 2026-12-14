@@ -49,3 +49,19 @@ vm.runInContext(read('modules/compare/compare-core.js'), standalone);
 for (const mode of ['USB', 'CW', 'FT8', 'unknown', ' ph ']) {
   assert.equal(standalone.SH6CompareCore.modeBucket(mode), radio.modeBucket(mode));
 }
+const { createSpotMultiplierMapper } = await import('../modules/multipliers/spot-identity.js');
+const map = createSpotMultiplierMapper(engine, () => ({ country: 'Slovenia', cqZone: 15 }));
+const spot = { dxCall: 'S53F', band: '20M', mode: 'CW' };
+const projection = (scope, credits = []) => map(spot, { derived: { scoring: {
+  multiplierModelSupported: true, multiplierPerspective: { countingScope: scope, groups: ['wpx_prefix', 'cqp_location'] },
+  multiplierCredits: credits
+} } });
+for (const scope of ['once_total', 'per_band', 'per_mode', 'per_band_per_mode']) {
+  const rows = projection(scope);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].entityKey, 'S53');
+  assert.equal(rows[0].scopeKey, engine.multiplierScopeKey(scope, '20M', 'CW'));
+  assert.equal(projection(scope, rows).length, 0);
+}
+assert.equal(projection('per_hf_band_group')[0].scopeKey, 'HIGH_HF');
+assert.equal(engine.multiplierScopeKey('per_hf_band_group', '20M'), 'HIGH');

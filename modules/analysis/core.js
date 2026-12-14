@@ -5376,7 +5376,16 @@
     };
   }
 
-  function getMultiplierValue(group, facts, station, runtime, assumptions) {
+  function multiplierScopeKey(scope, band, mode, group) {
+    if (scope === 'per_mode') return mode || 'UNKNOWN';
+    if (scope === 'per_band' || (scope === 'bartg_hf_mixed' && group !== 'bartg_continent')) return band || 'UNKNOWN';
+    if (scope === 'per_band_per_mode') return `${band || 'UNKNOWN'}|${mode}`;
+    if (scope === 'per_hf_band_group') return hfBandGroupKey(band);
+    return 'ALL';
+  }
+
+  // Undefined means this group requires contest-specific or exchange data.
+  function radioMultiplierValue(group, facts, station) {
     switch (group) {
       case 'country':
       case 'country_for_ru_entries':
@@ -5385,8 +5394,6 @@
       case 'dl_station_uses_country_entities':
       case 'wae_country_or_dxcc_set_by_station_region':
         return facts.qCountryKey || '';
-      case 'dxcc_country_excluding_iaru_hq':
-        return facts.isIaruHqOrOfficial ? '' : (facts.qCountryKey || '');
       case 'cq_zone':
         return facts.qCqZone != null ? String(facts.qCqZone) : '';
       case 'cq_zone_except_own':
@@ -5394,6 +5401,21 @@
         return Number(facts.qCqZone) === Number(station.stationCqZone) ? '' : String(facts.qCqZone);
       case 'itu_zone':
         return facts.qItuZone != null ? String(facts.qItuZone) : '';
+      case 'wpx_prefix':
+        return facts.wpx || '';
+      case 'prefix_within_zone':
+        return (facts.wpx && facts.qCqZone != null) ? `${facts.wpx}|${facts.qCqZone}` : '';
+      case 'unique_callsign':
+        return facts.call || '';
+    }
+  }
+
+  function getMultiplierValue(group, facts, station, runtime, assumptions) {
+    const shared = radioMultiplierValue(group, facts, station);
+    if (shared !== undefined) return shared;
+    switch (group) {
+      case 'dxcc_country_excluding_iaru_hq':
+        return facts.isIaruHqOrOfficial ? '' : (facts.qCountryKey || '');
       case 'itu_zone_excluding_iaru_hq':
         return facts.isIaruHqOrOfficial || facts.qItuZone == null ? '' : String(facts.qItuZone);
       case 'itu_zone_plus_locator_sector': {
@@ -5404,10 +5426,6 @@
       case 'us_states_dc':
       case 've_provinces_areas':
         return facts.exchangeWVeQth || '';
-      case 'wpx_prefix':
-        return facts.wpx || '';
-      case 'prefix_within_zone':
-        return (facts.wpx && facts.qCqZone != null) ? `${facts.wpx}|${facts.qCqZone}` : '';
       case 'ok_district':
       case 'om_district':
       case 'non_dl_station_uses_dok_districts':
@@ -5428,8 +5446,6 @@
         return facts.exchangeEuRegion || '';
       case 'unique_year_number_exchange':
         return facts.exchangeYear || facts.exchangeSerial || facts.exchangeSentSerial || '';
-      case 'unique_callsign':
-        return facts.call || '';
       case 'sent_received_grid_path4': {
         const received = receivedGrid4(facts);
         if (!received) return '';
@@ -6015,12 +6031,7 @@
       }
       effectiveGroups.forEach((group) => {
         multiplierValues(group, facts, station, runtime, assumptions).forEach((value) => {
-          let scopeKey = 'ALL';
-          if (effectiveScope === 'per_mode') scopeKey = facts.modeKey || 'UNKNOWN';
-          if (effectiveScope === 'per_band') scopeKey = facts.bandNorm || 'UNKNOWN';
-          if (effectiveScope === 'per_band_per_mode') scopeKey = `${facts.bandNorm || 'UNKNOWN'}|${facts.modeKey}`;
-          if (effectiveScope === 'per_hf_band_group') scopeKey = hfBandGroupKey(facts.bandNorm);
-          if (effectiveScope === 'bartg_hf_mixed' && group !== 'bartg_continent') scopeKey = facts.bandNorm || 'UNKNOWN';
+          const scopeKey = multiplierScopeKey(effectiveScope, facts.bandNorm, facts.modeKey, group);
           const uniqueKey = `${scopeKey}|${value}`;
           const set = perGroup.get(group) || new Set();
           if (set.has(uniqueKey)) {
@@ -7859,6 +7870,7 @@
 
   const api = {
     radio,
+    multiplierScopeKey, radioMultiplierValue,
     resolveMultiplierCreditPolicy,
     isContestDuplicate,
     missingCategoryOptions,

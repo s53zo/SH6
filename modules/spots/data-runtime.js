@@ -1,3 +1,4 @@
+export { createSpotMultiplierMapper } from '../multipliers/spot-identity.js';
 import { contestDayOrigins } from '../compare/contest-days.js?v=6.9.0';
 
 export function createSpotsDataRuntime(deps = {}) {

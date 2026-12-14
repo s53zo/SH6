@@ -1750,7 +1750,6 @@
   let opportunityPropagationClient = null;
   let multiplierOverviewRuntime = null;
   const multiplierOverviewSources = new WeakMap();
-  const multiplierSpotCreditKeyCache = new WeakMap();
   let archiveClientModulePromise = null;
   let archiveClient = null;
   let archiveSearchRuntimeModulePromise = null;
@@ -2749,7 +2748,7 @@
             createRbnState,
             getLoadedCompareSlots,
             getMultiplierCandidateCalls,
-            mapSpotMultiplierEntities,
+            mapSpotMultiplierEntities: mod.createSpotMultiplierMapper(getAnalysisCore(), lookupPrefix),
             normalizeBandToken,
             parseBandFromFreq,
             normalizeCall,
@@ -3708,69 +3707,6 @@
       });
     });
     return calls;
-  }
-
-  function mapSpotMultiplierEntities(spot, slot) {
-    const fullDerived = slot?.fullDerived || slot?.derived;
-    const scoring = fullDerived?.scoring;
-    const perspective = scoring?.multiplierPerspective;
-    if (!scoring?.multiplierModelSupported || !perspective || !spot?.dxCall) return [];
-    const prefix = lookupPrefix(spot.dxCall);
-    if (!prefix) return [];
-    const band = normalizeBandToken(spot.band || '') || 'UNKNOWN';
-    const mode = normalizeMode(spot.mode || '');
-    let scopeKey = 'ALL';
-    if (perspective.countingScope === 'per_band') scopeKey = band;
-    else if (perspective.countingScope === 'per_mode') {
-      if (!mode) return [];
-      scopeKey = mode;
-    } else if (perspective.countingScope === 'per_band_per_mode') {
-      if (!mode) return [];
-      scopeKey = `${band}|${mode}`;
-    } else if (perspective.countingScope === 'per_hf_band_group') {
-      scopeKey = ['160M', '80M', '40M'].includes(band) ? 'LOW_HF' : 'HIGH_HF';
-    }
-    const countryKey = normalizeCountryName(prefix.country || '');
-    const wpx = wpxPrefix(spot.dxCall);
-    const stationCall = fullDerived?.contestMeta?.stationCallsign || '';
-    const stationCqZone = lookupPrefix(stationCall)?.cqZone;
-    const valueForGroup = (group) => {
-      if (['country', 'country_for_ru_entries', 'dxcc_country', 'dxcc_entities_for_french_entries', 'dl_station_uses_country_entities', 'wae_country_or_dxcc_set_by_station_region'].includes(group)) return countryKey;
-      if (group === 'cq_zone') return prefix.cqZone != null ? String(prefix.cqZone) : '';
-      if (group === 'cq_zone_except_own') return prefix.cqZone != null && Number(prefix.cqZone) !== Number(stationCqZone) ? String(prefix.cqZone) : '';
-      if (group === 'itu_zone') return prefix.ituZone != null ? String(prefix.ituZone) : '';
-      if (group === 'wpx_prefix') return wpx;
-      if (group === 'prefix_within_zone') return wpx && prefix.cqZone != null ? `${wpx}|${prefix.cqZone}` : '';
-      if (group === 'unique_callsign') return normalizeCall(spot.dxCall);
-      return '';
-    };
-    let credited = multiplierSpotCreditKeyCache.get(scoring);
-    if (!credited) {
-      credited = new Set((scoring.multiplierCredits || []).map((row) => [row.group, row.countingScope, row.scopeKey || 'ALL', row.entityKey].join('|')));
-      multiplierSpotCreditKeyCache.set(scoring, credited);
-    }
-    return (perspective.groups || []).map((group) => {
-      const entityKey = valueForGroup(group);
-      if (!entityKey) return null;
-      const key = [group, perspective.countingScope, scopeKey, entityKey].join('|');
-      if (credited.has(key)) return null;
-      const sample = (scoring.multiplierCredits || []).find((row) => row.band === band);
-      return {
-        key,
-        group,
-        entityKey,
-        entityLabel: group.includes('country') || group.includes('dxcc') || group.includes('wae_') || group.includes('country_entities')
-          ? String(prefix.country || entityKey)
-          : group.startsWith('cq_zone') ? `CQ zone ${entityKey}`
-          : group === 'itu_zone' ? `ITU zone ${entityKey}` : entityKey,
-        countingScope: perspective.countingScope,
-        scopeKey,
-        band,
-        mode: mode || 'UNKNOWN',
-        rawValue: 1,
-        weightedValue: Number(sample?.weight || 1)
-      };
-    }).filter(Boolean);
   }
 
   function getSlotPanel(slotId) {

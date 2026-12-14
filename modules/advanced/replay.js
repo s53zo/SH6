@@ -1,4 +1,4 @@
-import { land } from '../../preview/land.js?v=6.9.0';
+import { land } from '../geography/land.js?v=6.9.0';
 import { minute, windowRows, group } from './model.js?v=6.9.0';
 import { escape, utc, number } from './display.js?v=6.9.0';
 

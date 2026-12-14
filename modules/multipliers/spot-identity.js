@@ -1,5 +1,7 @@
+import { observedMode } from '../spots/observed-mode.js?v=6.9.1';
+
 export function createSpotMultiplierMapper(core, lookupPrefix) {
-  const { normalizeBandToken, normalizeMode, normalizeCall, wpxPrefix } = core.radio;
+  const { normalizeBandToken, normalizeCall, wpxPrefix } = core.radio;
   const multiplierSpotCreditKeyCache = new WeakMap();
   return function mapSpotMultiplierEntities(spot, slot) {
     const fullDerived = slot?.fullDerived || slot?.derived;
@@ -9,13 +11,10 @@ export function createSpotMultiplierMapper(core, lookupPrefix) {
     const prefix = lookupPrefix(spot.dxCall);
     if (!prefix) return [];
     const band = normalizeBandToken(spot.band || '') || 'UNKNOWN';
-    const mode = normalizeMode(spot.mode || '');
+    const mode = observedMode(spot);
+    const scoringMode = mode ? core.modeKeyForScoring(mode) : '';
     const scope = perspective.countingScope;
     if (!mode && ['per_mode', 'per_band_per_mode'].includes(scope)) return [];
-    // Preserve the published spot key format, including its legacy HF labels.
-    const scopeKey = scope === 'per_hf_band_group'
-      ? (core.multiplierScopeKey(scope, band, mode) === 'LOW' ? 'LOW_HF' : 'HIGH_HF')
-      : scope === 'bartg_hf_mixed' ? 'ALL' : core.multiplierScopeKey(scope, band, mode);
     const facts = {
       qCountryKey: core.normalizeCountryName(prefix.country || ''),
       qCqZone: prefix.cqZone, qItuZone: prefix.ituZone,
@@ -32,7 +31,8 @@ export function createSpotMultiplierMapper(core, lookupPrefix) {
     return (perspective.groups || []).map((group) => {
       const entityKey = core.radioMultiplierValue(group, facts, station);
       if (!entityKey) return null;
-      const key = [group, perspective.countingScope, scopeKey, entityKey].join('|');
+      const scopeKey = core.multiplierScopeKey(scope, band, scoringMode, group);
+      const key = [group, scope, scopeKey, entityKey].join('|');
       if (credited.has(key)) return null;
       const sample = (scoring.multiplierCredits || []).find((row) => row.band === band);
       return {

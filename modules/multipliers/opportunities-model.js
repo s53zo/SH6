@@ -1,3 +1,4 @@
+import { knownMode, observedMode } from '../spots/observed-mode.js?v=6.9.1';
 import { quotedCsvCell as csvCell } from '../export/csv.js?v=6.9.1';
 const DEFAULT_WINDOW_MINUTES = 15;
 const ALLOWED_WINDOWS = new Set([5, 10, 15, 30, 60]);
@@ -62,16 +63,6 @@ const contestBands = {
   cq160: ['160M'], cq_vhf: ['6M', '2M'], wae: fiveHfBands,
   wed_minitest_40m: ['40M'], wed_minitest_80m: ['80M']
 };
-
-function knownMode(value) {
-  const token = String(value || '').trim().toUpperCase();
-  return ['', 'UNKNOWN', 'ALL', 'MIXED'].includes(token) ? '' : token;
-}
-
-function observedMode(event) {
-  return knownMode(event?.txMode || event?.tx_mode) || knownMode(event?.mode)
-    || String(event?.comment || '').toUpperCase().match(/\b(CW|SSB|USB|LSB|FT8|FT4|RTTY|PSK31|PSK|JT65|MSK144|FM)\b/)?.[1] || '';
-}
 
 function opportunityEligibility(reference) {
   const scoring = reference.scoring;

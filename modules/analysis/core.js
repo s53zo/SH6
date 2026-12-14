@@ -7881,7 +7881,7 @@
 
   const api = {
     radio,
-    multiplierScopeKey, radioMultiplierValue,
+    modeKeyForScoring, multiplierScopeKey, radioMultiplierValue,
     resolveMultiplierCreditPolicy,
     isContestDuplicate,
     missingCategoryOptions,

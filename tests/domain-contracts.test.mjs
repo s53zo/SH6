@@ -72,7 +72,7 @@ for (const scope of ['once_total', 'per_band', 'per_mode', 'per_band_per_mode'])
   assert.equal(projection(scope, credits).length, 0);
   assert.equal(projection(scope, [{ ...credits[0], entityKey: 'OTHER' }]).length, 1);
 }
-assert.equal(projection('per_hf_band_group')[0].scopeKey, 'HIGH_HF');
+assert.equal(projection('per_hf_band_group')[0].scopeKey, 'HIGH');
 assert.equal(engine.multiplierScopeKey('per_hf_band_group', '20M'), 'HIGH');
 
 const limits = read('server/rbn-proxy/tests/fixtures/band-limits-khz.txt').trim().split('\n');

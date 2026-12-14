@@ -3332,6 +3332,7 @@
     'resolveContestRuleSet',
     'computeContestScoringSummary',
     'resolveMultiplierCreditPolicy',
+    'modeKeyForScoring',
     'multiplierScopeKey',
     'radioMultiplierValue',
     'missingCategoryOptions',

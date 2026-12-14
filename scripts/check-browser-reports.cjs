@@ -34,8 +34,10 @@ if (!tests.length) {
 async function checkStartupRecovery(page, base) {
   const core = '**/modules/analysis/core.js*';
   const qtc = '**/modules/qtc/interactions.js*';
-  for (const fault of ['missing core', 'stale core', 'missing QTC']) {
-    const pattern = fault === 'missing QTC' ? qtc : core;
+  const load = '**/modules/ui/load-interactions.js*';
+  for (const [fault, pattern] of [
+    ['missing core', core], ['stale core', core], ['missing QTC', qtc], ['missing load shortcuts', load]
+  ]) {
     let intercepted = false;
     await page.route(pattern, async route => {
       intercepted = true;
@@ -45,10 +47,12 @@ async function checkStartupRecovery(page, base) {
     });
     await page.goto(base.href, { waitUntil: 'domcontentloaded' });
     if (!intercepted) throw new Error('Failed to simulate ' + fault);
-    const expected = fault === 'missing QTC'
-      ? page.locator('.landing-start-link').first()
-      : page.getByText('Startup partially failed', { exact: true });
-    await expected.waitFor({ state: 'visible', timeout: 10000 });
+    if (pattern === core) {
+      await page.getByText('Startup partially failed', { exact: true }).waitFor({ state: 'visible', timeout: 10000 });
+    } else {
+      await page.locator('.landing-start-link').first().click({ timeout: 10000 });
+      await page.locator('#loadPanel').waitFor({ state: 'visible', timeout: 10000 });
+    }
     await page.unroute(pattern);
     console.log('PASS startup recovery:', fault);
   }

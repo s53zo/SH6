@@ -91,6 +91,14 @@
       }
 
       try {
+        const app = document.createElement('iframe');
+        app.hidden = true;
+        app.src = '../index.html';
+        const loaded = new Promise(resolve => app.addEventListener('load', resolve, { once: true }));
+        document.body.appendChild(app);
+        await loaded;
+        const { sanitizeFilenameToken } = app.contentWindow.SH6;
+        app.remove();
         const [mainSource, moduleSource, exportModule] = await Promise.all([
           fetch('../main.js', { cache: 'no-store' }).then(async (res) => {
             if (!res.ok) throw new Error(`Unable to read main.js (${res.status})`);
@@ -134,7 +142,7 @@
         const primaryBlob = new Blob(['primary'], { type: 'image/png' });
         const fallbackBlob = new Blob(['fallback'], { type: 'image/png' });
         const runtime = exportModule.createRbnSignalExportRuntime({
-          sanitizeFilenameToken: (value) => String(value || '').trim().toLowerCase(),
+          sanitizeFilenameToken,
           showOverlayNotice: (message, duration) => notices.push({ message, duration }),
           trackEvent: (name, params) => events.push({ name, params }),
           downloadBlobFile: (blob, filename) => downloads.push({ blob, filename }),
@@ -178,7 +186,7 @@
         successRoot.remove();
 
         const fallbackRuntime = exportModule.createRbnSignalExportRuntime({
-          sanitizeFilenameToken: (value) => String(value || '').trim().toLowerCase(),
+          sanitizeFilenameToken,
           showOverlayNotice: (message, duration) => notices.push({ message, duration }),
           trackEvent: (name, params) => events.push({ name, params }),
           downloadBlobFile: (blob, filename) => downloads.push({ blob, filename }),
@@ -202,7 +210,7 @@
           'copyRbnSignalCardImage falls back to html2canvas and download when clipboard copy is unavailable',
           fallbackCalls.some((entry) => entry.mode === 'html2canvas')
             && downloads.length === 1
-            && downloads[0].filename === 'rbn_compare_signal_na_w3lpl-1.png'
+            && downloads[0].filename === 'rbn_compare_signal_na_w3lpl_1.png'
             && events.at(-1)?.params?.method === 'download'
             && notices.at(-1)?.message === 'Clipboard image copy is not available, PNG downloaded instead.'
             && fallbackButton.disabled === false,
@@ -217,7 +225,7 @@
           '<canvas class="rbn-signal-canvas" data-slot="B"></canvas><span class="rbn-slot-chip-call">S53M</span>');
         await fallbackRuntime.copyRbnSignalCardImage(fallbackButton);
         add('Separate signal graph downloads identify the station and slot',
-          downloads.at(-1)?.filename === 'rbn_compare_signal_na_w3lpl-1_b_s53m.png');
+          downloads.at(-1)?.filename === 'rbn_compare_signal_na_w3lpl_1_b_s53m.png');
         fallbackRoot.remove();
 
         const missingRoot = document.createElement('div');

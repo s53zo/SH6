@@ -16446,6 +16446,22 @@
 
   const reportFeatures = globalThis.SH6ReportFeatures;
 
+  function startLogSelection(event) {
+    event.preventDefault();
+    if (showLogGuide && dom.loadPanel) {
+      selectedSources.clear();
+      dom.loadPanel.dataset.guide = 'count';
+      updateSourceGuide();
+    }
+    state.showLoadPanel = true;
+    document.body.classList.remove('landing-only');
+    document.body.classList.add('load-active');
+    if (dom.loadPanel) dom.loadPanel.style.display = 'block';
+    dom.viewContainer.querySelector('.landing-page')?.classList.add('is-hidden');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    dom.loadPanel?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   function bindReportInteractions(reportId) {
     advancedRuntime?.bind(dom.viewContainer, reportId);
     designPreview?.bind(reportId);
@@ -16610,16 +16626,15 @@
       getSpotsActionsRuntime,
       getRbnCompareRuntime
     }));
-    if (reportId === 'load_logs') invokeOptionalRuntime('bindLoad', () => reportFeatures.bindLoad(reportId, {
-      state,
-      dom,
-      showLogGuide,
-      selectedSources,
-      updateSourceGuide,
-      renderMapView,
-      bindReportInteractions,
-      setActiveReportById
-    }));
+    if (reportId === 'load_logs') {
+      // The primary action must work even when optional shortcut scripts fail.
+      dom.viewContainer.querySelector('.landing-start-link')?.addEventListener('click', startLogSelection);
+      if (dom.viewContainer.querySelector('.report-shortcut')) {
+        invokeOptionalRuntime('bindLoad', () => reportFeatures.bindLoad(reportId, {
+          state, dom, renderMapView, bindReportInteractions, setActiveReportById
+        }));
+      }
+    }
     if (reportId === 'log') invokeOptionalRuntime('bindLog', () => reportFeatures.bindLog(reportId, {
       dom,
       toggleLogPropagation,
@@ -17158,6 +17173,7 @@
   }
 
   window.SH6 = Object.assign(window.SH6 || {}, {
+    sanitizeFilenameToken,
     formatNumberSh6,
     formatDateSh6,
     formatBandLabel,

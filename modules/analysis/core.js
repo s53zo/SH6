@@ -3171,6 +3171,39 @@
       .filter((token) => CQP_COUNTIES.has(token) || CQP_STATE_CODES.has(token) || VE_AREA_CODES.has(token) || token === 'DX'))];
   }
 
+  // Keep the standalone analysis script usable by workers and offline scoring tools.
+  // Time limits, duplicate credit and the global cap belong to the common pipeline.
+  const californiaQsoParty = (() => {
+    const modes = new Set(['CW', 'SSB', 'PH', 'PHONE', 'USB', 'LSB']);
+    const bands = new Set(['160M', '80M', '40M', '20M', '15M', '10M']);
+
+    function locationsReceived(facts) {
+      if (!modes.has(String(facts.q?.mode || '').toUpperCase())) return [];
+      if (!facts.exchangeTokens.some(token => /^\d+$/.test(String(token || '')))) return [];
+      return cqpExchangeQths(facts.exchangeTokens);
+    }
+
+    function points(facts, station) {
+      const qths = locationsReceived(facts);
+      if (qths.some(value => CQP_COUNTIES.has(value))) return 3;
+      if (!station.stationIsCqpCalifornia) return 0;
+      const workedUs = facts.qCountryKey === 'UNITED STATES' || CQP_STATE_CODES.has(qths[0]);
+      const valid = (workedUs && qths.some(value => CQP_STATE_CODES.has(value)))
+        || qths.some(value => VE_AREA_CODES.has(value)) || qths.includes('DX');
+      return valid ? 3 : 0;
+    }
+
+    function locations(facts, station) {
+      if (!bands.has(facts.bandNorm)) return [];
+      const qths = locationsReceived(facts);
+      if (!station.stationIsCqpCalifornia) return qths.filter(value => CQP_COUNTIES.has(value));
+      if (qths.some(value => CQP_COUNTIES.has(value))) return ['CA'];
+      return qths.filter(value => CQP_STATE_CODES.has(value) || VE_AREA_CODES.has(value));
+    }
+
+    return { points, locations };
+  })();
+
   function paccCallArea(call, country) {
     const normalizedCall = String(call || '').toUpperCase();
     const countryKey = normalizeCountryName(country);
@@ -4413,19 +4446,7 @@
         points = station.stationContinent && facts.qContinent
           ? (station.stationContinent === facts.qContinent ? 5 : 10) : 0;
       } else if (model === 'california_qso_party_2026') {
-        const qths = cqpExchangeQths(facts.exchangeTokens);
-        const hasSerial = facts.exchangeTokens.some((token) => /^\d+$/.test(String(token || '')));
-        const workedCalifornia = qths.some((value) => CQP_COUNTIES.has(value));
-        const workedUs = facts.qCountryKey === 'UNITED STATES' || CQP_STATE_CODES.has(qths[0]);
-        const workedCanada = facts.qCountryKey === 'CANADA' || qths.some((value) => VE_AREA_CODES.has(value));
-        const qthValid = workedCalifornia
-          || (workedUs && qths.some((value) => CQP_STATE_CODES.has(value)))
-          || (workedCanada && qths.some((value) => VE_AREA_CODES.has(value)))
-          || qths.includes('DX');
-        const rawMode = String(q?.mode || '').toUpperCase();
-        const modeEligible = rawMode === 'CW' || ['SSB', 'PH', 'PHONE', 'USB', 'LSB'].includes(rawMode);
-        const reciprocalEligible = station.stationIsCqpCalifornia || workedCalifornia;
-        points = reciprocalEligible && hasSerial && qthValid && modeEligible ? 3 : 0;
+        points = californiaQsoParty.points(facts, station);
       } else if (model === 'cis_qpsk63_dx_recovered') {
         points = facts.bandNorm === 'OTHER' || !facts.call || isRecoveredCisMobile(facts.call)
           ? 0 : (isRecoveredCisQpsk63Call(facts.call, facts.wpx) ? 3 : 1);
@@ -5477,18 +5498,8 @@
         if (!jollyCalls.has(facts.call) || !['40M', '20M'].includes(facts.bandNorm)) return '';
         return `${facts.call}|${facts.q?.qsoNumber || facts.seenCount}`;
       }
-      case 'cqp_location': {
-        const qths = cqpExchangeQths(facts.exchangeTokens);
-        const rawMode = String(facts.q?.mode || '').toUpperCase();
-        const modeEligible = rawMode === 'CW' || ['SSB', 'PH', 'PHONE', 'USB', 'LSB'].includes(rawMode);
-        const serialValid = facts.exchangeTokens.some((token) => /^\d+$/.test(String(token || '')));
-        if (!serialValid || !modeEligible || !['160M', '80M', '40M', '20M', '15M', '10M'].includes(facts.bandNorm)) return [];
-        if (station.stationIsCqpCalifornia) {
-          if (qths.some((value) => CQP_COUNTIES.has(value))) return ['CA'];
-          return qths.filter((value) => CQP_STATE_CODES.has(value) || VE_AREA_CODES.has(value));
-        }
-        return qths.filter((value) => CQP_COUNTIES.has(value));
-      }
+      case 'cqp_location':
+        return californiaQsoParty.locations(facts, station);
       case 'cis_qpsk63_exchange': {
         const exchange = String(facts.exchangePrimary || '').trim();
         return facts.bandNorm === 'OTHER' || isRecoveredCisMobile(facts.call) || !exchange || exchange.includes('0000')

@@ -93,6 +93,17 @@ assert.match(ui.describeMultiplierCreditPolicy('unknown'), /Only positive-point/
 const { createSpotsDataRuntime } = await import('../modules/spots/data-runtime.js');
 const { createRbnCompareModelRuntime } = await import('../modules/spots/rbn-compare-model-runtime.js');
 const { normalizeRbnSpot } = createSpotsDataRuntime();
+for (const [input, key] of [
+  [{ spotter: ' k1abc-u ' }, 'K1ABC-U'],
+  [{ spotter: 'K1ABC-12' }, 'K1ABC-12'],
+  [{ spotterRaw: 'K1ABC-U-1' }, 'K1ABC-U'],
+  [{ spotterRaw: 'DL/OK2-31097-2' }, 'DL/OK2-31097'],
+  [{ spotterRaw: '   ', spotter: 'K1ABC-12' }, 'K1ABC-12']
+]) {
+  const spot = normalizeRbnSpot({ ...input, dxCall: 'S53F', ts: 1 });
+  assert.equal(spot.spotter, key);
+  assert.equal(normalizeRbnSpot(spot).spotter, key);
+}
 const ofUsSpots = ['K1ABC-U-1', 'K1ABC-2', 'K1ABC-12-3'].map(spotterRaw =>
   normalizeRbnSpot({ spotterRaw, spotter: receiverCall(spotterRaw), dxCall: 'S53F', ts: 1, snr: 12, band: '20M' })
 );

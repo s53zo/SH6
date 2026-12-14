@@ -1,5 +1,5 @@
 import { completeHistory, emptyHistory, mergeDays, retryGroups, truncatedCalls, validateBatch } from './rbn-batch.js?v=6.9.1';
-import { receiverCall } from './receiver.js?v=6.9.1';
+import { receiverCall, receiverKey } from './receiver.js?v=6.9.1';
 export { createSpotMultiplierMapper } from '../multipliers/spot-identity.js?v=6.9.1';
 import { contestDayOrigins } from '../compare/contest-days.js?v=6.9.1';
 
@@ -521,8 +521,9 @@ export function createSpotsDataRuntime(deps = {}) {
 
   function normalizeRbnSpot(raw) {
     if (!raw) return null;
-    const spotterRaw = String(raw.spotterRaw || raw.spotter || '').trim();
-    const spotter = receiverCall(spotterRaw);
+    const spotterRaw = String(raw.spotterRaw || '').trim();
+    // A canonical-only payload has no raw suffix left to strip.
+    const spotter = spotterRaw ? receiverCall(spotterRaw) : receiverKey(raw.spotter);
     const dxCall = normalizeCallSafe(raw.dxCall || '');
     const ts = Number(raw.ts);
     const freqKHz = raw.freqKHz != null ? Number(raw.freqKHz) : Number(raw.freq);

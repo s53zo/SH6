@@ -83,3 +83,44 @@ test('reloading different contacts with the same file cancels outstanding predic
   show([log]);
   assert.equal(signal.aborted, true);
 });
+
+test('overlap sums band counts and sorts the complete all-band calls list before paging', () => {
+  const logs = [entry('A', 'S53M'), entry('B', 'S51A')];
+  const base = logs[0].slot.qsoData.qsos[0];
+  const primary = Array.from({ length: 1001 }, (_, i) => ({ ...base, call: 'JA' + i + 'ABC' }));
+  const last = primary.at(-1);
+  logs[0].slot.qsoData.qsos = [...primary, { ...last, band: '15M' }];
+  logs[1].slot.qsoData.qsos = [{ ...last, band: '15M' }];
+  const runtime = createAdvancedReports({
+    deriveStation: () => null,
+    getSpotStateBySource: () => ({ status: 'idle' }),
+    sortBands: (bands) => bands,
+    refresh() {}
+  });
+  const targets = ['0', '1'].map((advTable) => ({
+    dataset: { advTable },
+    querySelector: () => ({ focus() {} }),
+    scrollIntoView() {}
+  }));
+  const [summary, calls] = targets;
+  const root = {
+    querySelector: () => null,
+    querySelectorAll: (q) => q === '[data-adv-table]' ? targets : []
+  };
+  function render() {
+    runtime.render('advanced_overlap', logs);
+    runtime.bind({ querySelector: () => root }, 'advanced_overlap');
+  }
+  render();
+  const plain = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert.match(plain(summary.innerHTML), /All bands 1,001 1 0 1/);
+  assert.match(plain(calls.innerHTML), /1–1,000 of 1,001/);
+  assert.equal((calls.innerHTML.match(/<tr class="td/g) || []).length, 1000);
+  const sortByPrimaryCount = () => calls.onclick({ target: { closest: () => ({ dataset: { sort: '1' } }) } });
+  sortByPrimaryCount();
+  sortByPrimaryCount();
+  assert.match(plain(calls.innerHTML.split('<tbody>')[1]), /^ JA1000ABC 2 1 /);
+  root.onchange({ target: { dataset: { advSetting: 'band' }, value: '15M' } });
+  render();
+  assert.match(plain(calls.innerHTML), /1–1,000 of 1,001/);
+});

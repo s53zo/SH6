@@ -1,4 +1,4 @@
-import { buildPropagationPair, createPropagationClient } from './propagation.js?v=6.8.3';
+import { buildPropagationPair, createPropagationClient } from './propagation.js?v=6.8.4';
 
 const percent = value => Number.isFinite(value) ? Math.round(value * 100) + '%' : '—';
 

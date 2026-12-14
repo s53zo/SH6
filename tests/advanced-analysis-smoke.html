@@ -212,6 +212,13 @@
             view().querySelector('[data-replay] strong').textContent.includes('12:05'),
             'Timeline did not advance'
           );
+          for (const [band, count] of [['15M', 3], ['20M', 2], ['', 5]]) {
+            const filter = view().querySelector('[data-replay-play]').parentElement.querySelector('[data-adv-setting="band"]');
+            filter.value = band;
+            filter.dispatchEvent(new w.Event('change', { bubbles: true }));
+            await wait(() => view()?.querySelector('.adv-legend')?.textContent.includes('/' + count + ' QSOs mapped'));
+            check(view().querySelector('[data-replay-time]').value === '1', 'Band change moved replay time');
+          }
         }
         if (key === 'signal') {
           view().querySelector('[data-adv-action="rbn"]').click();

@@ -15,15 +15,15 @@ import {
   survival,
   eligibleRepeats,
   planHours
-} from './model.js?v=6.8.3';
+} from './model.js?v=6.8.4';
 import {
   transmissionMode,
   matchSignals,
   signalsByDirection,
   openingWindows,
   spotImpact
-} from './evidence.js?v=6.8.3';
-import { escape, utc, radio, signed, number, metrics, note, select, action } from './display.js?v=6.8.3';
+} from './evidence.js?v=6.8.4';
+import { escape, utc, radio, signed, number, metrics, note, select, action } from './display.js?v=6.8.4';
 
 const pct = (n) => (Number.isFinite(n) ? number(100 * n) + '%' : '—');
 const duration = (a, b) => Math.round((b - a) / minute);
@@ -98,7 +98,8 @@ function common({ a, b, ui, settings, bands }) {
   const byBand = settings.key === 'band';
   const rows = overlap(a.rows, b.rows, byBand);
   const categories = group(rows, (r) => r.side);
-  const selected = rows.filter(
+  const allCalls = !byBand && !settings.band ? rows : overlap(a.source.dated, b.source.dated, false);
+  const selected = allCalls.filter(
     (r) => (!settings.side || settings.side === r.side) && r.call.includes(settings.search)
   );
   const stats = ['Primary only', 'Both', 'Reference only'].map((side) => [
@@ -112,6 +113,7 @@ function common({ a, b, ui, settings, bands }) {
   const breakdown = [...group(rows, (r) => r.band)].sort(
     ([left], [right]) => bands.indexOf(left) - bands.indexOf(right)
   );
+  if (!settings.band) breakdown.push(['All bands', rows]);
   return (
     select(
       'key',
@@ -135,8 +137,8 @@ function common({ a, b, ui, settings, bands }) {
                     values.length,
                     values,
                     band + ' · worked calls',
-                    ['Call', a.call + ' first UTC', b.call + ' first UTC'],
-                    (r) => [r.call, utc(r.own[0]?.ts), utc(r.rival[0]?.ts)]
+                    ['Call', 'Band', a.call + ' first UTC', b.call + ' first UTC'],
+                    (r) => [r.call, r.band, utc(r.own[0]?.ts), utc(r.rival[0]?.ts)]
                   )
                 : 0;
             return [
@@ -150,14 +152,13 @@ function common({ a, b, ui, settings, bands }) {
         )
       : '') +
     note(
-      'Exact logged calls, including portable prefixes and suffixes. A positive delay means the primary worked the call first. Repeats appear in contact details.'
+      'The table below combines all bands by exact logged call, including portable prefixes and suffixes. Select a column heading to sort. A positive delay means the primary worked the call first. Repeats appear in contact details.'
     ) +
     `<div class="adv-controls">${select('side', 'Show', [['', 'All calls'], 'Both', 'Primary only', 'Reference only'], settings.side)}
       <form data-adv-search><label>Call <input name="search" value="${escape(settings.search)}" type="search"></label> <button type="submit">Search</button></form></div>` +
     ui.table(
       [
         'Call',
-        'Band',
         a.call + ' QSOs',
         b.call + ' QSOs',
         'First UTC · primary',
@@ -167,7 +168,6 @@ function common({ a, b, ui, settings, bands }) {
       selected,
       (r) => [
         r.call,
-        r.band || 'All',
         ui.count(r.own, a.call),
         ui.count(r.rival, b.call),
         utc(r.own[0]?.ts),
@@ -614,13 +614,14 @@ function impact({ a, ui }) {
   );
 }
 
-function mapReport({ logs, settings }) {
+function mapReport({ logs, settings, bands }) {
   const start = Math.min(...logs.map((l) => l.start));
   const end = Math.max(...logs.map((l) => l.end));
   if (end - start > 7 * day) return note('Choose one contest week for a shared UTC replay.');
   return (
     `<div class="adv-controls"><button type="button" class="button" data-replay-play>Play</button>
     <input type="range" min="0" step="1" data-replay-time aria-label="Replay time">
+    ${select('band', 'Band', [['', 'All bands'], ...bands], settings.band)}
     ${select(
       'path',
       'Path',

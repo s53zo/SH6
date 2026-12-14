@@ -1,9 +1,9 @@
-import { analyzeSlot, comparable } from './model.js?v=6.8.3';
-import { validSpots, predictionSamples } from './evidence.js?v=6.8.3';
-import { reports } from './reports.js?v=6.8.3';
-import { mountReplay } from './replay.js?v=6.8.3';
-import { createDisplay, escape, action, select, note } from './display.js?v=6.8.3';
-import { createPropagationClient } from '../propagation.js?v=6.8.3';
+import { analyzeSlot, comparable } from './model.js?v=6.8.4';
+import { validSpots, predictionSamples } from './evidence.js?v=6.8.4';
+import { reports } from './reports.js?v=6.8.4';
+import { mountReplay } from './replay.js?v=6.8.4';
+import { createDisplay, escape, action, select, note } from './display.js?v=6.8.4';
+import { createPropagationClient } from '../propagation.js?v=6.8.4';
 
 const requiredPeer = new Set(['gap', 'overlap', 'signal']);
 const optionalPeer = new Set(['openings', 'changes', 'survival', 'map', 'plan']);
@@ -18,7 +18,6 @@ const windows = { gap: [15, 30, 60], map: [5, 15, 30, 60], signal: [1, 2, 5, 10]
 const bandReports = new Set([
   'overlap',
   'openings',
-  'map',
   'signal',
   'runs',
   'operators',
@@ -145,7 +144,7 @@ export function createAdvancedReports(api) {
         include: true
       });
     const settings = options.get(key);
-    const ui = createDisplay();
+    const ui = createDisplay(key === 'overlap' ? 1000 : undefined);
     const ctx = { key, settings, ui, geo, predictions, reportId };
     active = ctx;
     const wrap = (html) => `<section class="advanced-report" data-advanced="${key}">${html}</section>`;
@@ -323,7 +322,7 @@ export function createAdvancedReports(api) {
         restoreFocus = { reportId, name: changed };
       }
       settings.notice = '';
-      if (!['speed', 'path'].includes(changed)) settings.position = 0;
+      if (!['speed', 'path', 'band'].includes(changed)) settings.position = 0;
       pending?.abort();
       api.refresh();
     }

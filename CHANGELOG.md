@@ -2,6 +2,12 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.8.4 (2026-12-14)
+
+- Common and Exclusive QSOs now totals the band breakdown and combines all bands in a sortable callsign table with 1,000 rows per page.
+- Filter the Interactive Propagation Replay Map by band beside the time slider while keeping the selected UTC time.
+- Rename the score gap report to “Where Did I Lose the points?”.
+
 ## v6.8.3 (2026-12-13)
 
 - The first ten visits now include a callsign prompt when you select Archive. Typing moves the guide to the next log without moving keyboard focus.

@@ -65,7 +65,7 @@ function sortValue(cell) {
   return value;
 }
 
-export function createDisplay() {
+export function createDisplay(rowsPerPage = pageSize) {
   const tables = [];
 
   function link(
@@ -102,7 +102,7 @@ export function createDisplay() {
     const details = [];
     const { headers, rows, cells, page } = model;
     target.dataset.page = String(page);
-    const size = pageSize,
+    const size = rowsPerPage,
       start = page * size;
     const visible = model.ordered || rows;
     model.visible = visible.slice(start, start + size);
@@ -169,7 +169,7 @@ export function createDisplay() {
     draw(dialog.querySelector('.adv-table'), { ...model, page: 0 });
   }
   function mount(root, page = 0) {
-    if (tables.length === 1) tables[0].page = Math.min(page, Math.ceil(tables[0].rows.length / pageSize) - 1);
+    if (tables.length === 1) tables[0].page = Math.min(page, Math.ceil(tables[0].rows.length / rowsPerPage) - 1);
     refreshTables(root);
   }
   function visibleRows() {

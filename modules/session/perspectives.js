@@ -1,4 +1,4 @@
-import { normalizeMultiplierSettings } from '../multipliers/settings.js?v=6.8.3';
+import { normalizeMultiplierSettings } from '../multipliers/settings.js?v=6.8.4';
 
 export function createComparePerspectiveStore(deps = {}) {
   const {

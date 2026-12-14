@@ -92,6 +92,15 @@
     check('Radio compare exports appear once per slot', doc.querySelectorAll('.radio-csv-export').length === 2);
     await clickReport('Band-pair heatmap');
     check('Heterogeneous heatmap pair fallback is explicit', /does not contain both selected IDs/.test(doc.getElementById('viewContainer').textContent));
+    for (const title of [
+      'Rates', 'Qs by hour sheet', 'Qs by hour', 'Points by hour sheet', 'Points by hour',
+      'Qs by minute', 'Points by minute', 'One minute rates', 'One minute point rates',
+      'RUN vs S&P vs INBAND', 'Break time'
+    ]) {
+      await clickReport(title);
+      const radio = doc.querySelector('#viewContainer .radio-compare-context');
+      check(title + ' ends with Radio comparison', radio?.previousElementSibling && !radio.parentElement.querySelector(':scope > .radio-compare-context ~ :not(.report-more)'));
+    }
     await clickReport('Competitor coach');
     check('Single-instance compare report retains per-log Radio integration', doc.querySelectorAll('.radio-compare-context .radio-context-panel').length === 2);
 

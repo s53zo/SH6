@@ -16383,17 +16383,11 @@
     }
     if (report.id === 'multipliers') return renderMultiplierOverviewReport();
     if (QTC_REPORT_IDS.has(report.id)) return renderQtcReport(report);
-    if (SINGLE_INSTANCE_REPORT_IDS.has(report.id)) {
-      const html = renderReportSingle(report);
-      const context = state.compareEnabled ? renderRadioCompareContext(report.id) : '';
-      return context ? `${context}${html}` : html;
-    }
-    if (state.compareEnabled) {
-      const html = renderReportCompare(report);
-      const context = renderRadioCompareContext(report.id);
-      return context ? `${context}${html}` : html;
-    }
-    return renderReportSingle(report);
+    if (!state.compareEnabled) return renderReportSingle(report);
+    const html = SINGLE_INSTANCE_REPORT_IDS.has(report.id) ? renderReportSingle(report) : renderReportCompare(report);
+    const context = renderRadioCompareContext(report.id);
+    if (!context) return html;
+    return NAV_SECTION_BY_REPORT[report.id] === 'rate_time' ? html + context : context + html;
   }
 
   const reportLogLinkClasses = [

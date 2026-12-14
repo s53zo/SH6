@@ -1946,7 +1946,7 @@ mod batch_tests {
          assert!(result.by_us.iter().all(|spot| spot.spotter == *call));
          assert_eq!(result.by_us[1].spotterRaw, label);
      }
-     for row in include_str!("../../../tests/fixtures/rbn-receivers.txt").lines() {
+     for row in include_str!("../tests/fixtures/rbn-receivers.txt").lines() {
          let mut fields = row.split_whitespace();
          assert_eq!(receiver_call(fields.next().unwrap()), fields.next().unwrap());
      }

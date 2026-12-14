@@ -147,7 +147,7 @@ pub(crate) fn band_from_freq_khz(freq_khz: f64) -> String {
 
 #[test]
 fn band_limits_match_shared_contract() {
-    for row in include_str!("../../../tests/fixtures/band-limits-khz.txt").lines() {
+    for row in include_str!("../tests/fixtures/band-limits-khz.txt").lines() {
         let mut fields = row.split_whitespace();
         let label = fields.next().unwrap();
         let min: f64 = fields.next().unwrap().parse().unwrap();

@@ -22,7 +22,7 @@ const duplicate = 'valid_qso_allow_duplicates';
 assert.equal(engine.resolveMultiplierCreditPolicy({multipliers:{credit_policy:duplicate}}), duplicate);
 assert.match(ui.describeMultiplierCreditPolicy(duplicate), /including duplicates/);
 const differences = [];
-for (const row of read('tests/fixtures/rbn-receivers.txt').trim().split('\n')) {
+for (const row of read('server/rbn-proxy/tests/fixtures/rbn-receivers.txt').trim().split('\n')) {
   const [input, expected] = row.split(' ');
   if (receiverCall(input) !== expected) differences.push(input);
 }
@@ -66,7 +66,7 @@ for (const scope of ['once_total', 'per_band', 'per_mode', 'per_band_per_mode'])
 assert.equal(projection('per_hf_band_group')[0].scopeKey, 'HIGH_HF');
 assert.equal(engine.multiplierScopeKey('per_hf_band_group', '20M'), 'HIGH');
 
-const limits = read('tests/fixtures/band-limits-khz.txt').trim().split('\n');
+const limits = read('server/rbn-proxy/tests/fixtures/band-limits-khz.txt').trim().split('\n');
 assert.equal(limits.length, radio.bands.length);
 for (const line of limits) {
   const [label, min, max] = line.split(' ');

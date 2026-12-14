@@ -10253,544 +10253,34 @@
   }
 
   function renderSpots(options = {}) {
-    if (!state.qsoData || !state.derived) {
-      return renderStateCard({
-        type: 'info',
-        title: 'Spots unavailable',
-        message: 'Load a log to enable spots analysis for this report.'
-      });
-    }
-    const source = options.source || 'spots';
-    const sourceAttr = escapeAttr(source);
-    const title = options.title || 'Spots';
-    const intro = options.intro || 'Analyze spots for your callsign and your spotter activity.';
-    const loadLabel = options.loadLabel || 'Load spots';
-    const loadingLabel = options.loadingLabel || 'Loading spots...';
-    const readyLabel = options.readyLabel || 'Spots loaded.';
-    const fileListLabel = options.fileListLabel || 'Spot files';
-    const errorLabel = options.errorLabel || 'Day errors';
-    const extraNote = options.note || '';
-    const topNoticeHtml = options.topNoticeHtml || '';
-    const dayPickerHtml = options.dayPickerHtml || '';
-    const hideRbnExtras = source === 'rbn';
-    const hideControls = Boolean(options.hideControls);
-    const slotId = state.renderSlotId || 'A';
-    const slotAttr = escapeAttr(slotId);
-    const sectionIdBase = `spots-${String(source || 'spots').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${String(slotId || 'a').toLowerCase()}`;
-    const sectionIds = {
-      bandHour: `${sectionIdBase}-band-hour`,
-      topSpotters: `${sectionIdBase}-top-spotters`,
-      missedMults: `${sectionIdBase}-missed-mults`
-    };
-    const call = escapeHtml(state.derived.contestMeta?.stationCallsign || 'N/A');
-    const displayRange = resolveSpotDisplayRange(state);
-    const minTs = Number.isFinite(displayRange.minTs) ? displayRange.minTs : state.derived.timeRange?.minTs;
-    const maxTs = Number.isFinite(displayRange.maxTs) ? displayRange.maxTs : state.derived.timeRange?.maxTs;
-    const heatmapHours = getSpotHeatmapHours(minTs, maxTs);
-    const start = Number.isFinite(minTs) ? formatDateSh6(minTs) : 'N/A';
-    const end = Number.isFinite(maxTs) ? formatDateSh6(maxTs) : 'N/A';
-    const days = buildSpotDayList(minTs, maxTs);
-    const dayList = options.dayList != null
-      ? options.dayList
-      : days.map((d) => formatSpotDayLabel(d)).join(', ');
-    const spotsState = options.spotsState || getSpotsState();
-    const windowMinutes = Number(spotsState.windowMinutes) || 15;
-    const bandFilterSet = new Set(spotsState.bandFilter || []);
-    const drillBand = normalizeBandToken(spotsState.drillBand || '') || '';
-    const drillHour = Number.isFinite(Number(spotsState.drillHour)) ? Number(spotsState.drillHour) : null;
-    const drillContinent = String(spotsState.drillContinent || '').trim().toUpperCase();
-    const drillCqZone = String(spotsState.drillCqZone || '').trim().toUpperCase();
-    const drillItuZone = String(spotsState.drillItuZone || '').trim().toUpperCase();
-    const stats = spotsState.stats;
-    const statusText = spotsState.status === 'loading'
-      ? loadingLabel
-      : (spotsState.status === 'qrx'
-          ? 'QRX (rate limited). Retrying...'
-          : (spotsState.status === 'error'
-              ? `Error: ${escapeHtml(spotsState.error || '')}`
-              : (spotsState.status === 'ready' ? readyLabel : 'Not loaded')));
-    const totalOfUs = Number.isFinite(spotsState.totalOfUs) ? spotsState.totalOfUs : (stats?.ofUs || 0);
-    const totalByUs = Number.isFinite(spotsState.totalByUs) ? spotsState.totalByUs : (stats?.byUs || 0);
-    const truncated = Boolean(spotsState.truncatedOfUs || spotsState.truncatedByUs);
-    const capPerSide = Number.isFinite(spotsState.capPerSide) ? spotsState.capPerSide : null;
-    const summaryOnly = Boolean(spotsState.summaryOnly);
-    const showSpotRadio = slotHasRadioData(state);
-    const truncatedNote = truncated
-      ? `Large dataset detected. Showing first ${formatNumberSh6(capPerSide || SPOT_TABLE_LIMIT)} per side; stats are based on this sample.`
-      : '';
-    const summaryNote = summaryOnly
-      ? 'Spot lists are hidden to protect your browser. Narrow by band/time to reveal lists.'
-      : '';
-    const errorList = Array.isArray(spotsState.errors) ? spotsState.errors : [];
-    const errorSummary = errorList.length
-      ? (() => {
-        const max = 5;
-        const items = errorList.slice(0, max).map((e) => {
-          const day = escapeHtml(e?.day || '');
-          const msg = escapeHtml(e?.error || 'error');
-          return `${day}: ${msg}`;
-        }).filter(Boolean);
-        if (!items.length) return '';
-        const more = errorList.length > max ? ` (+${errorList.length - max} more)` : '';
-        return `${items.join('; ')}${more}`;
-      })()
-      : '';
-    const baseBands = getBandsFromDerived(state.derived).filter((b) => b && String(b).toLowerCase() !== 'unknown');
-    if (stats?.bandStats?.some((b) => b.band === 'unknown') && !baseBands.includes('unknown')) {
-      baseBands.push('unknown');
-    }
-    const bandOptions = sortBands(baseBands);
-    const summarizeGroups = (spots, keyField) => {
-      const map = new Map();
-      (spots || []).forEach((s) => {
-        const key = s[keyField];
-        if (!key) return;
-        if (!map.has(key)) {
-          map.set(key, { name: key, count: 0, matched: 0, matchedDx: 0, deltas: [], dxDeltas: [], bandCounts: new Map() });
-        }
-        const entry = map.get(key);
-        entry.count += 1;
-        if (s.matched) {
-          entry.matched += 1;
-          if (Number.isFinite(s.delta)) entry.deltas.push(s.delta);
-        }
-        if (s.matchedDx) {
-          entry.matchedDx += 1;
-          if (Number.isFinite(s.deltaDx)) entry.dxDeltas.push(s.deltaDx);
-        }
-        if (s.band) {
-          entry.bandCounts.set(s.band, (entry.bandCounts.get(s.band) || 0) + 1);
-        }
-      });
-      const median = (list) => {
-        if (!list.length) return null;
-        const sorted = list.slice().sort((a, b) => a - b);
-        const mid = Math.floor(sorted.length / 2);
-        if (sorted.length % 2) return sorted[mid];
-        return (sorted[mid - 1] + sorted[mid]) / 2;
-      };
-      const out = [];
-      map.forEach((entry) => {
-        const topBand = entry.bandCounts.size
-          ? Array.from(entry.bandCounts.entries()).sort((a, b) => b[1] - a[1])[0][0]
-          : '';
-        out.push({
-          name: entry.name,
-          count: entry.count,
-          matched: entry.matched,
-          matchedDx: entry.matchedDx,
-          conv: entry.count ? (entry.matched / entry.count) * 100 : 0,
-          convDx: entry.count ? (entry.matchedDx / entry.count) * 100 : 0,
-          median: median(entry.deltas),
-          avg: entry.deltas.length ? entry.deltas.reduce((a, b) => a + b, 0) / entry.deltas.length : null,
-          medianDx: median(entry.dxDeltas),
-          avgDx: entry.dxDeltas.length ? entry.dxDeltas.reduce((a, b) => a + b, 0) / entry.dxDeltas.length : null,
-          topBand
-        });
-      });
-      return out.sort((a, b) => b.count - a.count);
-    };
-
-    const renderSpotterTable = (entries) => {
-      if (!entries || !entries.length) return '<p>None.</p>';
-      const rows = entries.slice(0, 15).map((e, idx) => {
-        const cls = idx % 2 === 0 ? 'td1' : 'td0';
-        return `
-          <tr class="${cls}">
-            <td>${escapeHtml(e.name)}</td>
-            <td>${formatNumberSh6(e.count)}</td>
-            <td class="${bandClass(e.topBand)}">${escapeHtml(formatBandLabel(e.topBand || ''))}</td>
-          </tr>
-        `;
-      }).join('');
-      return `
-        <table class="mtc" style="margin-top:5px;margin-bottom:10px;text-align:right;">
-          <tr class="thc"><th>Spotter</th><th>Spots</th><th>Top band</th></tr>
-          ${rows}
-        </table>
-      `;
-    };
-
-    const renderDxTable = (entries) => {
-      if (!entries || !entries.length) return '<p>None.</p>';
-      const rows = entries.slice(0, 15).map((e, idx) => {
-        const cls = idx % 2 === 0 ? 'td1' : 'td0';
-        return `
-          <tr class="${cls}">
-            <td>${escapeHtml(e.name)}</td>
-            <td>${formatNumberSh6(e.count)}</td>
-            <td class="${bandClass(e.topBand)}">${escapeHtml(formatBandLabel(e.topBand || ''))}</td>
-          </tr>
-        `;
-      }).join('');
-      return `
-        <table class="mtc" style="margin-top:5px;margin-bottom:10px;text-align:right;">
-          <tr class="thc"><th>DX</th><th>Spots</th><th>Top band</th></tr>
-          ${rows}
-        </table>
-      `;
-    };
-    const renderBandConversionTable = (bandStats) => {
-      if (!bandStats || !bandStats.length) return '<p>No band data.</p>';
-      const bands = sortBands(bandStats.map((b) => b.band).filter(Boolean));
-      const rows = bands.map((band, idx) => {
-        const entry = bandStats.find((b) => b.band === band) || { ofUs: 0, byUs: 0 };
-        const cls = idx % 2 === 0 ? 'td1' : 'td0';
-        return `
-          <tr class="${cls}">
-            <td class="${bandClass(band)}"><b>${escapeHtml(formatBandLabel(band))}</b></td>
-            <td>${formatNumberSh6(entry.ofUs)}</td>
-            <td>${formatNumberSh6(entry.byUs)}</td>
-          </tr>
-        `;
-      }).join('');
-      return `
-        <table class="mtc" style="margin-top:5px;margin-bottom:10px;text-align:right;">
-          <tr class="thc"><th>Band</th><th>Spots of you</th><th>Spots by you</th></tr>
-          ${rows}
-        </table>
-      `;
-    };
-    const renderRadioSpotAttributionTable = (ofUsSpots, byUsSpots) => {
-      if (!showSpotRadio) return '';
-      const ids = getRadioRuntime().discoverRadioIds(state.qsoData?.qsos || []);
-      const countByRadio = (spots) => {
-        const counts = new Map(ids.map((id) => [id, 0]));
-        (spots || []).forEach((spot) => {
-          const id = getRadioRuntime().normalizeRadioId(spot?.matchedRadioId);
-          if (id && counts.has(id)) counts.set(id, (counts.get(id) || 0) + 1);
-        });
-        return counts;
-      };
-      const ofUs = countByRadio(ofUsSpots);
-      const byUs = countByRadio(byUsSpots);
-      const ofUsTotal = Array.from(ofUs.values()).reduce((sum, value) => sum + value, 0);
-      const byUsTotal = Array.from(byUs.values()).reduce((sum, value) => sum + value, 0);
-      const rows = ids.map((id, index) => {
-        const ofCount = ofUs.get(id) || 0;
-        const byCount = byUs.get(id) || 0;
-        return `<tr class="${index % 2 === 0 ? 'td1' : 'td0'}"><td>${escapeHtml(getRadioRuntime().formatRadioLabel(id))}</td><td>${formatNumberSh6(ofCount)}</td><td>${ofUsTotal ? `${(ofCount / ofUsTotal * 100).toFixed(1)}%` : '—'}</td><td>${formatNumberSh6(byCount)}</td><td>${byUsTotal ? `${(byCount / byUsTotal * 100).toFixed(1)}%` : '—'}</td></tr>`;
-      }).join('');
-      return `<div class="export-actions export-note"><b>Matched-QSO attribution by radio (inferred)</b></div><div class="export-actions export-note">Only matched spots can be associated with a recorded transmitter ID. Shares use matched, attributable spots as the denominator; they are not physical-radio detection or conversion rates for unmatched spots.</div><table class="mtc" style="margin-top:5px;margin-bottom:10px;text-align:right;"><tr class="thc"><th>Radio</th><th>Spots of you matched</th><th>Share</th><th>Spots by you matched</th><th>Share</th></tr>${rows}</table>`;
-    };
-    const renderResponseHistogram = (values, windowMinutes) => {
-      if (!values || !values.length) return '<p>No matched spots to analyze.</p>';
-      const maxWindow = Math.max(1, Number(windowMinutes) || 15);
-      const steps = [1, 3, 5, 10];
-      const bins = [];
-      let start = 0;
-      for (const step of steps) {
-        if (step >= maxWindow) {
-          bins.push({ label: `${start}-${maxWindow}m`, min: start, max: maxWindow });
-          start = maxWindow;
-          break;
-        }
-        bins.push({ label: `${start}-${step}m`, min: start, max: step });
-        start = step;
-      }
-      if (start < maxWindow) {
-        bins.push({ label: `${start}-${maxWindow}m`, min: start, max: maxWindow });
-      }
-      const data = bins.map((b) => ({
-        label: b.label,
-        count: values.filter((v) => v >= b.min && v < b.max + 1e-6).length
-      }));
-      return renderBars(data, 'label', 'count');
-    };
-    const renderUnansweredTable = (spots, limit = SPOT_TABLE_LIMIT) => {
-      if (!spots || !spots.length) return '<p>None.</p>';
-      const clipped = spots.slice(0, limit);
-      const truncated = spots.length > limit;
-      const rows = clipped.map((s, idx) => {
-        const cls = idx % 2 === 0 ? 'td1' : 'td0';
-        return `
-          <tr class="${cls}">
-            <td>${escapeHtml(formatDateSh6(s.ts))}</td>
-            <td class="${bandClass(s.band)}">${escapeHtml(formatBandLabel(s.band || ''))}</td>
-            <td>${escapeHtml(String(s.freqKHz || ''))}</td>
-            <td>${escapeHtml(s.spotter || '')}</td>
-            <td class="tl">${escapeHtml(s.comment || '')}</td>
-          </tr>
-        `;
-      }).join('');
-      const note = truncated ? `<div class="export-actions export-note">Showing first ${formatNumberSh6(limit)} of ${formatNumberSh6(spots.length)} rows.</div>` : '';
-      return `
-        ${note}
-        <table class="mtc" style="margin-top:5px;margin-bottom:10px;text-align:right;">
-          <tr class="thc"><th>Time (UTC)</th><th>Band</th><th>Freq</th><th>Spotter</th><th>Comment</th></tr>
-          ${rows}
-        </table>
-      `;
-    };
-    const renderAllSpotsTable = (spots, isOfUs, limit = SPOT_TABLE_LIMIT) => {
-      if (!spots || !spots.length) return '<p>None.</p>';
-      const clipped = spots.slice(0, limit);
-      const truncated = spots.length > limit;
-      const rows = clipped.map((s, idx) => {
-        const cls = idx % 2 === 0 ? 'td1' : 'td0';
-        const time = escapeHtml(formatDateSh6(s.ts));
-        const bandLabel = escapeHtml(formatBandLabel(s.band || ''));
-        const freq = escapeHtml(String(s.freqKHz || ''));
-        const comment = escapeHtml(s.comment || '');
-        if (isOfUs) {
-          return `
-            <tr class="${cls}">
-              <td>${time}</td>
-              <td class="${bandClass(s.band)}">${bandLabel}</td>
-              <td>${freq}</td>
-              <td>${escapeHtml(s.spotter || '')}</td>
-              <td class="tl">${comment}</td>
-              ${showSpotRadio ? `<td>${escapeHtml(s.matchedRadioId ? getRadioRuntime().formatRadioLabel(s.matchedRadioId) : '—')}</td>` : ''}
-            </tr>
-          `;
-        }
-        return `
-          <tr class="${cls}">
-            <td>${time}</td>
-            <td class="${bandClass(s.band)}">${bandLabel}</td>
-            <td>${freq}</td>
-            <td>${escapeHtml(s.dxCall || '')}</td>
-            <td class="tl">${comment}</td>
-            ${showSpotRadio ? `<td>${escapeHtml(s.matchedRadioId ? getRadioRuntime().formatRadioLabel(s.matchedRadioId) : '—')}</td>` : ''}
-          </tr>
-        `;
-      }).join('');
-      const headers = isOfUs
-        ? `<tr class="thc"><th>Time (UTC)</th><th>Band</th><th>Freq</th><th>Spotter</th><th>Comment</th>${showSpotRadio ? '<th>Matched radio (inferred)</th>' : ''}</tr>`
-        : `<tr class="thc"><th>Time (UTC)</th><th>Band</th><th>Freq</th><th>DX</th><th>Comment</th>${showSpotRadio ? '<th>Matched radio (inferred)</th>' : ''}</tr>`;
-      const note = truncated ? `<div class="export-actions export-note">Showing first ${formatNumberSh6(limit)} of ${formatNumberSh6(spots.length)} rows.</div>` : '';
-      return `
-        ${note}
-        <table class="mtc" style="margin-top:5px;margin-bottom:10px;text-align:right;">
-          ${headers}
-          ${rows}
-        </table>
-      `;
-    };
-    const buildAnalysisContext = () => getSpotsDiagnosticsRuntime().buildAnalysisContext({
-      qsos: state.qsoData?.qsos || [],
-      bandFilter: spotsState.bandFilter || []
+    return reportFeatures.renderSpots(options, {
+      state,
+      renderStateCard,
+      escapeAttr,
+      escapeHtml,
+      resolveSpotDisplayRange,
+      getSpotHeatmapHours,
+      formatDateSh6,
+      buildSpotDayList,
+      formatSpotDayLabel,
+      getSpotsState,
+      normalizeBandToken,
+      slotHasRadioData,
+      formatNumberSh6,
+      SPOT_TABLE_LIMIT,
+      getBandsFromDerived,
+      sortBands,
+      bandClass,
+      formatBandLabel,
+      getRadioRuntime,
+      renderBars,
+      getSpotsDiagnosticsRuntime,
+      getSpotsCoachSummaryRuntime,
+      getSpotsChartsRuntime,
+      getSpotsDrilldownRuntime,
+      renderReportIntroCard,
+      renderAnalysisStepHeading
     });
-    const renderUnworkedRateTable = (spots) => getSpotsDiagnosticsRuntime().renderUnworkedRateTable(spots);
-    const renderTimeToFirstQsoTable = (spots, analysis) => getSpotsDiagnosticsRuntime().renderTimeToFirstQsoTable(spots, analysis);
-    const renderSpotUpliftTable = (spots, analysis) => getSpotsDiagnosticsRuntime().renderSpotUpliftTable(spots, analysis);
-    const renderSpottingFunnelTable = (spots, analysis) => getSpotsDiagnosticsRuntime().renderSpottingFunnelTable(spots, analysis);
-    const renderBandChangeEfficiencyTable = (analysis) => getSpotsDiagnosticsRuntime().renderBandChangeEfficiencyTable(analysis);
-    const computeSpotterReliabilityEntries = (spots, minSpots = 3) => getSpotsCoachSummaryRuntime().computeSpotterReliabilityEntries(spots, minSpots);
-
-    const buildMissedMultEntries = (spots, analysis) => getSpotsCoachSummaryRuntime().buildMissedMultEntries(spots, analysis);
-
-    const renderSpotterReliabilityTable = (spots) => getSpotsDiagnosticsRuntime().renderSpotterReliabilityTable(spots);
-    const hasConcurrentBands = (qsos) => getSpotsDiagnosticsRuntime().hasConcurrentBands(qsos);
-    const renderMissedMultTable = (spots, analysis) => getSpotsDiagnosticsRuntime().renderMissedMultTable(spots, analysis);
-    const renderOpenCloseTable = (spots) => getSpotsDiagnosticsRuntime().renderOpenCloseTable(spots);
-    const renderPileupWindowTable = (spots, analysis) => getSpotsDiagnosticsRuntime().renderPileupWindowTable(spots, analysis);
-    const renderFrequencyAgilityTable = (spots, analysis) => getSpotsDiagnosticsRuntime().renderFrequencyAgilityTable(spots, analysis);
-    const buildTenMinuteSeries = (derived, bandSet) => getSpotsChartsRuntime().buildTenMinuteSeries({
-      derived,
-      qsos: state.qsoData?.qsos || [],
-      bandFilter: Array.from(bandSet || [])
-    });
-    const renderSpotRateTimeline = (derived, spots) => getSpotsChartsRuntime().renderSpotRateTimeline({
-      derived,
-      qsos: state.qsoData?.qsos || [],
-      bandFilter: spotsState.bandFilter || [],
-      spots
-    });
-    const renderHeatmap = (heatmapData) => getSpotsChartsRuntime().renderHeatmap({
-      heatmapData,
-      heatmapHours,
-      drillBand,
-      drillHour,
-      slotAttr,
-      sourceAttr
-    });
-
-    const renderSpotsCoachCards = (statsData, analysis) => getSpotsCoachSummaryRuntime().renderSpotsCoachCards({
-      statsData,
-      analysis,
-      sourceAttr,
-      slotAttr,
-      sectionIds
-    });
-
-    const renderSpotBucketDetail = (spots) => getSpotsDrilldownRuntime().renderSpotBucketDetail({
-      spots,
-      drillBand,
-      drillHour,
-      drillContinent,
-      drillCqZone,
-      drillItuZone,
-      slotAttr,
-      sourceAttr
-    });
-    const analysisContext = stats ? buildAnalysisContext() : null;
-    const spotsCoachCards = stats && analysisContext ? renderSpotsCoachCards(stats, analysisContext) : '';
-    const spotsIntro = renderReportIntroCard(
-      `${title} analysis`,
-      intro,
-      [
-        `Call ${state.derived.contestMeta?.stationCallsign || 'N/A'}`,
-        `Window ±${windowMinutes}m`,
-        `${formatDateSh6(minTs)} to ${formatDateSh6(maxTs)}`
-      ]
-    );
-
-    return `
-      <div class="mtc export-panel spots-panel" data-slot="${slotAttr}">
-        <div class="gradient">&nbsp;${escapeHtml(title)}</div>
-        <div class="sh6-advanced-analysis">
-          ${topNoticeHtml}
-          ${spotsIntro}
-          <div class="export-actions">
-            <span><b>Callsign</b>: ${call} (exact match)</span>
-          </div>
-          <div class="export-actions">
-            <span><b>Time window</b>: ${start} → ${end} (±${windowMinutes} minutes, same frequency band)</span>
-          </div>
-          ${extraNote ? `<div class="export-actions export-note">${escapeHtml(extraNote)}</div>` : ''}
-          ${renderAnalysisStepHeading(1, 'Filters and data load', 'Tune match window/bands, then refresh spot files for this slot.')}
-        </div>
-        ${hideControls ? '' : `
-        <div class="spots-controls">
-          <label for="spotsWindow-${slotAttr}">Match window (minutes): <span class="spots-window-value" data-slot="${slotAttr}" data-source="${sourceAttr}">${windowMinutes}</span></label>
-          <input id="spotsWindow-${slotAttr}" class="spots-window" data-slot="${slotAttr}" data-source="${sourceAttr}" type="range" min="1" max="60" step="1" value="${windowMinutes}">
-        </div>
-        <div class="spots-filters">
-          <label class="spots-filter">
-            <input type="checkbox" class="spots-band-filter" data-slot="${slotAttr}" data-source="${sourceAttr}" data-band="ALL" ${bandFilterSet.size ? '' : 'checked'}>
-            <span>All bands</span>
-          </label>
-          ${bandOptions.map((band) => {
-            const label = band === 'unknown' ? 'Unknown' : formatBandLabel(band);
-            const checked = bandFilterSet.has(band) ? 'checked' : '';
-            const cls = band === 'unknown' ? '' : bandClass(band);
-            return `
-              <label class="spots-filter ${cls}">
-                <input type="checkbox" class="spots-band-filter" data-slot="${slotAttr}" data-source="${sourceAttr}" data-band="${escapeAttr(band)}" ${checked}>
-                <span>${escapeHtml(label)}</span>
-              </label>
-            `;
-          }).join('')}
-        </div>
-        `}
-        ${dayPickerHtml}
-        <div class="export-actions">
-          <span><b>${escapeHtml(fileListLabel)}</b>: ${dayList || 'N/A'}</span>
-        </div>
-        <div class="export-actions">
-          <span>${statusText}</span>
-        </div>
-        ${truncatedNote ? `<div class="export-actions export-note">${escapeHtml(truncatedNote)}</div>` : ''}
-        ${summaryNote ? `<div class="export-actions export-note">${escapeHtml(summaryNote)}</div>` : ''}
-        ${errorSummary ? `<div class="export-actions export-note"><b>${escapeHtml(errorLabel)}</b>: ${errorSummary}</div>` : ''}
-        ${stats ? `
-        <div class="sh6-advanced-analysis">
-          ${renderAnalysisStepHeading(2, 'Summary snapshot', 'Validate current conversion quality before deeper analysis.')}
-          <div class="export-actions export-note"><b>Spots coach summary</b></div>
-          ${spotsCoachCards}
-
-          <div class="export-actions export-note">
-            <span><b>Total spots scanned</b>: ${formatNumberSh6(stats.total)}</span>
-          </div>
-          <div class="export-actions export-note">
-            <span><b>Spots of you</b>: ${formatNumberSh6(totalOfUs)} (matched to QSOs: ${formatNumberSh6(stats.ofUsMatched)})</span>
-          </div>
-          <div class="export-actions export-note">
-            <span><b>Spots by you</b>: ${formatNumberSh6(totalByUs)} (matched to QSOs: ${formatNumberSh6(stats.byUsMatched)})</span>
-          </div>
-
-          ${renderAnalysisStepHeading(3, 'Primary table and drill-down', 'Click band/hour values, then filter detail rows by continent and zones.')}
-        </div>
-        <div id="${escapeAttr(sectionIds.bandHour)}" class="export-actions export-note"><b>Spots of you by band/hour</b><span class="spots-click-hint">Click a value to inspect actual spots and filter by Continent, CQ zone, and ITU zone.</span></div>
-        ${renderHeatmap(stats.heatmap)}
-        ${summaryOnly ? '' : renderSpotBucketDetail(stats.ofUsSpots)}
-
-        ${renderAnalysisStepHeading(4, 'Advanced diagnostics', 'Use timeline and opportunity reports to plan next operating changes.')}
-
-        <div class="export-actions export-note"><b>Spot→Rate timeline (10‑min rate with spot markers)</b></div>
-        ${renderSpotRateTimeline(state.derived, stats.ofUsSpots)}
-
-        <div class="export-actions export-note"><b>Conversion by band</b></div>
-        ${renderBandConversionTable(stats.bandStats)}
-
-        ${renderRadioSpotAttributionTable(stats.ofUsSpots, stats.byUsSpots)}
-
-        <div class="export-actions export-note"><b>Response time distribution (minutes)</b></div>
-        ${renderResponseHistogram(stats.responseTimes, windowMinutes)}
-
-        <div id="${escapeAttr(sectionIds.topSpotters)}" class="export-actions export-note"><b>Top spotters for you</b></div>
-        ${renderSpotterTable(summarizeGroups(stats.ofUsSpots, 'spotter'))}
-
-        <div class="export-actions export-note"><b>Top DX you spotted</b></div>
-        ${renderDxTable(summarizeGroups(stats.byUsSpots, 'dxCall'))}
-
-        ${hideRbnExtras ? '' : `
-        <div class="export-actions export-note"><b>Unanswered spots (no QSO within ${windowMinutes} minutes)</b></div>
-        ${summaryOnly ? '<p>Lists hidden for large datasets.</p>' : renderUnansweredTable((stats.ofUsSpots || []).filter((s) => !s.matched))}
-        `}
-
-        ${(() => {
-          const analysis = analysisContext;
-          if (!analysis) return '';
-          const concurrentBands = hasConcurrentBands(state.qsoData?.qsos || []);
-          return `
-            ${hideRbnExtras ? '' : `
-            <div class="export-actions export-note"><b>Unworked-after-spot rate (band/hour)</b></div>
-            <p data-report-note data-note-title="Unworked-after-spot rate">Share of spots of you without a QSO in the match window, by band/hour. Lower is better.</p>
-            ${renderUnworkedRateTable(stats.ofUsSpots)}
-            `}
-
-            <div class="export-actions export-note"><b>Time-to-first-QSO after spot (band)</b></div>
-            <p data-report-note data-note-title="Time to first QSO">Delay from the first spot in a band’s cluster to its first QSO. Lower is better.</p>
-            ${renderTimeToFirstQsoTable(stats.ofUsSpots, analysis)}
-
-            <div class="export-actions export-note"><b>Spot-to-rate uplift (10 min before vs after)</b></div>
-            <p data-report-note data-note-title="Spot-to-rate uplift">QSO rate in the 10 minutes before versus after a spot. Association does not establish causation.</p>
-            ${renderSpotUpliftTable(stats.ofUsSpots, analysis)}
-
-            ${hideRbnExtras ? '' : `
-            <div class="export-actions export-note"><b>DX spot conversion funnel</b></div>
-            <p data-report-note data-note-title="DX spot conversion">Spots you sent followed by a QSO, new call, new band or new country.</p>
-            ${renderSpottingFunnelTable(stats.byUsSpots, analysis)}
-            `}
-
-            ${concurrentBands ? '' : `
-            <div class="export-actions export-note"><b>Band change efficiency</b></div>
-            <p data-report-note data-note-title="Band change efficiency">Rate change in the 10 minutes following a band change.</p>
-            ${renderBandChangeEfficiencyTable(analysis)}
-            `}
-
-            <div class="export-actions export-note"><b>Peak spotter reliability</b></div>
-            <p data-report-note data-note-title="Spotter reliability">Spotters ranked by the share of their spots followed by QSOs.</p>
-            ${renderSpotterReliabilityTable(stats.ofUsSpots)}
-
-            <div id="${escapeAttr(sectionIds.missedMults)}" class="export-actions export-note"><b>Missed mult opportunities</b></div>
-            <p data-report-note data-note-title="Missed multiplier opportunities">Unworked stations you spotted that appeared to offer a new country at the time; inferred opportunities, not guaranteed contacts.</p>
-            ${renderMissedMultTable(stats.byUsSpots, analysis)}
-
-            <div class="export-actions export-note"><b>Opening/closing windows by day</b></div>
-            <p data-report-note data-note-title="Opening/closing windows">First and last recorded spots per band/day; the span does not establish continuous propagation.</p>
-            ${renderOpenCloseTable(stats.ofUsSpots)}
-
-            <div class="export-actions export-note"><b>Pileup window profiling</b></div>
-            <p data-report-note data-note-title="Pileup windows">Spots and QSOs in ten-minute windows.</p>
-            ${renderPileupWindowTable(stats.ofUsSpots, analysis)}
-
-            <div class="export-actions export-note"><b>Frequency agility view</b></div>
-            <p data-report-note data-note-title="Frequency agility">Observed QSO rates after spots when changing frequency versus staying put; not a causal strategy comparison.</p>
-            ${renderFrequencyAgilityTable(stats.ofUsSpots, analysis)}
-          `;
-        })()}
-
-        <div class="export-actions export-note"><b>All spots of you</b></div>
-        ${summaryOnly ? '<p>Lists hidden for large datasets.</p>' : renderAllSpotsTable(stats.ofUsSpots, true)}
-
-        <div class="export-actions export-note"><b>All spots by you</b></div>
-        ${summaryOnly ? '<p>Lists hidden for large datasets.</p>' : renderAllSpotsTable(stats.byUsSpots, false)}
-        ` : ''}
-      </div>
-    `;
   }
 
   function renderRbnSpots() {
@@ -16950,91 +16440,34 @@
     setActiveReportById('log');
   }
 
+  const reportFeatures = globalThis.SH6ReportFeatures;
+
   function bindReportInteractions(reportId) {
     advancedRuntime?.bind(dom.viewContainer, reportId);
     designPreview?.bind(reportId);
     if (reportId !== 'log') propagationAction++;
     updateActiveFilterBanner();
     updateDataStatus();
-    dom.viewContainer.querySelectorAll('[data-audit-hour]').forEach(link => {
-      let keyboardActivation = false, opened = null;
-      link.addEventListener('keydown', event => { if (event.key === 'Enter') keyboardActivation = true; });
-      link.addEventListener('keyup', event => {
-        if (event.key !== 'Enter') return;
-        keyboardActivation = false;
-        opened?.querySelector('summary')?.focus({ preventScroll: true });
-      });
-      link.addEventListener('click', event => {
-        const target = document.getElementById(link.getAttribute('href').slice(1));
-        if (!target || !dom.viewContainer.contains(target)) return;
-        event.preventDefault();
-        target.open = true;
-        opened = target;
-        target.scrollIntoView({ block: 'nearest' });
-        // Keep held Enter repeats on this idempotent opener until keyup;
-        // moving focus immediately could retarget them to the disclosure.
-        if (!keyboardActivation) target.querySelector('summary')?.focus({ preventScroll: true });
-      });
+    reportFeatures.bindAudit(reportId, {
+      dom
     });
-    if(reportId==='log_integrity_review' && reports[state.activeIndex]?.id===reportId) {
-      for(const {slot,id} of getActiveCompareSlots()) {
-        const model=integrityModels.get(id);if(!model || !slot)continue;
-        const data=model.multiplierSpots ||= {windowMinutes:10};
-        const key=integrityScoreKey(slot);
-        const evidenceKey=JSON.stringify([key,model.generation || 0]);
-        if(data.currentCheckValid && !model.loading && model.evidenceAutoAttempt!==evidenceKey && model.evidenceAutoScheduled!==evidenceKey){
-          model.evidenceAutoScheduled=evidenceKey;
-          queueMicrotask(()=>{
-            if(model.evidenceAutoScheduled===evidenceKey)delete model.evidenceAutoScheduled;
-            if(reports[state.activeIndex]?.id===reportId && integrityModels.get(id)===model && integrityScoreKey(slot)===key && model.multiplierSpots?.currentCheckValid && !model.loading){model.evidenceAutoAttempt=evidenceKey;loadIntegrityEvidence(id);}
-          });
-        }
-        if (data.awaitingStationRetry && !data.loading) {
-          const stationSources = [slot.spotsState, slot.rbnState];
-          if (stationSources.every(source => source?.status === 'ready')) {
-            data.awaitingStationRetry = false;
-            delete data.autoAttempt;
-          } else if (stationSources.every(source => !['qrx', 'loading'].includes(source?.status))) {
-            data.awaitingStationRetry = false;
-            data.status = 'Station spots are unavailable. Retry loading Spots/RBN to calculate the review.';
-            queueMicrotask(() => { if (reports[state.activeIndex]?.id === reportId) renderActiveReport(); });
-          }
-        }
-        if(data.autoAttempt===key || data.autoScheduled===key || data.loading)continue;
-        data.autoScheduled=key;
-        queueMicrotask(()=>{
-          if(data.autoScheduled===key)delete data.autoScheduled;
-          if(reports[state.activeIndex]?.id===reportId && integrityModels.get(id)===model && integrityScoreKey(slot)===key && !data.loading) {data.autoAttempt=key;loadIntegrityMultiplierSpots(id);}
-        });
-      }
-    }
-    dom.viewContainer.querySelectorAll('[data-integrity-spots]').forEach(button=>button.addEventListener('click',()=>loadIntegrityMultiplierSpots(button.dataset.integritySpots, true)));
-    dom.viewContainer.querySelectorAll('[data-integrity-spots-cancel]').forEach(button=>button.addEventListener('click',()=>{const data=integrityModels.get(button.dataset.integritySpotsCancel)?.multiplierSpots;if(data){data.controller?.abort();data.status='Cancelling spot loading… Results remain withheld.';renderActiveReport();}}));
-    dom.viewContainer.querySelectorAll('[data-integrity-spot-window]').forEach(input=>input.addEventListener('change',()=>{
-      const model=integrityModels.get(input.dataset.integritySpotWindow),slot=getSlotById(input.dataset.integritySpotWindow);if(!model || !slot)return;
-      const data=model.multiplierSpots ||= {};data.windowMinutes=Math.max(1,Math.min(60,Number(input.value) || 10));
-      const selection=integrityOffRunTargets(slot),targets=selection.targets;data.operatingSelection=selection;
-      if(!data.loading && data.history?.status==='loaded' && data.key===integritySpotTargetsKey(targets)){data.rows=integrityModules.correlateMultiplierSpots(targets,data.history.spots,data.windowMinutes);data.currentCheckValid=true;}
-      else {data.rows=[];data.status='Load cluster/RBN history for the current multiplier contacts before calculating spot timing.';}
-      renderActiveReport();
-    }));
-    dom.viewContainer.querySelectorAll('[data-integrity-all]').forEach(button=>button.addEventListener('click',()=>{const model=integrityModels.get(button.dataset.integrityAll);if(model){model.showAllTimelines=true;renderActiveReport();}}));
-    dom.viewContainer.querySelectorAll('[data-integrity-impact]').forEach(button=>button.addEventListener('click',()=>calculateIntegrityImpacts(button.dataset.integrityImpact)));
-    dom.viewContainer.querySelectorAll('[data-integrity-load]').forEach(button=>button.addEventListener('click',()=>loadIntegrityEvidence(button.dataset.integrityLoad)));
-    dom.viewContainer.querySelectorAll('[data-integrity-setting], [data-integrity-filter]').forEach(input=>input.addEventListener('change',()=>{
-      const model=integrityModels.get(input.dataset.slot),slot=getSlotById(input.dataset.slot);
-      if(!model || !slot) return;
-      if(input.hasAttribute('data-integrity-filter')) model.filter=input.value;
-      else {
-        const key=input.dataset.integritySetting;
-        model[key]=Math.max(key==='minBands'?2:1,Math.min(key==='minBands'?6:60,Number(input.value) || (key==='minBands'?3:5)));
-        model.cases=integrityModules.detectSequences((slot.fullQsoData || slot.qsoData)?.qsos || [],model);
-        model.impacts={};model.generation=(model.generation || 0)+1;model.status='Thresholds changed; review refreshed candidates.';
-        for(const call of new Set(model.cases.map(c=>c.call))) {const e=model.evidence[call];if(e?.records) integrityModules.compareCases(model.cases.filter(c=>c.call===call),(slot.fullQsoData || slot.qsoData)?.qsos || [],e.records,(slot.fullDerived || slot.derived)?.contestMeta?.stationCallsign,e.sourceKind,{contest:(slot.fullDerived || slot.derived)?.contestMeta?.contestId,entrantReconstructed:integrityProvenance(slot)});}
-
-      }
-      renderActiveReport();
-    }));
+    reportFeatures.bindIntegrity(reportId, {
+      get reports() { return reports; },
+      state,
+      getActiveCompareSlots,
+      integrityModels,
+      integrityScoreKey,
+      loadIntegrityEvidence,
+      renderActiveReport,
+      loadIntegrityMultiplierSpots,
+      dom,
+      getSlotById,
+      integrityOffRunTargets,
+      integritySpotTargetsKey,
+      get integrityModules() { return integrityModules; },
+      calculateIntegrityImpacts,
+      integrityProvenance
+    });
     dom.viewContainer.querySelector('#multiplier-clear-log-focus')?.addEventListener('click', () => {
       state.multiplierLogFocus = null;
       applySessionFilters({});
@@ -17060,166 +16493,29 @@
     invokeOptionalRuntime('compare controller runtime', () => getCompareControllerRuntime().bindWorkspaceInteractions(reportId));
     attachLongReportJumpBar(dom.viewContainer, reportId);
     bindVirtualTable(reportId);
-    if (reportId === 'multipliers') {
-      dom.viewContainer.querySelectorAll('[data-mult-page]').forEach((button) => button.addEventListener('click', () => {
-        const settings = state.multiplierOverview || {};
-        state.multiplierOverview = { ...settings, tablePages: { ...settings.tablePages, [button.dataset.slot]: Math.max(0, Number(button.dataset.multPage) || 0) } };
-        renderActiveReport();
-      }));
-      dom.viewContainer.querySelectorAll('[data-mult-tradeoff-reset]').forEach((button) => button.addEventListener('click', () => {
-        const settings = state.multiplierOverview || {};
-        const tradeoffBySlot = { ...settings.tradeoffBySlot };
-        delete tradeoffBySlot[button.dataset.multTradeoffReset];
-        state.multiplierOverview = { ...settings, tradeoffBySlot };
-        renderActiveReport();
-        scheduleAutosaveSession();
-      }));
-      dom.viewContainer.querySelectorAll('[data-mult-tradeoff]').forEach((input) => {
-        input.addEventListener('change', () => {
-          const { slot, strategy, multTradeoff: key } = input.dataset;
-          const settings = state.multiplierOverview || {};
-          const previous = settings.tradeoffBySlot?.[slot] || {};
-          const value = key === 'at' ? Date.parse(`${input.value}Z`) : input.value;
-          const next = strategy ? { ...previous, scenarios: { ...previous.scenarios, [strategy]: { ...previous.scenarios?.[strategy], [key]: value } } } : { ...previous, [key]: value };
-          state.multiplierOverview = { ...settings, tradeoffBySlot: { ...settings.tradeoffBySlot, [slot]: next } };
-          // Let Tab/click finish moving focus before the navigation renderer
-          // snapshots the destination control and replaces the report DOM.
-          setTimeout(() => { if (reports[state.activeIndex]?.id === 'multipliers') renderActiveReport(); }, 0);
-          scheduleAutosaveSession();
-        });
-      });
-      dom.viewContainer.querySelector('#multiplier-reset-axes')?.addEventListener('click', () => {
-        state.multiplierOverview = { ...state.multiplierOverview, yScale: 1 };
-        renderActiveReport(); scheduleAutosaveSession();
-      });
-      const viewTabs = [...dom.viewContainer.querySelectorAll('[data-mult-view]')];
-      viewTabs.forEach((tab, index) => {
-        tab.addEventListener('click', () => {
-          tab.focus();
-          if ((state.multiplierOverview?.view || 'hourly') === tab.dataset.multView) return;
-          state.multiplierOverview = { ...state.multiplierOverview, tablePages: {}, view: tab.dataset.multView };
-          renderActiveReport(); scheduleAutosaveSession();
-        });
-        tab.addEventListener('keydown', (event) => {
-          const next = event.key === 'Home' ? 0 : event.key === 'End' ? viewTabs.length - 1 : event.key === 'ArrowRight' ? (index + 1) % viewTabs.length : event.key === 'ArrowLeft' ? (index + viewTabs.length - 1) % viewTabs.length : -1;
-          if (next < 0) return;
-          event.preventDefault();
-          viewTabs.forEach((item, i) => { item.tabIndex = i === next ? 0 : -1; });
-          viewTabs[next].focus();
-        });
-      });
-      dom.viewContainer.querySelectorAll('[data-mult-overview-setting]').forEach((select) => {
-        select.addEventListener('change', () => {
-          state.multiplierOverview = { ...(state.multiplierOverview || {}), tablePages: {}, [select.dataset.multOverviewSetting]: select.value };
-          renderActiveReport();
-          scheduleAutosaveSession();
-        });
-      });
-      dom.viewContainer.querySelectorAll('#multiplier-open-opportunities, [data-mult-opportunities-slot]').forEach((button) => button.addEventListener('click', () => {
-        const slots = getMultiplierOverviewSlots();
-        const source = button.dataset.multOpportunitiesSlot
-          ? slots.find((entry) => entry.id === button.dataset.multOpportunitiesSlot && entry.selection?.source.supported)
-          : slots.find((entry) => entry.selection?.source.supported);
-        if (!source) return;
-        const filters = source.selection.filters;
-        state.multiplierOpportunitiesReferenceSlotId = source.id;
-        state.multiplierOpportunitiesFilters = {
-          search: '', comparison: '', group: filters.group || '', band: filters.band || '', mode: filters.mode || '',
-          confidence: '', evidence: '', status: ''
-        };
-        state.multiplierOpportunitiesSelectedKey = '';
-        multiplierOpportunitiesModelCache = null;
-        const index = reports.findIndex((report) => report.id === 'multiplier_opportunities');
-        if (index >= 0) setActiveReport(index);
-        scheduleAutosaveSession();
-      }));
-      dom.viewContainer.querySelectorAll('.multiplier-overview-csv').forEach((button) => button.addEventListener('click', () => {
-        const slot = getMultiplierOverviewSlots().find((entry) => entry.id === button.dataset.slot);
-        if (!slot?.selection) return;
-        const settings = state.multiplierOverview || {};
-        const exportView = button.dataset.multExport || settings.view || 'hourly';
-        const csv = multiplierOverviewRuntime.multiplierOverviewCsv(slot.selection, exportView, { ...settings, ...(settings.tradeoffBySlot?.[slot.id] || {}) });
-        downloadBlobFile(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `multipliers_${slot.id}_${exportView}.csv`);
-      }));
-      dom.viewContainer.querySelectorAll('.multiplier-qso-link').forEach((button) => button.addEventListener('click', () => {
-        const slot = getSlotById(button.dataset.slot);
-        const qso = (slot?.fullQsoData || slot?.qsoData)?.qsos?.[Number(button.dataset.qsoIndex)];
-        if (!qso) return;
-        applySessionFilters({});
-        state.multiplierLogFocus = { slotId: button.dataset.slot, index: Number(button.dataset.qsoIndex), logVersion: slot.logVersion };
-        invalidateCompareLogData();
-        state.logSearch = qso.call || '';
-        state.logRange = { start: Number(qso.qsoNumber), end: Number(qso.qsoNumber) };
-        state.logTimeRange = Number.isFinite(qso.ts) ? { startTs: qso.ts, endTs: qso.ts } : null;
-        state.logPage = 0;
-        const index = reports.findIndex((report) => report.id === 'log');
-        if (index >= 0) setActiveReport(index);
-      }));
-    }
-    if (reportId === 'multiplier_opportunities') {
-      const propagationModel = getMultiplierOpportunitiesModel();
-      if (opportunityPropagation && opportunityPropagation.model !== propagationModel) {
-        loadOpportunityPropagation(propagationModel);
-      }
-      dom.viewContainer.querySelector('[data-mult-op-propagation]')?.addEventListener('click', () => {
-        if (opportunityPropagation?.status !== 'loading') loadOpportunityPropagation(getMultiplierOpportunitiesModel());
-      });
-      const referenceSelect = dom.viewContainer.querySelector('#mult-op-reference');
-      const windowSelect = dom.viewContainer.querySelector('#mult-op-window');
-      const filterBindings = [
-        ['#mult-op-search', 'search', 'input'],
-        ['#mult-op-comparison', 'comparison', 'change'],
-        ['#mult-op-band', 'band', 'change'],
-        ['#mult-op-confidence', 'confidence', 'change'],
-        ['#mult-op-evidence', 'evidence', 'change']
-      ];
-      referenceSelect?.addEventListener('change', () => {
-        state.multiplierOpportunitiesReferenceSlotId = String(referenceSelect.value || 'A').toUpperCase();
-        state.multiplierOpportunitiesSelectedKey = '';
-        multiplierOpportunitiesModelCache = null;
-        renderReportWithLoading(reports[state.activeIndex]);
-        scheduleAutosaveSession();
-      });
-      windowSelect?.addEventListener('change', () => {
-        state.multiplierOpportunitiesWindowMinutes = Number(windowSelect.value) || 15;
-        multiplierOpportunitiesModelCache = null;
-        renderReportWithLoading(reports[state.activeIndex]);
-        scheduleAutosaveSession();
-      });
-      filterBindings.forEach(([selector, key, eventName]) => {
-        const element = dom.viewContainer.querySelector(selector);
-        element?.addEventListener(eventName, () => {
-          state.multiplierOpportunitiesFilters = { ...state.multiplierOpportunitiesFilters, [key]: element.value || '' };
-          if (eventName === 'input') {
-            window.clearTimeout(element._multiplierFilterTimer);
-            element._multiplierFilterTimer = window.setTimeout(() => renderReportWithLoading(reports[state.activeIndex]), 180);
-          } else {
-            renderReportWithLoading(reports[state.activeIndex]);
-          }
-        });
-      });
-      dom.viewContainer.querySelectorAll('.mult-op-inspect').forEach((button) => button.addEventListener('click', () => {
-        state.multiplierOpportunitiesSelectedKey = String(button.dataset.candidateKey || '');
-        renderReportWithLoading(reports[state.activeIndex]);
-      }));
-      dom.viewContainer.querySelectorAll('[data-mult-op-export]').forEach((button) => button.addEventListener('click', () => {
-        exportMultiplierOpportunities(button.dataset.multOpExport || 'candidates');
-      }));
-      dom.viewContainer.querySelector('[data-mult-op-rbn]')?.addEventListener('click', () => {
-        loadMultiplierOpportunityRbnEvidence().catch((err) => {
-          state.multiplierOpportunitiesRbnStatus = 'error';
-          state.multiplierOpportunitiesRbnError = err?.message || String(err);
-          renderReportWithLoading(reports[state.activeIndex]);
-        });
-      });
-      const referenceSlot = getSlotById(state.multiplierOpportunitiesReferenceSlotId);
-      if (propagationModel.supported && referenceSlot?.qsoData && referenceSlot.spotsState?.status !== 'loading') {
-        const expectedKey = Array.from(getMultiplierCandidateCalls()).sort().join(',');
-        if (referenceSlot.spotsState?.status !== 'ready' || referenceSlot.spotsState.lastCandidateKey !== expectedKey) {
-          getSpotsDataRuntime().loadSpotsForCurrentLog(referenceSlot);
-        }
-      }
-    }
+    reportFeatures.bindMultipliers(reportId, {
+      dom,
+      state,
+      renderActiveReport,
+      scheduleAutosaveSession,
+      get reports() { return reports; },
+      getMultiplierOverviewSlots,
+      invalidateModel: () => { multiplierOpportunitiesModelCache = null; },
+      setActiveReport,
+      get multiplierOverviewRuntime() { return multiplierOverviewRuntime; },
+      downloadBlobFile,
+      getSlotById,
+      applySessionFilters,
+      invalidateCompareLogData,
+      getMultiplierOpportunitiesModel,
+      get opportunityPropagation() { return opportunityPropagation; },
+      loadOpportunityPropagation,
+      renderReportWithLoading,
+      exportMultiplierOpportunities,
+      loadMultiplierOpportunityRbnEvidence,
+      getMultiplierCandidateCalls,
+      getSpotsDataRuntime
+    });
     const chartModeButtons = dom.viewContainer.querySelectorAll('.chart-mode-btn');
     chartModeButtons.forEach((btn) => {
       btn.addEventListener('click', (evt) => {
@@ -17253,26 +16549,12 @@
     if (reportId === 'operators') {
       loadOperatorPhotos(dom.viewContainer);
     }
-    if (reportId === 'spot_hunter') {
-      if (dom.spotHunterStatusRow) dom.spotHunterStatusRow.classList.remove('hidden');
-      updateDataStatus();
-      loadSpotHunterModule()
-        .then(() => {
-          if (typeof window.SpotHunterRender === 'function') {
-            window.SpotHunterRender();
-          }
-        })
-        .catch((err) => {
-          console.error(err);
-          state.spotHunterStatus = 'error';
-          state.spotHunterError = err.message;
-          updateDataStatus();
-          const containers = dom.viewContainer.querySelectorAll('.spot-hunter');
-          containers.forEach((el) => {
-            el.innerHTML = '<p>Unable to load Spot hunter module.</p>';
-          });
-        });
-    }
+    reportFeatures.bindHunter(reportId, {
+      dom,
+      updateDataStatus,
+      loadSpotHunterModule,
+      state
+    });
     if (reportId === 'run_sp_inband') {
       if (dom.spotsStatusRow) dom.spotsStatusRow.classList.remove('hidden');
       if (dom.rbnStatusRow) dom.rbnStatusRow.classList.remove('hidden');
@@ -17403,8 +16685,11 @@
         });
       }
     }
-    invokeOptionalRuntime('spots actions runtime', () => getSpotsActionsRuntime().bindSpotReport(reportId));
-    invokeOptionalRuntime('rbn compare runtime', () => getRbnCompareRuntime().bindRbnCompareSignalReport(reportId));
+    reportFeatures.bindSpots(reportId, {
+      invokeOptionalRuntime,
+      getSpotsActionsRuntime,
+      getRbnCompareRuntime
+    });
     if (reportId === 'load_logs') {
       const revealLoadPanel = () => {
         state.showLoadPanel = true;
@@ -17448,135 +16733,19 @@
         });
       });
     }
-    if (reportId === 'log') {
-      const propagationToggle = dom.viewContainer.querySelector('[data-toggle-propagation]');
-      if (propagationToggle) propagationToggle.onclick = () => toggleLogPropagation(propagationToggle);
-      propagationUI?.update();
-      const prev = document.getElementById('logPrev');
-      const next = document.getElementById('logNext');
-      const pageLinks = document.querySelectorAll('.log-page');
-      const searchForm = document.getElementById('logSearchForm');
-      const searchInput = document.getElementById('logSearchInput');
-      const searchClear = document.getElementById('logSearchClear');
-      const radioFilterSelect = document.getElementById('logRadioFilter');
-      const clearFilters = document.getElementById('logClearFilters');
-      if (radioFilterSelect) {
-        radioFilterSelect.addEventListener('change', () => {
-          state.logRadioFilter = String(radioFilterSelect.value || '').trim().toUpperCase();
-          state.globalRadioFilter = state.logRadioFilter;
-          updateRadioRibbon();
-          state.logPage = 0;
-          state.compareLogWindowStart = 0;
-          invalidateCompareLogData();
-          renderReportWithLoading(reports[state.activeIndex]);
-        });
-      }
-      if (prev) prev.addEventListener('click', () => {
-        if (state.logPage > 0) {
-          state.logPage -= 1;
-          renderReportWithLoading(reports[state.activeIndex]);
-        }
-      });
-      if (next) next.addEventListener('click', () => {
-        const filteredCount = applyLogFilters(state.qsoData?.qsos || [], getLogFilters()).length;
-        const totalPages = Math.max(1, Math.ceil(filteredCount / state.logPageSize));
-        if (state.logPage < totalPages - 1) {
-          state.logPage += 1;
-          renderReportWithLoading(reports[state.activeIndex]);
-        }
-      });
-      pageLinks.forEach((link) => {
-        link.addEventListener('click', (evt) => {
-          evt.preventDefault();
-          const page = parseInt(link.dataset.page, 10);
-          if (Number.isFinite(page)) {
-            state.logPage = page;
-            renderReportWithLoading(reports[state.activeIndex]);
-          }
-        });
-      });
-      if (searchForm) {
-        searchForm.addEventListener('submit', (evt) => {
-          evt.preventDefault();
-          state.logSearch = (searchInput?.value || '').trim().toUpperCase();
-          state.logFieldFilter = '';
-          state.logBandFilter = '';
-          state.logModeFilter = '';
-          state.logSearchKind = '';
-          state.logMonthOfYear = null;
-          state.logReportSlot = '';
-          state.logRadioFilter = '';
-          state.globalRadioFilter = '';
-          updateRadioRibbon();
-          state.logOpFilter = '';
-          state.logCallLenFilter = null;
-          state.logCallStructFilter = '';
-          state.logCountryFilter = '';
-          state.logContinentFilter = '';
-          state.logCqFilter = '';
-          state.logItuFilter = '';
-          state.logOperatingStyleFilter = null;
-          state.logRange = null;
-          state.logTimeRange = null;
-          state.logHeadingRange = null;
-          state.logStationQsoRange = null;
-          state.logDistanceRange = null;
-          state.logPage = 0;
-          renderReportWithLoading(reports[state.activeIndex]);
-        });
-      }
-      if (searchClear) {
-        searchClear.addEventListener('click', () => {
-          state.logSearch = '';
-          state.logFieldFilter = '';
-          state.logBandFilter = '';
-          state.logModeFilter = '';
-          state.logSearchKind = '';
-          state.logMonthOfYear = null;
-          state.logReportSlot = '';
-          state.logRadioFilter = '';
-          state.globalRadioFilter = '';
-          updateRadioRibbon();
-          state.logOpFilter = '';
-          state.logCallLenFilter = null;
-          state.logCallStructFilter = '';
-          state.logCountryFilter = '';
-          state.logContinentFilter = '';
-          state.logCqFilter = '';
-          state.logItuFilter = '';
-          state.logOperatingStyleFilter = null;
-          state.logRange = null;
-          state.logTimeRange = null;
-          state.logHeadingRange = null;
-          state.logStationQsoRange = null;
-          state.logDistanceRange = null;
-          state.logPage = 0;
-          renderReportWithLoading(reports[state.activeIndex]);
-        });
-      }
-      if (clearFilters) {
-        clearFilters.addEventListener('click', (evt) => {
-          evt.preventDefault();
-          clearReportFilters();
-        });
-      }
-      const compareButtons = document.querySelectorAll('.compare-window-btn');
-      compareButtons.forEach((btn) => {
-        btn.addEventListener('click', (evt) => {
-          evt.preventDefault();
-          if (btn.disabled) return;
-          const parsedSize = Number(btn.dataset.windowSize);
-          const size = Number.isFinite(parsedSize) && parsedSize > 0 ? parsedSize : 1000;
-          const dir = btn.dataset.dir || '';
-          if (dir === 'prev') {
-            state.compareLogWindowStart = Math.max(0, (state.compareLogWindowStart || 0) - size);
-          } else {
-            state.compareLogWindowStart = (state.compareLogWindowStart || 0) + size;
-          }
-          renderReportWithLoading(reports[state.activeIndex]);
-        });
-      });
-    }
+    reportFeatures.bindLog(reportId, {
+      dom,
+      toggleLogPropagation,
+      get propagationUI() { return propagationUI; },
+      state,
+      updateRadioRibbon,
+      invalidateCompareLogData,
+      renderReportWithLoading,
+      get reports() { return reports; },
+      applyLogFilters,
+      getLogFilters,
+      clearReportFilters
+    });
     if (reportId === 'run_sp_inband') {
       const compareButtons = document.querySelectorAll('.compare-window-btn');
       compareButtons.forEach((btn) => {
@@ -17594,156 +16763,24 @@
         });
       });
     }
-    if (reportId === 'session') {
-      const permalinkBtn = document.querySelector('.session-permalink');
-      const saveBtn = document.querySelector('.session-save');
-      const loadBtn = document.querySelector('.session-load');
-      const fileInput = document.getElementById('sessionFileInput');
-      const perspectiveApplyButtons = document.querySelectorAll('.session-perspective-apply');
-      const perspectiveDeleteButtons = document.querySelectorAll('.session-perspective-delete');
-      if (permalinkBtn) {
-        const copyPermalink = async (fullData) => {
-          const link = buildPermalink({ fullData });
-          try {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              await navigator.clipboard.writeText(link);
-              trackEvent('session_permalink_copy', { method: 'clipboard' });
-              showOverlayNotice('Permalink copied to clipboard.', 2000);
-              return;
-            }
-          } catch (err) {
-            trackEvent('session_permalink_error', {
-              method: 'clipboard',
-              message: err && err.message ? err.message : 'clipboard failed'
-            });
-            /* fallback below */
-          }
-          trackEvent('session_permalink_copy', { method: 'prompt' });
-          window.prompt('Copy permalink:', link);
-        };
-        permalinkBtn.addEventListener('click', () => {
-          const descriptions = getSessionCodec().filterDescriptions();
-          if (!descriptions.length) return copyPermalink(false);
-          const dialog = document.getElementById('permalinkFilterChoice');
-          document.getElementById('permalinkFilterSummary').textContent = descriptions.join(' · ');
-          dialog.querySelector('form').onsubmit = (event) => {
-            const choice = event.submitter?.value;
-            if (choice === 'filtered' || choice === 'full') copyPermalink(choice === 'full');
-          };
-          dialog.showModal();
-        });
-      }
-      if (saveBtn) {
-        saveBtn.addEventListener('click', () => {
-          try {
-            const payload = buildSessionPayload(true);
-            const json = JSON.stringify(payload, null, 2);
-            const blob = new Blob([json], { type: 'application/json' });
-            const ts = new Date();
-            const stamp = `${ts.getUTCFullYear()}${String(ts.getUTCMonth() + 1).padStart(2, '0')}${String(ts.getUTCDate()).padStart(2, '0')}-${String(ts.getUTCHours()).padStart(2, '0')}${String(ts.getUTCMinutes()).padStart(2, '0')}`;
-            const name = `sh6-session-${stamp}.json`;
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = name;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            trackEvent('session_save', {
-              size: json.length,
-              compare: state.compareEnabled ? 'yes' : 'no',
-              compare_count: state.compareCount || 1
-            });
-            showOverlayNotice('Session saved.', 2000);
-          } catch (err) {
-            trackEvent('session_save_error', {
-              message: err && err.message ? err.message : 'save failed'
-            });
-            showOverlayNotice('Unable to save session.', 3000);
-          }
-        });
-      }
-      if (loadBtn && fileInput) {
-        loadBtn.addEventListener('click', () => fileInput.click());
-        fileInput.addEventListener('change', async () => {
-          const file = fileInput.files && fileInput.files[0];
-          if (!file) return;
-          try {
-            trackEvent('session_load_start', {
-              size: file.size || 0
-            });
-            if (!await readSessionFile(file)) return;
-            trackEvent('session_load_success', {
-              size: file.size || 0
-            });
-            showOverlayNotice('Session loaded.', 2000);
-          } catch (err) {
-            trackEvent('session_load_error', {
-              message: err && err.message ? err.message : 'load failed'
-            });
-            showOverlayNotice('Failed to load session file.', 3000);
-          } finally {
-            fileInput.value = '';
-          }
-        });
-      }
-      perspectiveApplyButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const perspectiveId = String(btn.dataset.perspectiveId || '').trim();
-          if (!perspectiveId) return;
-          const entry = loadStoredComparePerspectives().find((item) => String(item?.id || '') === perspectiveId);
-          if (!entry) {
-            showOverlayNotice('Saved perspective not found.', 2400);
-            return;
-          }
-          applyStoredComparePerspective(entry);
-          showOverlayNotice(`Applied perspective: ${entry.label || 'Saved perspective'}`, 2200);
-        });
-      });
-      perspectiveDeleteButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const perspectiveId = String(btn.dataset.perspectiveId || '').trim();
-          if (!perspectiveId) return;
-          if (!deleteStoredComparePerspective(perspectiveId)) {
-            showOverlayNotice('Unable to delete saved perspective.', 2400);
-            return;
-          }
-          renderReportWithLoading(reports[state.activeIndex]);
-          showOverlayNotice('Saved perspective deleted.', 2000);
-        });
-      });
-    }
-    if (reportId === 'raw_log') {
-      const buttons = document.querySelectorAll('.raw-log-console');
-      const copyButtons = document.querySelectorAll('.raw-log-copy');
-      buttons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const slotId = btn.dataset.slot;
-          const slotState = getSlotById(slotId);
-          const text = slotState?.rawLogText || '';
-          if (text) {
-            console.log(text);
-          } else {
-            console.log('No raw log text available.');
-          }
-        });
-      });
-      copyButtons.forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          const slotId = btn.dataset.slot;
-          const slotState = getSlotById(slotId);
-          const text = slotState?.rawLogText || '';
-          if (!text) return;
-          const original = btn.textContent;
-          const ok = await copyToClipboard(text);
-          btn.textContent = ok ? 'Copied!' : 'Copy failed';
-          setTimeout(() => {
-            btn.textContent = original;
-          }, 1200);
-        });
-      });
-    }
+    reportFeatures.bindSession(reportId, {
+      buildPermalink,
+      trackEvent,
+      showOverlayNotice,
+      getSessionCodec,
+      buildSessionPayload,
+      state,
+      readSessionFile,
+      loadStoredComparePerspectives,
+      applyStoredComparePerspective,
+      deleteStoredComparePerspective,
+      renderReportWithLoading,
+      get reports() { return reports; }
+    });
+    reportFeatures.bindRawLog(reportId, {
+      getSlotById,
+      copyToClipboard
+    });
     if (dom.viewContainer instanceof HTMLElement) {
       dom.viewContainer.addEventListener('click', openReportLogLink);
 

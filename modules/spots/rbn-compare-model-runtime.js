@@ -1,4 +1,4 @@
-import { receiverKey } from './receiver.js?v=6.9.1';
+import { receiverKey } from './receiver.js?v=6.9.2';
 export function mergeRbnSkimmerRankings(rankings) {
   const available = rankings.filter(Boolean);
   if (available.length < 2) return available[0] || null;

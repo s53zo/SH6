@@ -2,6 +2,12 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.9.2 (2026-12-14)
+
+- Start opens log selection even when the optional shortcuts script fails to load.
+- RBN records without a raw identifier retain their canonical receiver suffix.
+- Multiplier opportunities recognize explicit modes in cluster comments and match the scoring ledger's phone and HF band group keys.
+
 ## v6.9.1 (2026-12-14)
 
 - Startup shows a recovery message when the analysis core is unavailable or outdated. Missing report controls no longer prevent unrelated reports from opening.

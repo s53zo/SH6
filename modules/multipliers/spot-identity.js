@@ -1,4 +1,4 @@
-import { observedMode } from '../spots/observed-mode.js?v=6.9.1';
+import { observedMode } from '../spots/observed-mode.js?v=6.9.2';
 
 export function createSpotMultiplierMapper(core, lookupPrefix) {
   const { normalizeBandToken, normalizeCall, wpxPrefix } = core.radio;

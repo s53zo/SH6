@@ -4386,155 +4386,19 @@
     });
   }
 
-  const BAND_DEFS = [
-    { label: '2190M', min: 0.1357, max: 0.1378 },
-    { label: '630M', min: 0.472, max: 0.479 },
-    { label: '560M', min: 0.5, max: 0.51 },
-    { label: '160M', min: 1.8, max: 2.0 },
-    { label: '80M', min: 3.4, max: 4.0 },
-    { label: '60M', min: 5.0, max: 5.5 },
-    { label: '40M', min: 6.9, max: 7.5 },
-    { label: '30M', min: 10.0, max: 10.2 },
-    { label: '20M', min: 13.9, max: 15.0 },
-    { label: '17M', min: 18.0, max: 18.2 },
-    { label: '15M', min: 20.8, max: 22.0 },
-    { label: '12M', min: 24.8, max: 25.0 },
-    { label: '10M', min: 27.9, max: 29.8 },
-    { label: '8M', min: 40.0, max: 45.0 },
-    { label: '6M', min: 50.0, max: 54.0 },
-    { label: '5M', min: 54.0, max: 70.0 },
-    { label: '4M', min: 70.0, max: 71.0 },
-    { label: '2M', min: 144.0, max: 148.0 },
-    { label: '1.25M', min: 222.0, max: 225.0 },
-    { label: '70CM', min: 420.0, max: 450.0 },
-    { label: '33CM', min: 902.0, max: 928.0 },
-    { label: '23CM', min: 1240.0, max: 1300.0 },
-    { label: '13CM', min: 2300.0, max: 2450.0 },
-    { label: '9CM', min: 3300.0, max: 3500.0 },
-    { label: '6CM', min: 5650.0, max: 5925.0 },
-    { label: '3CM', min: 10000.0, max: 10500.0 },
-    { label: '1.25CM', min: 24000.0, max: 24250.0 },
-    { label: '6MM', min: 47000.0, max: 47200.0 },
-    { label: '4MM', min: 75500.0, max: 81000.0 },
-    { label: '2.5MM', min: 122000.0, max: 123000.0 },
-    { label: '2MM', min: 134000.0, max: 141000.0 },
-    { label: '1MM', min: 241000.0, max: 250000.0 }
-  ];
-
-  const BAND_LABELS = new Set(BAND_DEFS.map((b) => b.label));
-  const BAND_DEF_BY_LABEL = new Map(BAND_DEFS.map((b) => [b.label, b]));
-  const BAND_ORDER_INDEX = new Map(BAND_DEFS.map((b, idx) => [b.label, idx]));
-  const METER_TOKEN_MAP = new Map();
-  BAND_DEFS.forEach((band) => {
-    const match = band.label.match(/^(\d+(?:\.\d+)?)(M)$/i);
-    if (!match) return;
-    const num = match[1];
-    const norm = String(parseFloat(num));
-    METER_TOKEN_MAP.set(num, band.label);
-    METER_TOKEN_MAP.set(norm, band.label);
-  });
-
-  const SUPPORTED_BANDS = new Set([...BAND_LABELS, 'LIGHT']);
-
-  function bandOrderIndex(band) {
-    const key = (band || '').toUpperCase();
-    if (BAND_ORDER_INDEX.has(key)) return BAND_ORDER_INDEX.get(key);
-    const num = parseFloat(key);
-    if (Number.isFinite(num)) return 1000 + num;
-    return 9999;
-  }
-
-  function sortBands(list) {
-    return (list || []).slice().sort((a, b) => {
-      const ai = bandOrderIndex(a);
-      const bi = bandOrderIndex(b);
-      if (ai !== bi) return ai - bi;
-      return String(a || '').localeCompare(String(b || ''));
-    });
-  }
-
-  function formatBandLabel(band) {
-    if (!band) return '';
-    const raw = String(band).trim();
-    if (!raw) return '';
-    if (raw === 'All' || raw === 'ALL') return 'All';
-    const key = raw.toUpperCase();
-    if (BAND_LABELS.has(key) || key === 'LIGHT') return key.toLowerCase();
-    return raw;
-  }
-
-  function bandLabelFromNumberToken(token) {
-    if (!token) return '';
-    const key = String(token).trim();
-    if (!key) return '';
-    const direct = METER_TOKEN_MAP.get(key);
-    if (direct) return direct;
-    const norm = String(parseFloat(key));
-    return METER_TOKEN_MAP.get(norm) || '';
-  }
-
-  function normalizeCall(call) {
-    return (call || '').trim().toUpperCase();
-  }
+  const radioDomain = getAnalysisCore().radio;
+  const {
+    bandOrderIndex, sortBands, formatBandLabel, normalizeCall, parseBandFromFreq,
+    normalizeBandToken, normalizeBand, normalizeMode, modeBucket, isMaidenheadGrid,
+    isCallsignToken, baseCall, wpxPrefix, normalizeContinent
+  } = radioDomain;
+  const BAND_DEF_BY_LABEL = new Map(radioDomain.bands.map(band => [band.label, band]));
 
   function normalizeSpotterBase(call) {
     const norm = normalizeCall(call || '');
     if (!norm) return '';
     // Preserve long numeric suffixes belonging to the station identity.
     return norm.replace(/-(?:#|U|\d{1,2})$/, '');
-  }
-
-  function parseBandFromFreq(freqMHz) {
-    if (!Number.isFinite(freqMHz)) return '';
-    for (const band of BAND_DEFS) {
-      if (freqMHz >= band.min && freqMHz < band.max) return band.label;
-    }
-    return '';
-  }
-
-  function normalizeBandToken(raw) {
-    if (!raw) return '';
-    const cleaned = String(raw).trim();
-    if (!cleaned) return '';
-    let token = cleaned.toLowerCase().replace(/\s+/g, '');
-    token = token
-      .replace(/meters?|metres?/g, 'm')
-      .replace(/centimeters?|centimetres?/g, 'cm')
-      .replace(/millimeters?|millimetres?/g, 'mm');
-    let match = token.match(/^(\d+(?:\.\d+)?)(mm|cm|m)$/);
-    if (match) {
-      const num = String(parseFloat(match[1]));
-      return `${num}${match[2]}`.toUpperCase();
-    }
-    match = token.match(/^(\d+(?:\.\d+)?)g(?:hz)?$/);
-    if (match) {
-      const ghz = parseFloat(match[1]);
-      if (Number.isFinite(ghz)) {
-        const band = parseBandFromFreq(ghz * 1000);
-        return band || `${match[1]}G`.toUpperCase();
-      }
-    }
-    if (/^\d+(\.\d+)?$/.test(token)) {
-      const fromToken = bandLabelFromNumberToken(token);
-      if (fromToken) return fromToken;
-      const num = parseFloat(token);
-      if (!Number.isFinite(num)) return '';
-      const mhz = num >= 1000 ? num / 1000 : num;
-      const band = parseBandFromFreq(mhz);
-      return band || String(num).toUpperCase();
-    }
-    return cleaned.toUpperCase();
-  }
-
-  function normalizeBand(rawBand, freq) {
-    const band = normalizeBandToken(rawBand);
-    if (band) return band;
-    if (Number.isFinite(freq)) return parseBandFromFreq(freq);
-    return '';
-  }
-
-  function normalizeMode(mode) {
-    return (mode || '').trim().toUpperCase();
   }
 
   const numberFormatCache = new Map();
@@ -5775,20 +5639,6 @@
     });
   }
 
-  const MODE_DIGITAL = new Set([
-    'FT8', 'FT4', 'RTTY', 'PSK', 'PSK31', 'DATA', 'DIGI', 'MFSK',
-    'JT65', 'JT9', 'OLIVIA', 'FSK', 'FSK441', 'AMTOR'
-  ]);
-  const MODE_PHONE = new Set(['SSB', 'USB', 'LSB', 'AM', 'FM', 'PH', 'PHONE']);
-
-  function modeBucket(mode) {
-    const m = normalizeMode(mode);
-    if (m === 'CW') return 'CW';
-    if (MODE_PHONE.has(m)) return 'Phone';
-    if (MODE_DIGITAL.has(m)) return 'Digital';
-    return 'Digital';
-  }
-
   function escapeHtml(value) {
     if (value == null) return '';
     return String(value).replace(/[&<>"']/g, (ch) => {
@@ -6651,12 +6501,6 @@
     };
   }
 
-  function isMaidenheadGrid(token) {
-    if (!token) return false;
-    const t = token.trim().toUpperCase();
-    return /^[A-R]{2}\d{2}([A-X]{2})?$/.test(t);
-  }
-
   function normalizeLookupGrid(raw) {
     if (!raw) return null;
     const t = String(raw).trim().toUpperCase();
@@ -6668,13 +6512,6 @@
       return t.slice(0, 4);
     }
     return null;
-  }
-
-  function isCallsignToken(token) {
-    if (!token) return false;
-    const t = token.trim().toUpperCase();
-    if (isMaidenheadGrid(t)) return false;
-    return /[A-Z]/.test(t) && /\d/.test(t);
   }
 
   function mapSpotStatus(status) {
@@ -8529,63 +8366,6 @@
     return getAnalysisCore().parseMasterDta(text);
   }
 
-  const PORTABLE_CALL_SUFFIXES = new Set(['P', 'M', 'MM', 'AM', 'QRP']);
-  const SLASH_AREA_TOKEN_RE = /^[A-Z]{1,2}\d{1,2}$/;
-  const KG4_US_CALL_RE = /^KG4[A-Z]{1,3}$/;
-  const KG4_GITMO_RE = /^KG4[A-Z]{2}$/;
-
-  function baseCall(call) {
-    if (!call) return '';
-    const parts = call.split('/');
-    if (parts.length === 1) return call;
-    const suffix = parts[parts.length - 1];
-    if (PORTABLE_CALL_SUFFIXES.has(suffix)) return parts[0];
-    // Prefer the longer segment that looks like a callsign
-    const cand = parts.reduce((best, p) => (p.length > best.length ? p : best), '');
-    return cand || call;
-  }
-
-  const WPX_IGNORE_SUFFIXES = new Set(['A', 'E', 'J', 'P', 'M', 'MM', 'AM', 'QRP', 'QRPP']);
-
-  function extractWpxPrefix(part) {
-    if (!part) return '';
-    const text = normalizeCall(part).replace(/[^A-Z0-9]/g, '');
-    if (!text) return '';
-    const lastDigitIndex = text.search(/\d(?!.*\d)/);
-    if (lastDigitIndex >= 0) {
-      if (lastDigitIndex === 0) {
-        const leading = text.match(/^(\d+[A-Z]+)/);
-        if (leading) return leading[1];
-      }
-      return text.slice(0, lastDigitIndex + 1);
-    }
-    const letters = text.replace(/[^A-Z]/g, '');
-    if (!letters) return '';
-    if (letters.length >= 2) return `${letters.slice(0, 2)}0`;
-    return `${letters[0]}0`;
-  }
-
-  function wpxPrefix(call) {
-    const norm = normalizeCall(call);
-    if (!norm) return '';
-    const parts = norm.split('/').filter(Boolean);
-    const base = baseCall(norm) || norm;
-    let candidate = '';
-    let candidateHasDigit = false;
-    for (const part of parts) {
-      if (!part || part === base) continue;
-      if (WPX_IGNORE_SUFFIXES.has(part)) continue;
-      if (!/[A-Z]/.test(part)) continue;
-      const hasDigit = /\d/.test(part);
-      if (!candidate || (hasDigit && !candidateHasDigit)) {
-        candidate = part;
-        candidateHasDigit = hasDigit;
-        if (candidateHasDigit) break;
-      }
-    }
-    return extractWpxPrefix(candidate || base || parts[0] || norm);
-  }
-
   function setupPrevNext() {
     function move(step) {
       let index = state.activeIndex + step;
@@ -8596,100 +8376,12 @@
     dom.nextBtn.addEventListener('click', () => move(1));
   }
 
-  function findPrefixEntry(key) {
-    if (!state.ctyTable || !key) return null;
-    for (const entry of state.ctyTable) {
-      if (entry.exact) {
-        if (key === entry.prefix) return entry;
-      } else if (key.startsWith(entry.prefix)) {
-        return entry;
-      }
-    }
-    return null;
-  }
-
-  function getUnitedStatesEntry() {
-    if (!state.ctyTable) return null;
-    return state.ctyTable.find((entry) => !entry.exact && entry.country === 'United States' && entry.prefix === 'K') || null;
-  }
-
-  function isLikelyUsKg4Call(key) {
-    if (!key) return false;
-    const base = key.split('/')[0] || key;
-    if (!KG4_US_CALL_RE.test(base)) return false;
-    return !KG4_GITMO_RE.test(base);
-  }
-
   function lookupPrefix(call) {
-    if (!state.ctyTable || !call) return null;
-    const key = normalizeCall(call);
-    if (!key) return null;
-    if (state.prefixCache.has(key)) return state.prefixCache.get(key);
-
-    let found = findPrefixEntry(key);
-    if (key.includes('/')) {
-      const fullExact = Boolean(found && found.exact && found.prefix === key);
-      if (!fullExact) {
-        const parts = key.split('/').filter(Boolean);
-        const suffix = parts[parts.length - 1] || '';
-        if (SLASH_AREA_TOKEN_RE.test(suffix) && !PORTABLE_CALL_SUFFIXES.has(suffix)) {
-          const suffixHit = findPrefixEntry(suffix);
-          if (suffixHit) {
-            found = suffixHit;
-          }
-        }
-        const base = baseCall(key);
-        const baseHit = base && base !== key ? findPrefixEntry(base) : null;
-        if (baseHit && baseHit.exact) {
-          found = baseHit;
-        }
-      }
-    }
-
-    if (found && found.country === 'Guantanamo Bay' && found.prefix === 'KG4' && isLikelyUsKg4Call(key)) {
-      const usEntry = getUnitedStatesEntry();
-      if (usEntry) found = usEntry;
-    }
-
-    if (state.prefixCache.size > 10000) state.prefixCache.clear();
-    state.prefixCache.set(key, found);
-    return found;
+    return radioDomain.lookupPrefix(call, state);
   }
 
   function buildCountryPrefixMap() {
-    const map = new Map();
-    if (!state.ctyTable) return map;
-    for (const entry of state.ctyTable) {
-      if (!entry.country || !entry.prefix || !entry.primary) continue;
-      if (!map.has(entry.country)) map.set(entry.country, entry.prefix);
-    }
-    for (const entry of state.ctyTable) {
-      if (!entry.country || !entry.prefix) continue;
-      if (map.has(entry.country)) continue;
-      const current = map.get(entry.country);
-      if (!current || entry.prefix.length < current.length) {
-        map.set(entry.country, entry.prefix);
-      }
-    }
-    return map;
-  }
-
-  function normalizeContinent(code) {
-    const raw = (code || '').trim().toUpperCase();
-    if (!raw) return '';
-    if (raw === 'NA' || raw === 'SA' || raw === 'EU' || raw === 'AF' || raw === 'AS' || raw === 'OC') return raw;
-    const words = raw.replace(/[^A-Z]/g, ' ').split(/\s+/).filter(Boolean);
-    if (raw.includes('AMERICA')) {
-      if (raw.includes('SOUTH') || words.includes('S')) return 'SA';
-      if (raw.includes('NORTH') || words.includes('N')) return 'NA';
-      return 'NA';
-    }
-    if (raw.includes('EUROPE')) return 'EU';
-    if (raw.includes('AFRICA')) return 'AF';
-    if (raw.includes('ASIA')) return 'AS';
-    if (raw.includes('OCEANIA') || raw.includes('AUSTRALIA')) return 'OC';
-    const match = raw.match(/[A-Z]{2}/);
-    return match ? match[0] : '';
+    return radioDomain.buildCountryPrefixMap({ ctyTable: state.ctyTable });
   }
 
   function continentLabel(code) {

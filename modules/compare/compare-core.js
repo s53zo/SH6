@@ -13,6 +13,8 @@
   }
 
   function modeBucket(mode) {
+    // Standalone compare and worker.js also run without the analysis script.
+    if (globalScope.SH6AnalysisCore?.radio) return globalScope.SH6AnalysisCore.radio.modeBucket(normalizeMode(mode));
     const value = normalizeMode(mode);
     if (value === 'CW') return 'CW';
     if (MODE_PHONE.has(value)) return 'Phone';

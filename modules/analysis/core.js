@@ -2606,11 +2606,11 @@
     return extractWpxPrefix(candidate || base || parts[0] || norm);
   }
 
-  function findPrefixEntry(key) {
-    if (!activeAnalysisEnv?.ctyTable || !key) return null;
-    const index = activeAnalysisEnv.ctyPrefixIndex;
+  function findPrefixEntry(key, resources) {
+    if (!resources?.ctyTable || !key) return null;
+    const index = resources.ctyPrefixIndex;
     if (!(index?.exact instanceof Map) || !(index?.prefix instanceof Map)) {
-      for (const entry of activeAnalysisEnv.ctyTable) {
+      for (const entry of resources.ctyTable) {
         if (entry.exact) {
           if (key === entry.prefix) return entry;
         } else if (key.startsWith(entry.prefix)) {
@@ -2628,9 +2628,9 @@
     return match?.entry || null;
   }
 
-  function getUnitedStatesEntry() {
-    if (!activeAnalysisEnv?.ctyTable) return null;
-    return activeAnalysisEnv.ctyTable.find((entry) => !entry.exact && entry.country === 'United States' && entry.prefix === 'K') || null;
+  function getUnitedStatesEntry(resources) {
+    if (!resources?.ctyTable) return null;
+    return resources.ctyTable.find((entry) => !entry.exact && entry.country === 'United States' && entry.prefix === 'K') || null;
   }
 
   function isLikelyUsKg4Call(key) {
@@ -2640,47 +2640,47 @@
     return !KG4_GITMO_RE.test(base);
   }
 
-  function lookupPrefix(call) {
-    if (!activeAnalysisEnv?.ctyTable || !call) return null;
+  function lookupPrefix(call, resources = activeAnalysisEnv) {
+    if (!resources?.ctyTable || !call) return null;
     const key = normalizeCall(call);
     if (!key) return null;
-    if (activeAnalysisEnv.prefixCache.has(key)) return activeAnalysisEnv.prefixCache.get(key);
+    if (resources.prefixCache.has(key)) return resources.prefixCache.get(key);
 
-    let found = findPrefixEntry(key);
+    let found = findPrefixEntry(key, resources);
     if (key.includes('/')) {
       const fullExact = Boolean(found && found.exact && found.prefix === key);
       if (!fullExact) {
         const parts = key.split('/').filter(Boolean);
         const suffix = parts[parts.length - 1] || '';
         if (SLASH_AREA_TOKEN_RE.test(suffix) && !PORTABLE_CALL_SUFFIXES.has(suffix)) {
-          const suffixHit = findPrefixEntry(suffix);
+          const suffixHit = findPrefixEntry(suffix, resources);
           if (suffixHit) found = suffixHit;
         }
         const base = baseCall(key);
-        const baseHit = base && base !== key ? findPrefixEntry(base) : null;
+        const baseHit = base && base !== key ? findPrefixEntry(base, resources) : null;
         if (baseHit && baseHit.exact) found = baseHit;
       }
     }
 
     if (found && found.country === 'Guantanamo Bay' && found.prefix === 'KG4' && isLikelyUsKg4Call(key)) {
-      const usEntry = getUnitedStatesEntry();
+      const usEntry = getUnitedStatesEntry(resources);
       if (usEntry) found = usEntry;
     }
 
-    if (activeAnalysisEnv.prefixCache.size > 10000) activeAnalysisEnv.prefixCache.clear();
-    activeAnalysisEnv.prefixCache.set(key, found);
+    if (resources.prefixCache.size > 10000) resources.prefixCache.clear();
+    resources.prefixCache.set(key, found);
     return found;
   }
 
-  function buildCountryPrefixMap() {
-    if (activeAnalysisEnv?.countryPrefixMap instanceof Map) return activeAnalysisEnv.countryPrefixMap;
+  function buildCountryPrefixMap(resources = activeAnalysisEnv) {
+    if (resources?.countryPrefixMap instanceof Map) return resources.countryPrefixMap;
     const map = new Map();
-    if (!activeAnalysisEnv?.ctyTable) return map;
-    for (const entry of activeAnalysisEnv.ctyTable) {
+    if (!resources?.ctyTable) return map;
+    for (const entry of resources.ctyTable) {
       if (!entry.country || !entry.prefix || !entry.primary) continue;
       if (!map.has(entry.country)) map.set(entry.country, entry.prefix);
     }
-    for (const entry of activeAnalysisEnv.ctyTable) {
+    for (const entry of resources.ctyTable) {
       if (!entry.country || !entry.prefix) continue;
       if (map.has(entry.country)) continue;
       const current = map.get(entry.country);
@@ -2688,7 +2688,7 @@
         map.set(entry.country, entry.prefix);
       }
     }
-    if (activeAnalysisEnv) activeAnalysisEnv.countryPrefixMap = map;
+    if (resources) resources.countryPrefixMap = map;
     return map;
   }
 
@@ -7848,7 +7848,17 @@
     });
   }
 
+  // Shared by the browser shell and worker. CTY tables and caches stay local to each caller.
+  const radio = Object.freeze({
+    bands: Object.freeze(BAND_DEFS.map(band => Object.freeze({ ...band }))),
+    bandOrderIndex, sortBands, formatBandLabel, normalizeCall, parseBandFromFreq,
+    normalizeBandToken, normalizeBand, normalizeMode, modeBucket, isMaidenheadGrid,
+    isCallsignToken, baseCall, wpxPrefix, normalizeContinent,
+    lookupPrefix, buildCountryPrefixMap
+  });
+
   const api = {
+    radio,
     resolveMultiplierCreditPolicy,
     isContestDuplicate,
     missingCategoryOptions,

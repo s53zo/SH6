@@ -2143,6 +2143,10 @@ mod batch_tests {
          assert!(result.by_us.iter().all(|spot| spot.spotter == *call));
          assert_eq!(result.by_us[1].spotterRaw, label);
      }
+     for row in include_str!("../../../tests/fixtures/rbn-receivers.txt").lines() {
+         let mut fields = row.split_whitespace();
+         assert_eq!(receiver_call(fields.next().unwrap()), fields.next().unwrap());
+     }
      assert_eq!(receiver_call("TK/S53F-OTHER"), "TK/S53F-OTHER");
      assert_eq!(receiver_call("TK/S53F-U"), "TK/S53F");
      assert_eq!(receiver_call("DL/OK2-31097"), "DL/OK2-31097");

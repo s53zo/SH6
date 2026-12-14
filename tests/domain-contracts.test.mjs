@@ -25,4 +25,4 @@ for (const row of read('tests/fixtures/rbn-receivers.txt').trim().split('\n')) {
   const [input, expected] = row.split(' ');
   if (ui.normalizeSpotterBase(input) !== expected) differences.push(input);
 }
-assert.deepEqual(differences, ['TK/S53F-U','K1A-#','DL/OK2-31097']);
+assert.deepEqual(differences, []);

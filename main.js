@@ -4480,8 +4480,8 @@
   function normalizeSpotterBase(call) {
     const norm = normalizeCall(call || '');
     if (!norm) return '';
-    // RBN skimmers often suffix callsign with "-#" (skimmer ID). We treat these as the same spotter base.
-    return norm.replace(/-\d+$/, '');
+    // Preserve long numeric suffixes belonging to the station identity.
+    return norm.replace(/-(?:#|U|\d{1,2})$/, '');
   }
 
   function parseBandFromFreq(freqMHz) {

@@ -82,7 +82,7 @@
           import('../modules/spots/diagnostics-runtime.js')
         ]);
 
-        add('Main.js imports the spots diagnostics runtime module', mainSource.includes("const SPOTS_DIAGNOSTICS_RUNTIME_MODULE_URL = './modules/spots/diagnostics-runtime.js?v=6.9.2';"));
+        add('Main.js imports the spots diagnostics runtime module', mainSource.includes("const SPOTS_DIAGNOSTICS_RUNTIME_MODULE_URL = './modules/spots/diagnostics-runtime.js?v=6.9.3';"));
         add('Main.js preloads the spots diagnostics runtime during init', mainSource.includes('const spotsDiagnosticsRuntimeReady = loadSpotsDiagnosticsRuntimeModule();') && mainSource.includes("await awaitInitRuntime('spots diagnostics runtime', spotsDiagnosticsRuntimeReady);"));
         add(
           'Report wiring delegates diagnostics helpers to the extracted runtime',

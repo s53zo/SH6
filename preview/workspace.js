@@ -1,6 +1,6 @@
-import { createReportDesign } from './reports.js?v=6.9.2';
-import { icon } from './icons.js?v=6.9.2';
-import { land } from '../modules/geography/land.js?v=6.9.2';
+import { createReportDesign } from './reports.js?v=6.9.3';
+import { icon } from './icons.js?v=6.9.3';
+import { land } from '../modules/geography/land.js?v=6.9.3';
 
 const number = (value) => Math.round(value).toLocaleString('en-US');
 const hour = 3600000;
@@ -267,7 +267,7 @@ export function createPreview(api) {
     }
     const sheet = document.createElement('link');
     sheet.rel = 'stylesheet';
-    sheet.href = './preview/design.css?v=6.9.2';
+    sheet.href = './preview/design.css?v=6.9.3';
     await new Promise((resolve, reject) => {
       sheet.onload = resolve;
       sheet.onerror = reject;

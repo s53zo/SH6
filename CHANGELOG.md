@@ -2,6 +2,12 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.9.3 (2026-12-14)
+
+- Station RBN history retries capped multi-day requests one day at a time and keeps a warning if coverage remains incomplete.
+- Rates & Time reports place Radio comparison after the report data.
+- Common and Exclusive QSOs lists calls with at least three contacts in one log and none in the other below the band overview.
+
 ## v6.9.2 (2026-12-14)
 
 - Start opens log selection even when the optional shortcuts script fails to load.

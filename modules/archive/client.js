@@ -1,4 +1,4 @@
-import { fetchArchiveText } from './fetch-text.js?v=6.9.2';
+import { fetchArchiveText } from './fetch-text.js?v=6.9.3';
 export function createArchiveClient(deps = {}) {
   const {
     sqlJsBaseUrls,

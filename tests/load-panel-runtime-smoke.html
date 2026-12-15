@@ -120,6 +120,7 @@
             <div class="slot-panel" data-panel="skip" hidden></div>
           </div>
           <div class="log-panel" data-slot="B">
+            <button data-competitor-target="B" hidden>Find competitors</button>
             <button class="slot-choice is-active" data-slot="B" data-action="upload">Upload</button>
             <button class="slot-choice" data-slot="B" data-action="archive">Archive</button>
             <button class="slot-choice" data-slot="B" data-action="demo">Demo</button>
@@ -229,6 +230,12 @@
           })
         );
 
+        const finder = getSlotPanel('B').querySelector('[data-competitor-target]');
+        add('A comparison log alone does not enable competitor search', finder.hidden, finder.outerHTML);
+        slots.A.qsoData = { qsos: [1] };
+        runtime.updateSlotStatus('A');
+        add('Loading A enables competitor search for B', !finder.hidden, finder.outerHTML);
+
         runtime.setArchiveCompact('A', true, 'ARRL / example / 2025 / S53M.log');
         add(
           'setArchiveCompact swaps compact/archive controls and writes breadcrumb text',
@@ -254,7 +261,7 @@
         getSlotPanel('A').querySelector('.slot-choice[data-action="skip"]').click();
         add(
           'Skip action clears the slot, marks it skipped, and unlocks report viewing when another slot is loaded',
-          cleared.includes('A')
+          finder.hidden && cleared.includes('A')
             && slots.A.skipped === true
             && appRoot.querySelector('#slotStatusA').textContent === 'Skipped'
             && appRoot.querySelector('#fileStatusA').textContent === 'Slot skipped.'

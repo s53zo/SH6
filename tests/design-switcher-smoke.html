@@ -60,7 +60,11 @@ try {
     if (doc().activeElement !== drawer || drawer.getAttribute('aria-expanded') !== 'false') throw Error('Drawer did not restore focus');
   }
   frame.style.width = originalWidth;
+  const slotButtons = [...doc().querySelectorAll('.log-panel-header [data-competitor-target]')];
+  if (slotButtons.map(el => el.dataset.competitorTarget).join('') !== 'BCD' ||
+      slotButtons.some(el => !el.hidden)) throw Error('Competitor search must start hidden in B, C and D');
   await load('A');
+  await wait(() => slotButtons.every(el => !el.hidden));
   await report('Main');
   await wait(() => find('.metric[data-report="log"] b')?.textContent === '4');
   find('[data-index-hour="0"]').click();

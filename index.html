@@ -23,7 +23,6 @@
       </td>
       <td valign="top" align="right">
         <div class="no-print nav-buttons">
-          <button type="button" data-competitors>Find competitors</button>
           <button id="prevBtn" type="button" disabled>&lt; Prev</button>
           <button id="nextBtn" type="button" disabled>Next &gt;</button>
         </div>
@@ -150,7 +149,6 @@
               <div class="load-step-note">Choose a source per slot: upload, archive search, or demo log.
                 <span class="load-tip-badge" id="loadTipBadge"><span class="load-tip-title">Author recommends</span> try archive search! Great for log comparison.</span>
               </div>
-              <button type="button" class="button" data-competitors="A">Find competitors by contest and year</button>
             <div class="log-panel log-a" data-slot="A">
               <div class="log-panel-header">
                 <div class="log-panel-title">Log A</div>
@@ -206,6 +204,7 @@
             <div class="log-panel log-b compare-only compare-only-2" data-slot="B">
               <div class="log-panel-header">
                 <div class="log-panel-title">Log B</div>
+                <button type="button" class="button" data-competitors data-competitor-target="B" aria-label="Find competitors for Log B" hidden>Find competitors</button>
                 <div class="slot-status status-empty" id="slotStatusB">Empty</div>
               </div>
               <div class="guide-row guide-source">
@@ -257,6 +256,7 @@
             <div class="log-panel log-c compare-only compare-only-3" data-slot="C">
               <div class="log-panel-header">
                 <div class="log-panel-title">Log C</div>
+                <button type="button" class="button" data-competitors data-competitor-target="C" aria-label="Find competitors for Log C" hidden>Find competitors</button>
                 <div class="slot-status status-empty" id="slotStatusC">Empty</div>
               </div>
               <div class="guide-row guide-source">
@@ -308,6 +308,7 @@
             <div class="log-panel log-d compare-only compare-only-4" data-slot="D">
               <div class="log-panel-header">
                 <div class="log-panel-title">Log D</div>
+                <button type="button" class="button" data-competitors data-competitor-target="D" aria-label="Find competitors for Log D" hidden>Find competitors</button>
                 <div class="slot-status status-empty" id="slotStatusD">Empty</div>
               </div>
               <div class="guide-row guide-source">

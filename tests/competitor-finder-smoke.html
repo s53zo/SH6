@@ -49,7 +49,7 @@ try {
   window.fetch=async url=>url.endsWith('manifest.json')?Response.json(catalog):new Response(files.get(new URL(url).pathname.slice(1,-8)));
   let picked;
   await openCompetitors({
-    base:'https://example.invalid',
+    base:'https://example.invalid',targetSlot:'D',
     loaded:{A:{path:file+'/S53M.log',call:'S53M'}},
     lookup:()=>null,
     escapeHtml:text=>String(text),
@@ -64,14 +64,14 @@ try {
   check(get('pick').dataset.pick==='1','closest score');
   input('query','F1AAA');
   click('pick');
-  check(get('slots').textContent.includes('B · F1AAA/P'),'correct next slot');
+  check(get('slots').textContent.includes('D · F1AAA/P'),'requested slot D takes priority over empty B and C');
   click('undo');
   check(get('load').disabled,'undo selection');
   input('query','rg9');
   click('pick');
   click('load');
   await new Promise(resolve=>setTimeout(resolve,0));
-  check(picked.length===1 && picked[0][0]==='B' && picked[0][1].path===file+'/RG9A.log','selected archive path');
+  check(picked.length===1 && picked[0][0]==='D' && picked[0][1].path===file+'/RG9A.log','selected archive path');
   check(get('feedback').textContent==='test failure' && !get('load').disabled,'failure preserves pending selection');
   input('find','weekly');
   check(get('found').textContent.includes('1 found'),'filter large contest catalog');
@@ -102,6 +102,8 @@ try {
   check(root.querySelectorAll('.archive-slot').length===6,'inline all categories');
   root.querySelector('[aria-label="Load F1AAA/P into Log C"]').click();
   check(picked[0][0]==='C' && picked[0][1].path===file+'/F1AAA_P.log','one-click exact comparison path');
+  await showArchiveRows(root,{...args,targetSlot:'D'});
+  check(root.querySelectorAll('.archive-slot').length===1 && root.querySelector('.archive-slot').dataset.target==='D','CQ fallback respects the requested slot');
   await showArchiveRows(root,{...args,loaded:{A:{call:'OTHER',path:'Weekly/2025-02-01/OTHER.log'}}});
   check(root.textContent.includes('S51A') && !root.textContent.includes('Claimed score'),'unranked archive rows remain selectable');
   await showArchiveRows(root,{...args,loaded:{A:{call:'OTHER',contest:'Weekly',year:'2025'}}});

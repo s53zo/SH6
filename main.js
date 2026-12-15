@@ -6959,6 +6959,7 @@
       // Loading the second entrant also changes any previously single-receiver rows.
       propagationUI.stop(slotKey === 'A' ? 'B' : 'A');
     }
+    if (slotKey === 'A' || slotKey === state.competitorTarget) state.competitorTarget = null;
     target.skipped = false;
     target.spotsState = createSpotsState();
     target.rbnState = createRbnState();
@@ -7764,7 +7765,7 @@
         const { showArchiveRows } = await import('./modules/archive/competitor-report.js?v=6.11.1');
         if (!root.isConnected) return;
         await showArchiveRows(root, {
-          base: ARCHIVE_SH6_BASE + '/rankings', loaded, lookup: lookupPrefix, escapeHtml,
+          base: ARCHIVE_SH6_BASE + '/rankings', loaded, targetSlot: state.competitorTarget, lookup: lookupPrefix, escapeHtml,
           load: (entries, notify) => loadCompetitorSelection(entries, notify, true)
         });
       } catch (error) {
@@ -7774,15 +7775,19 @@
     }));
   }
 
-  async function showCompetitors(archiveSlot = '') {
+  async function showCompetitors(archiveSlot = '', requestedSlot) {
     if (state.analysisMode === ANALYSIS_MODE_DXER) return;
     try {
-      if (!archiveSlot && state.qsoData && buildCompetitorCoachContext(state.cqApiClient).ok) {
+      const loaded = competitorLogs();
+      if (!loaded.A) return;
+      const targetSlot = COMPARE_SLOT_IDS.includes(requestedSlot) ? requestedSlot : state.competitorTarget;
+      if (!archiveSlot && buildCompetitorCoachContext(state.cqApiClient).ok) {
+        state.competitorTarget = targetSlot;
         setActiveReportById('competitor_coach');
         return;
       }
       const { openCompetitors } = await import('./modules/archive/competitors.js?v=6.11.1');
-      await openCompetitors({ base: ARCHIVE_SH6_BASE + '/rankings', loaded: competitorLogs(),
+      await openCompetitors({ base: ARCHIVE_SH6_BASE + '/rankings', loaded, targetSlot,
         referenceSlot: archiveSlot || 'A', lookup: lookupPrefix, escapeHtml, load: loadCompetitorSelection });
     } catch (error) {
       showOverlayNotice('Competitor finder unavailable. Use archive search by callsign.', 4500);
@@ -16546,6 +16551,7 @@
   }
 
   function bindReportInteractions(reportId) {
+    if (reportId !== 'competitor_coach') state.competitorTarget = null;
     advancedRuntime?.bind(dom.viewContainer, reportId);
     designPreview?.bind(reportId);
     if (reportId !== 'log') propagationAction++;
@@ -17084,7 +17090,7 @@
     }
     document.addEventListener('click', event => {
       const button = event.target.closest?.('[data-competitors]');
-      if (button) showCompetitors(button.dataset.competitors);
+      if (button) showCompetitors(button.dataset.competitors, button.dataset.competitorTarget);
     });
     setupResetSelectionsAction();
     setupDataFileInputs();

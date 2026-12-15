@@ -36,7 +36,7 @@ function readIndex(base, edition, lookup) {
   return indexes.get(key);
 }
 
-export async function showArchiveRows(root, { base, loaded, lookup, escapeHtml: esc, load }) {
+export async function showArchiveRows(root, { base, loaded, targetSlot, lookup, escapeHtml: esc, load }) {
   const log = loaded[root.dataset.archiveComparison];
   if (!log) {
     root.textContent = 'Load a log or browse the archive to select an edition.';
@@ -92,7 +92,7 @@ export async function showArchiveRows(root, { base, loaded, lookup, escapeHtml: 
         const slot = active.get(row.path);
         const buttons = slot
           ? 'Log ' + slot
-          : ['B', 'C', 'D']
+          : (targetSlot ? [targetSlot] : ['B', 'C', 'D'])
               .map((id) => {
                 const action = loaded[id]
                   ? 'Replace ' + loaded[id].call + ' in Log ' + id + ' with ' + row.call

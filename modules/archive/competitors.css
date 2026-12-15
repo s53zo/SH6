@@ -1,36 +1,28 @@
 .analysis-mode-dxer [data-competitors] {
   display: none !important;
 }
-#loadPanel [data-competitors] {
-  margin: 4px 0 12px;
+#loadPanel [data-competitor-target][hidden] {
+  display: none;
 }
-.studio .studio-bar button[data-competitors] {
-  font-size: 13px;
+#loadPanel .log-panel-header {
+  flex-wrap: wrap;
+}
+#loadPanel [data-competitor-target] {
+  margin-right: auto;
+  font-size: 12px;
   font-weight: 600;
+  color: var(--accent, #2356c7);
+  border-color: var(--line, #b5c7e5);
+  background: var(--card, white);
   white-space: nowrap;
-  min-width: 36px;
-  height: 36px;
-  border-radius: 7px;
-  border: 1px solid var(--line);
-  padding: 0 10px;
-  color: var(--ink);
-  background: var(--card);
 }
-.studio .studio-bar button[data-competitors]:hover {
-  background: var(--tint);
-}
-@media (max-width: 1140px) {
-  .studio .studio-bar [data-competitors] span {
-    display: none;
-  }
+#loadPanel [data-competitor-target]:hover {
+  background: var(--tint, #e9efff);
 }
 @media (max-width: 540px) {
   .studio .studio-bar .event-label {
     min-width: 0;
     overflow: hidden;
-  }
-  .studio .studio-bar button[data-competitors] {
-    padding: 0;
   }
 }
 body:has(#competitor-finder[open]) {

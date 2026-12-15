@@ -34,7 +34,18 @@ export function createLoadPanelRuntime(deps = {}) {
     }
   }
 
+  function syncCompetitorButtons() {
+    const reference = getSlotById?.('A');
+    const ready = !reference?.skipped && (reference?.fullQsoData || reference?.qsoData)?.qsos?.length;
+    for (const id of slotIds) {
+      if (id === 'A') continue;
+      const button = getSlotPanel?.(id)?.querySelector('[data-competitor-target]');
+      if (button) button.hidden = !ready;
+    }
+  }
+
   function updateSlotStatus(slotId) {
+    if (slotId === 'A') syncCompetitorButtons();
     const slot = getSlotById?.(slotId) || null;
     const panel = getSlotPanel?.(slotId) || null;
     const statusEl = getSlotStatusElBySlot?.(slotId) || null;
@@ -60,6 +71,7 @@ export function createLoadPanelRuntime(deps = {}) {
   }
 
   function updateLoadSummary() {
+    syncCompetitorButtons();
     const loadSummaryItems = document.getElementById('loadSummaryItems');
     const viewReportsBtn = document.getElementById('viewReportsBtn');
     const loadSummaryHint = document.getElementById('loadSummaryHint');

@@ -43,7 +43,15 @@ const template = `
 <div class="rc-line"><span data-feedback role="status"></span><button data-load disabled>Load selected</button></div>
 </footer>`;
 
-export async function openCompetitors({ base, loaded, referenceSlot = 'A', lookup, escapeHtml: esc, load }) {
+export async function openCompetitors({
+  base,
+  loaded,
+  referenceSlot = 'A',
+  targetSlot,
+  lookup,
+  escapeHtml: esc,
+  load
+}) {
   if (document.getElementById('competitor-finder')) return;
   const dialog = document.createElement('dialog');
   dialog.id = 'competitor-finder';
@@ -60,7 +68,7 @@ export async function openCompetitors({ base, loaded, referenceSlot = 'A', looku
     selected = new Map();
   const current = (id) => draft.get(id) || loaded[id];
   const next = () => slots.find((id) => !current(id));
-  let target = next(),
+  let target = targetSlot || next(),
     contests,
     editions,
     edition,
@@ -436,6 +444,9 @@ export async function openCompetitors({ base, loaded, referenceSlot = 'A', looku
   };
 
   tray();
+  if (targetSlot && loaded[targetSlot]) {
+    message('Select a row to replace Log ' + targetSlot + ' when you load.');
+  }
   dialog.showModal();
   await init();
 }

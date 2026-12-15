@@ -77,7 +77,8 @@ export function createInvestigationWorkspaceRenderer(deps = {}) {
     const nearestAhead = closestRivals.find((row) => Number.isFinite(Number(row?.scoreGap)) && Number(row.scoreGap) > 0) || null;
     const nearestAny = closestRivals[0] || null;
     const nearestBehind = closestRivals.find((row) => Number.isFinite(Number(row?.scoreGap)) && Number(row.scoreGap) < 0) || null;
-    const preferredSlot = compareSlotIds.find((slotId) => !getSlotById(slotId)?.qsoData) || 'B';
+    const requestedSlot = compareSlotIds.includes(state.competitorTarget) ? state.competitorTarget : null;
+    const preferredSlot = requestedSlot || compareSlotIds.find((slotId) => !getSlotById(slotId)?.qsoData) || 'B';
     const coachContest = String(coach.contestId || context.contestId || '').trim().toUpperCase();
     const coachMode = String(coach.mode || context.mode || '').trim().toLowerCase();
     const quickActionRow = nearestAhead || nearestAny;
@@ -636,7 +637,7 @@ export function createInvestigationWorkspaceRenderer(deps = {}) {
           <div class="coach-load-control">
             <span class="coach-load-prefix">Load this log to slot</span>
             <span class="coach-load-segment" role="group" aria-label="Load this log to compare slot">
-              ${compareSlotIds.map((slotId) => {
+              ${(requestedSlot ? [requestedSlot] : compareSlotIds).map((slotId) => {
           const slotAssignedToRow = rowKey && rowKey === String(coach.loadedSlotRows?.[slotId] || '');
           const slotLabel = `Log ${slotId}`;
           return `<button type="button" class="cqapi-load-btn coach-load-btn${slotAssignedToRow ? ' is-target' : ''}" data-slot="${slotId}" data-row-key="${escapeAttr(rowKey)}" data-year="${escapeAttr(String(rowYear))}" data-callsign="${escapeAttr(rowCall)}" data-contest="${escapeAttr(rowContest)}" data-mode="${escapeAttr(rowMode)}" title="Load this log into ${slotLabel}" aria-label="Load this log into ${slotLabel}" aria-pressed="${slotAssignedToRow ? 'true' : 'false'}">${slotLabel}</button>`;

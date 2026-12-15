@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
 import { createSpotMultiplierMapper } from '../modules/multipliers/spot-identity.js';
 import { buildScoreHistory } from '../modules/multipliers/score-adapter.js';
@@ -199,3 +200,68 @@ test('HRS Robot serial-prefixed exchanges match original 9A DX contacts in rates
     }
   }
 });
+
+// Offline snapshots from https://github.com/s53zo/Hamradio-Contest-logs-Archives/tree/main/9A_HRS_Contest/Croatian_DX_Contest/2025
+// Expected raw scores and UTC hours cross-checked against the original Cabrillo files
+// at https://9adx-contest.com/public_logs_2025/2025-12-20_<call>.log before adjudication.
+const archiveComparison = {
+  S53M: {
+    contacts: 1870,
+    points: 6418,
+    peakMinute: 32,
+    zones: 224,
+    plates: 120,
+    score: 2207792,
+    hours: [
+      228, 300, 261, 177, 373, 328, 336, 330, 306, 600, 628, 208, 0, 356, 512, 154, 95, 245, 201, 181, 161,
+      125, 200, 113
+    ]
+  },
+  RG9A: {
+    contacts: 1856,
+    points: 8422,
+    peakMinute: 24,
+    zones: 172,
+    plates: 121,
+    score: 2467646,
+    hours: [
+      548, 541, 318, 446, 458, 354, 632, 480, 318, 440, 304, 0, 0, 238, 387, 217, 222, 320, 376, 351, 350,
+      417, 375, 330
+    ]
+  }
+};
+
+for (const [call, expected] of Object.entries(archiveComparison)) {
+  test(
+    '2025 9A DX archive comparison preserves hourly points, minute rates and multipliers for ' + call,
+    () => {
+      const name = call + '.log';
+      const path = '9A_HRS_Contest/Croatian_DX_Contest/2025/' + name;
+      const fixture = new URL('./fixtures/9a-dx/' + name + '.gz', import.meta.url);
+      const parsed = core.parseLogFile(gunzipSync(readFileSync(fixture)).toString('utf8'), name);
+      assert.equal(parsed.qsos.length, expected.contacts);
+      const { scoring, hourPointSeries, minutePointSeries } = core.buildDerived(
+        parsed.qsos,
+        { logFile: { name, path }, events: parsed.events },
+        env
+      );
+      const startHour = Date.UTC(2025, 11, 20, 14) / 3600000;
+      const hourly = new Map(hourPointSeries.map((row) => [row.hour, row.points]));
+      assert.deepEqual(
+        Array.from({ length: 24 }, (_, i) => hourly.get(startHour + i) ?? 0),
+        expected.hours
+      );
+      assert.equal(Math.max(...minutePointSeries.map((row) => row.points)), expected.peakMinute);
+      assert.equal(
+        minutePointSeries.reduce((sum, row) => sum + row.points, 0),
+        expected.points
+      );
+      assert.equal(scoring.computedQsoPointsTotal, expected.points);
+      const credits = (group) => scoring.multiplierCredits.filter((row) => row.group === group).length;
+      assert.equal(credits('itu_zone'), expected.zones);
+      assert.equal(credits('croatian_license_plate'), expected.plates);
+      assert.equal(scoring.computedMultiplierTotal, expected.zones + expected.plates);
+      assert.equal(scoring.computedScore, expected.score);
+    }
+  );
+}

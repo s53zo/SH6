@@ -2,6 +2,11 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.11.1 (2026-12-15)
+
+- Competitor coach and Main offer archive logs when CQ results are unavailable. Load a competitor directly into B, C or D, or browse all filters.
+- Find competitors and Compare logs use the CQ coach first for supported contests. Start still provides direct access to the full archive.
+
 ## v6.11.0 (2026-12-15)
 
 - Find competitors from a public archive edition and load up to four logs for comparison.

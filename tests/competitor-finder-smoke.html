@@ -5,6 +5,8 @@
 <p id="status">RUNNING</p>
 <pre id="result"></pre>
 <script type="module">
+import { showArchiveRows } from '../modules/archive/competitor-report.js';
+import { createInvestigationWorkspaceRenderer } from '../modules/reports/investigation-workspace.js';
 import { openCompetitors } from '../modules/archive/competitors.js';
 const check=(ok,message)=>{if(!ok)throw new Error(message)};
 const get=key=>document.querySelector('[data-'+key+']');
@@ -89,6 +91,30 @@ try {
   await waitForCall('S51A');
   check(get('slots').textContent.includes('RG9A'),'other editions preserve selection');
   click('close');
+  const root=document.createElement('div');
+  root.dataset.archiveComparison='A';
+  document.body.append(root);
+  const args={base:'https://example.invalid',loaded:{A:{path:file+'/S53M.log',call:'S53M'}},
+    lookup:()=>null,escapeHtml:String,load:async entries=>{picked=entries}};
+  await showArchiveRows(root,args);
+  check(root.querySelectorAll('.archive-slot').length===3 && root.textContent.includes('Log A'),'inline native category and self');
+  root.querySelector('input').click();
+  check(root.querySelectorAll('.archive-slot').length===6,'inline all categories');
+  root.querySelector('[aria-label="Load F1AAA/P into Log C"]').click();
+  check(picked[0][0]==='C' && picked[0][1].path===file+'/F1AAA_P.log','one-click exact comparison path');
+  await showArchiveRows(root,{...args,loaded:{A:{call:'OTHER',path:'Weekly/2025-02-01/OTHER.log'}}});
+  check(root.textContent.includes('S51A') && !root.textContent.includes('Claimed score'),'unranked archive rows remain selectable');
+  await showArchiveRows(root,{...args,loaded:{A:{call:'OTHER',contest:'Weekly',year:'2025'}}});
+  check(!root.querySelector('table'),'ambiguous rounds do not show unrelated data');
+  for(const [ok,coach] of [[false,{status:'idle'}],[true,{status:'error'}],[true,{status:'ready',rows:[]}],
+    [true,{status:'loading',statusMessage:'QRX (rate limited)'}]]){
+    const renderer=createInvestigationWorkspaceRenderer({
+      analysisModeDxer:'dxer',getState:()=>({qsoData:{},derived:{},competitorCoach:coach}),
+      buildCompetitorCoachContext:()=>({ok}),renderArchiveComparison:id=>'archive '+id
+    });
+    check(renderer.renderCompetitorCoachContent()==='archive A','coach fallback '+coach.status);
+  }
+  root.remove();
   document.getElementById('status').textContent='PASS';
 } catch(error) {
   document.getElementById('result').textContent=error.stack;

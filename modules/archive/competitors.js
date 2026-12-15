@@ -43,7 +43,7 @@ const template = `
 <div class="rc-line"><span data-feedback role="status"></span><button data-load disabled>Load selected</button></div>
 </footer>`;
 
-export async function openCompetitors({ base, loaded, lookup, escapeHtml: esc, load }) {
+export async function openCompetitors({ base, loaded, referenceSlot = 'A', lookup, escapeHtml: esc, load }) {
   if (document.getElementById('competitor-finder')) return;
   const dialog = document.createElement('dialog');
   dialog.id = 'competitor-finder';
@@ -109,7 +109,12 @@ export async function openCompetitors({ base, loaded, lookup, escapeHtml: esc, l
     for (const id of slots) {
       const row = current(id);
       if (row?.path) chosen.set(row.path, id);
-      else if (row && row.year === edition.year && row === loaded.A && row.call === reference?.call)
+      else if (
+        row &&
+        row.year === edition.year &&
+        row === loaded[referenceSlot] &&
+        row.call === reference?.call
+      )
         chosen.set(reference.path, id);
     }
     const cells = visible
@@ -189,7 +194,7 @@ export async function openCompetitors({ base, loaded, lookup, escapeHtml: esc, l
       });
   }
   function refreshReference() {
-    const a = current('A');
+    const a = current(referenceSlot);
     reference =
       a && (a.edition === edition.edition || (!a.edition && suggestedEdition(editions, a) === edition))
         ? model.rows.find((r) => r.path === a.path) || model.rows.find((r) => r.call === a.call)
@@ -199,7 +204,11 @@ export async function openCompetitors({ base, loaded, lookup, escapeHtml: esc, l
       : model.hasScores
         ? 'No entries qualify for ranking. Check entry status before comparing.'
         : 'No positive claimed scores. Browse logs by callsign.';
-    info([a && !reference ? 'Log A is outside this edition.' : '', note].filter(Boolean).join(' '));
+    info(
+      [a && !reference ? 'Log ' + referenceSlot + ' is outside this edition.' : '', note]
+        .filter(Boolean)
+        .join(' ')
+    );
     el('same').innerHTML = reference?.values.group
       ? `<button data-match>Same category as ${esc(reference.call)} · ${esc(reference.category)}</button>`
       : '';
@@ -308,7 +317,7 @@ export async function openCompetitors({ base, loaded, lookup, escapeHtml: esc, l
       const res = await fetch(base + '/manifest.json', { signal, cache: 'no-cache' });
       if (!res.ok) throw new Error('Contest catalog unavailable.');
       editions = readCatalog(await res.json());
-      const initial = suggestedEdition(editions, loaded.A) || suggestedEdition(editions);
+      const initial = suggestedEdition(editions, loaded[referenceSlot]) || suggestedEdition(editions);
       contests = [...new Set(editions.map((e) => e.contest))].sort((a, b) => a.localeCompare(b));
       el('find').parentElement.hidden = contests.length < 20;
       el('find').value = '';
@@ -407,7 +416,7 @@ export async function openCompetitors({ base, loaded, lookup, escapeHtml: esc, l
       el('scroll').scrollTop = 0;
       return table();
     }
-    const referenceChanged = d.undo === 'A' || (d.pick && target === 'A');
+    const referenceChanged = d.undo === referenceSlot || (d.pick && target === referenceSlot);
     if (d.slot) target = d.slot;
     if (d.undo) {
       draft.delete(d.undo);

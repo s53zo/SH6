@@ -406,3 +406,74 @@ body:has(#competitor-finder[open]) {
     font-size: 11px;
   }
 }
+.archive-comparison .archive-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  align-items: center;
+  margin: 8px 0;
+}
+.archive-comparison [data-archive-comparison] {
+  margin-block: 10px;
+}
+.archive-comparison .archive-slot {
+  cursor: pointer;
+  min-width: 32px;
+  min-height: 30px;
+  background: var(--card, white);
+  color: var(--accent, #2356c7);
+  border: 1px solid var(--line, #b5c7e5);
+  border-radius: 5px;
+  margin: 1px 2px;
+  font-weight: 600;
+}
+.archive-comparison .archive-slot:hover {
+  background: var(--tint, #e9efff);
+}
+.archive-comparison .cqapi-load-cell {
+  white-space: nowrap;
+}
+#viewContainer .archive-comparison .cqapi-body {
+  padding: 14px;
+  font-size: 13px;
+}
+#viewContainer .archive-comparison .archive-choices {
+  margin-bottom: 12px;
+}
+#viewContainer .archive-comparison .archive-choices select {
+  font: inherit;
+  color: inherit;
+  background: var(--card, white);
+  padding: 6px 9px;
+  border: 1px solid var(--line, #b5c7e5);
+  border-radius: 6px;
+}
+#viewContainer .archive-comparison table.cqapi-history {
+  width: 100% !important;
+  min-width: 0;
+  font-size: 13px;
+}
+#viewContainer .archive-comparison .cqapi-history :is(th, td) {
+  width: auto;
+  padding: 5px 10px;
+}
+#viewContainer .archive-comparison .cqapi-history :last-child:is(td, th) {
+  text-align: center;
+}
+#viewContainer .archive-comparison small {
+  font-size: 12px;
+}
+@media (max-width: 640px) {
+  #viewContainer .archive-comparison .cqapi-history :is(th, td) {
+    font-size: 12px;
+    padding: 4px;
+  }
+  #viewContainer .archive-comparison .cqapi-load-cell {
+    position: sticky;
+    right: 0;
+    background: var(--card, white);
+  }
+  .archive-comparison .archive-slot {
+    min-width: 28px;
+  }
+}

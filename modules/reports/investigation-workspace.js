@@ -8,6 +8,7 @@ export function createInvestigationWorkspaceRenderer(deps = {}) {
     renderPlaceholder,
     renderReportIntroCard,
     renderAnalysisStepHeading,
+    renderArchiveComparison,
     buildCompetitorCoachContext,
     createCompetitorCoachState,
     buildCoachRowKey,
@@ -44,6 +45,10 @@ export function createInvestigationWorkspaceRenderer(deps = {}) {
     }
     const context = buildCompetitorCoachContext(state.cqApiClient || null);
     const coach = state.competitorCoach || createCompetitorCoachState();
+    const archiveOnly = !context.ok || coach.status === 'error' ||
+      (coach.status === 'ready' && !coach.sourceRows && !coach.rows?.length) ||
+      (coach.status === 'loading' && coach.statusMessage?.startsWith('QRX'));
+    if (archiveOnly && renderArchiveComparison) return renderArchiveComparison('A');
     const selectedScope = context.ok
       ? (context.scopeValues?.[normalizeCoachScopeType(coach.scopeType)]
           ? normalizeCoachScopeType(coach.scopeType)
@@ -735,6 +740,9 @@ export function createInvestigationWorkspaceRenderer(deps = {}) {
         <div class="gradient">&nbsp;Competitor coach</div>
         <div class="cqapi-body">
           ${coachIntro}
+          ${coach.status === 'ready' && !rows.length && renderArchiveComparison
+            ? renderArchiveComparison('A')
+            : '<button type="button" class="button" data-competitors="A">Browse public archive</button>'}
           ${context.ok ? '' : `<p class="status-error">${escapeHtml(context.reason || 'Competitor context unavailable.')}</p>`}
           ${renderAnalysisStepHeading(1, 'Filters', 'Choose scope and category mode for your competitor cohort.')}
           <div class="coach-controls">

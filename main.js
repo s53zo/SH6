@@ -3014,6 +3014,7 @@
             renderPlaceholder,
             renderReportIntroCard,
             renderAnalysisStepHeading,
+            renderArchiveComparison,
             buildCompetitorCoachContext,
             createCompetitorCoachState,
             buildCoachRowKey,
@@ -7694,7 +7695,7 @@
     return false;
   }
 
-  async function loadCompetitorSelection(entries, notify) {
+  async function loadCompetitorSelection(entries, notify, keepReport = false) {
     if (!getSlotById('A').qsoData && !entries.some(([id]) => id === 'A')) {
       throw new Error('Choose a station for Log A first.');
     }
@@ -7721,30 +7722,68 @@
       }
       setCompareCount(Math.max(state.compareCount, ...entries.map(([id]) => 'ABCD'.indexOf(id) + 1)), true);
       state.showLoadPanel = false;
-      setActiveReportById('main');
+      if (keepReport) renderActiveReport();
+      else setActiveReportById('main');
       scheduleAutosaveSession();
     } finally {
       staged.forEach(discardUncommittedProjection);
     }
   }
 
-  async function showCompetitors() {
+  function competitorLogs() {
+    const loaded = {};
+    for (const id of ['A', ...COMPARE_SLOT_IDS]) {
+      const slot = getSlotById(id);
+      const qsos = slot.fullQsoData?.qsos || slot.qsoData?.qsos;
+      if (!qsos?.length || slot.skipped) continue;
+      const meta = (slot.fullDerived || slot.derived)?.contestMeta;
+      loaded[id] = {
+        path: slot.logFile?.path, call: meta?.stationCallsign || deriveStationCallsign(qsos) || slot.logFile?.name,
+        contest: meta?.contestId, year: String(new Date(qsos[0].ts).getUTCFullYear())
+      };
+    }
+    return loaded;
+  }
+
+  function renderArchiveComparison(slotId = 'A') {
+    return `<div class="cqapi-card mtc archive-comparison">
+      <div class="gradient">&nbsp;Compare logs · Public archive</div>
+      <div class="cqapi-body">
+        <button type="button" class="button" data-competitors="${escapeAttr(slotId)}">Browse all logs and filters</button>
+        <div data-archive-comparison="${escapeAttr(slotId)}">Finding comparable logs…</div>
+      </div>
+    </div>`;
+  }
+
+  async function bindArchiveComparisons() {
+    const roots = [...dom.viewContainer.querySelectorAll('[data-archive-comparison]')];
+    if (!roots.length) return;
+    const loaded = competitorLogs();
+    await Promise.all(roots.map(async root => {
+      try {
+        const { showArchiveRows } = await import('./modules/archive/competitor-report.js?v=6.11.0');
+        if (!root.isConnected) return;
+        await showArchiveRows(root, {
+          base: ARCHIVE_SH6_BASE + '/rankings', loaded, lookup: lookupPrefix, escapeHtml,
+          load: (entries, notify) => loadCompetitorSelection(entries, notify, true)
+        });
+      } catch (error) {
+        root.textContent = 'Could not load competitors. Browse all logs to retry or search the archive by callsign.';
+        console.warn('Archive comparison:', error);
+      }
+    }));
+  }
+
+  async function showCompetitors(archiveSlot = '') {
     if (state.analysisMode === ANALYSIS_MODE_DXER) return;
     try {
-      const { openCompetitors } = await import('./modules/archive/competitors.js?v=6.11.0');
-      const loaded = {};
-      for (const id of ['A', ...COMPARE_SLOT_IDS]) {
-        const slot = getSlotById(id);
-        const qsos = slot.fullQsoData?.qsos || slot.qsoData?.qsos;
-        if (!qsos?.length || slot.skipped) continue;
-        const meta = (slot.fullDerived || slot.derived)?.contestMeta;
-        loaded[id] = {
-          path: slot.logFile?.path, call: meta?.stationCallsign || deriveStationCallsign(qsos) || slot.logFile?.name,
-          contest: meta?.contestId, year: String(new Date(qsos[0].ts).getUTCFullYear())
-        };
+      if (!archiveSlot && state.qsoData && buildCompetitorCoachContext(state.cqApiClient).ok) {
+        setActiveReportById('competitor_coach');
+        return;
       }
-      await openCompetitors({ base: ARCHIVE_SH6_BASE + '/rankings', loaded,
-        lookup: lookupPrefix, escapeHtml, load: loadCompetitorSelection });
+      const { openCompetitors } = await import('./modules/archive/competitors.js?v=6.11.0');
+      await openCompetitors({ base: ARCHIVE_SH6_BASE + '/rankings', loaded: competitorLogs(),
+        referenceSlot: archiveSlot || 'A', lookup: lookupPrefix, escapeHtml, load: loadCompetitorSelection });
     } catch (error) {
       showOverlayNotice('Competitor finder unavailable. Use archive search by callsign.', 4500);
       console.warn('Competitor finder:', error);
@@ -8545,7 +8584,8 @@
   function renderCqApiEnrichmentCard(enrichment) {
     if (state.analysisMode === ANALYSIS_MODE_DXER) return '';
     const info = enrichment || createApiEnrichmentState();
-    if (info.status === 'idle') return '';
+    const archive = () => renderArchiveComparison(state.renderSlotId || 'A');
+    if (info.status === 'idle' || info.status === 'unsupported' || info.rateLimited) return archive();
 
     if (info.status === 'loading') {
       return `
@@ -8558,17 +8598,6 @@
       `;
     }
 
-    if (info.status === 'unsupported') {
-      return `
-        <div class="cqapi-card mtc">
-          <div class="gradient">&nbsp;CQ contest API</div>
-          <div class="cqapi-body">
-            <p class="cqapi-muted">This log contest is currently not supported by the CQ API endpoints.</p>
-          </div>
-        </div>
-      `;
-    }
-
     if (info.status === 'error') {
       const err = escapeHtml(info.error || 'CQ API request failed.');
       return `
@@ -8576,13 +8605,13 @@
           <div class="gradient">&nbsp;CQ contest API</div>
           <div class="cqapi-body">
             <p class="status-error">${err}</p>
-            <p class="cqapi-helper">If CORS blocks direct calls, use the SH6 helper endpoint on azure.s53m.com.</p>
           </div>
         </div>
+        ${archive()}
       `;
     }
 
-    if (info.status !== 'ready' || !info.data) return '';
+    if (info.status !== 'ready' || !info.data) return archive();
     const data = info.data;
     const current = data.currentScore || null;
     const history = Array.isArray(data.history) ? data.history.slice(0, 8) : [];
@@ -8637,6 +8666,7 @@
         </tr>
       `;
     }).join('');
+    let hasCompareLog = false;
     const historyRows = history.map((row, idx) => {
       const isCurrent = selectedYear && Number(row?.year) === selectedYear;
       const trClass = isCurrent ? 'cqapi-history-current' : (idx % 2 === 0 ? 'td1' : 'td0');
@@ -8646,6 +8676,7 @@
       const historyYear = Number(row?.year);
       const historyCall = normalizeCall(row?.callsign || data.callsign || '');
       const canLoadCompare = Number.isFinite(historyYear) && Boolean(historyCall) && Boolean(data?.contestId) && Boolean(data?.mode);
+      if (canLoadCompare) hasCompareLog = true;
       const loadActions = canLoadCompare
         ? ['B', 'C', 'D'].map((slotId) => (
           `<button type="button" class="cqapi-load-btn" data-slot="${slotId}" data-year="${escapeAttr(String(historyYear))}" data-callsign="${escapeAttr(historyCall)}" data-contest="${escapeAttr(String(data.contestId || ''))}" data-mode="${escapeAttr(String(data.mode || ''))}" title="Load this log into Log ${slotId}">${slotId}</button>`
@@ -8663,7 +8694,7 @@
         </tr>
       `;
     }).join('');
-    const noHistory = historyRows ? '' : '<p class="cqapi-muted">No historical rows were returned for this callsign.</p>';
+    const noHistory = hasCompareLog ? '' : archive();
     return `
       <div class="cqapi-card mtc">
         <div class="gradient">&nbsp;CQ contest API</div>
@@ -16631,6 +16662,7 @@
       invokeOptionalRuntime,
       getSpotsActionsRuntime
     }));
+    if (reportId === 'main' || reportId === 'competitor_coach') bindArchiveComparisons();
     invokeOptionalRuntime('investigation actions runtime', () => getInvestigationActionsRuntime().bindInvestigationActions(reportId));
     if (reportId === 'not_in_master') invokeOptionalRuntime('bindMaster', () => reportFeatures.bindMaster(reportId, {
       state,
@@ -17051,7 +17083,8 @@
       setupLoadSummaryActions();
     }
     document.addEventListener('click', event => {
-      if (event.target.closest?.('[data-competitors]')) showCompetitors();
+      const button = event.target.closest?.('[data-competitors]');
+      if (button) showCompetitors(button.dataset.competitors);
     });
     setupResetSelectionsAction();
     setupDataFileInputs();
@@ -17204,7 +17237,7 @@
         const { createPreview } = await import('./preview/workspace.js?v=6.11.0');
         designPreview = createPreview({
           state,
-          activityLogs: reportActivityLogs,
+          activityLogs: reportActivityLogs, showCompetitors,
           concept: options.get('design'), escapeHtml, lookupPrefix, sortBands, setCompareCount, slot: getSlotById,
           currentReport: () => reports[state.activeIndex]?.id,
           openAll: () => openFilteredLog({}),

@@ -153,7 +153,7 @@ export function createInvestigationActionsRuntime(deps = {}) {
       });
     });
 
-    if (state.competitorCoach?.status === 'idle') {
+    if (state.competitorCoach?.status === 'idle' && !document.querySelector('[data-archive-comparison]')) {
       triggerCompetitorCoachRefreshSafe(false);
     }
   }

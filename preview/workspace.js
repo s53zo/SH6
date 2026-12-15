@@ -473,8 +473,12 @@ export function createPreview(api) {
       const enable = !state.compareEnabled;
       if (state.analysisMode === 'dxer') return;
       if (enable && !api.slot('B')?.qsoData) {
+        if (!demoSession) {
+          compare.disabled = false;
+          return api.showCompetitors();
+        }
         try {
-          if (!demoSession || !(await sample('B', '3b9kw'))) {
+          if (!(await sample('B', '3b9kw'))) {
             if (state.analysisMode === 'dxer' || !compare.isConnected) return;
             api.setCompareCount(2, true);
             select('#load-now').click();

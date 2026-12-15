@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SH6 Hamradio Log Report</title>
   <link rel="stylesheet" href="style.css?v=6.10.0">
+  <link rel="stylesheet" href="modules/archive/competitors.css?v=6.10.0">
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -22,6 +23,7 @@
       </td>
       <td valign="top" align="right">
         <div class="no-print nav-buttons">
+          <button type="button" data-competitors>Find competitors</button>
           <button id="prevBtn" type="button" disabled>&lt; Prev</button>
           <button id="nextBtn" type="button" disabled>Next &gt;</button>
         </div>
@@ -148,6 +150,7 @@
               <div class="load-step-note">Choose a source per slot: upload, archive search, or demo log.
                 <span class="load-tip-badge" id="loadTipBadge"><span class="load-tip-title">Author recommends</span> try archive search! Great for log comparison.</span>
               </div>
+              <button type="button" class="button" data-competitors>Find competitors by contest and year</button>
             <div class="log-panel log-a" data-slot="A">
               <div class="log-panel-header">
                 <div class="log-panel-title">Log A</div>

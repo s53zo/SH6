@@ -13,6 +13,24 @@ SH6 is a static HTML/JS app that parses contest logs in your browser, fetches `c
   - Demo log
 - Open reports from the left menu
 
+## Finding competitors
+
+In Contester mode choose **Find competitors** in the top bar or under **Load logs**.
+Choose a contest and year, or start with Log A loaded to open its edition and category
+when available. Select multiple values in a filter to include any of them. Different
+filters apply together. **Clear all** returns to the full ranked list for the edition.
+
+The finder loads one compressed index from the [public catalog](https://github.com/s53zo/Hamradio-Contest-logs-Archives/tree/main/SH6/rankings).
+Places use positive claimed scores in the available logs for that category, including
+ties. They stay fixed as you filter. **Entries** can also show checklogs, missing or
+zero claims and records marked for review. QSO counts appear only when supplied in
+the headers. Geography comes from the loaded CTY data.
+
+Choose up to four logs. Select a filled slot first to replace it, or use the undo
+button on a pending choice. **Load selected** downloads and prepares the selected
+files before changing the comparison. Ordinary archive search by callsign remains
+available for contests outside the catalog.
+
 ## Supported formats
 - Region 1 EDI: `.edi`
 - Cabrillo: `.log`, `.cbr`

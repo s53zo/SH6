@@ -7694,6 +7694,63 @@
     return false;
   }
 
+  async function loadCompetitorSelection(entries, notify) {
+    if (!getSlotById('A').qsoData && !entries.some(([id]) => id === 'A')) {
+      throw new Error('Choose a station for Log A first.');
+    }
+    const staged = [];
+    const tokens = new Map(entries.map(([id]) => [id, beginSlotLoad(id)]));
+    try {
+      for (const [id, row] of entries) {
+        notify(`Loading ${row.call} into Log ${id}…`);
+        const result = await fetchArchiveLogText(row.path);
+        if (!result?.text) throw new Error(`Could not download ${row.call}. Try again.`);
+        const prepared = await prepareSlotLog(id, result.text, row.path.split('/').pop(),
+          result.text.length, 'Archive', row.path);
+        staged.push(prepared);
+      }
+      if (state.analysisMode === ANALYSIS_MODE_DXER ||
+          entries.some(([id]) => !isCurrentSlotLoad(id, tokens.get(id)))) {
+        throw new Error('The active logs changed. Reopen the competitor finder.');
+      }
+      // Finish downloads, parsing and resource refresh before replacing any loaded log.
+      for (const item of staged) refreshPreparedSlotLog(item);
+      for (const item of staged) {
+        setSlotAction(item.slotKey, 'archive');
+        commitPreparedSlotLog(item, null, { deferUiRefresh: true, preflighted: true, loadToken: tokens.get(item.slotKey) });
+      }
+      setCompareCount(Math.max(state.compareCount, ...entries.map(([id]) => 'ABCD'.indexOf(id) + 1)), true);
+      state.showLoadPanel = false;
+      setActiveReportById('main');
+      scheduleAutosaveSession();
+    } finally {
+      staged.forEach(discardUncommittedProjection);
+    }
+  }
+
+  async function showCompetitors() {
+    if (state.analysisMode === ANALYSIS_MODE_DXER) return;
+    try {
+      const { openCompetitors } = await import('./modules/archive/competitors.js?v=6.10.0');
+      const loaded = {};
+      for (const id of ['A', ...COMPARE_SLOT_IDS]) {
+        const slot = getSlotById(id);
+        const qsos = slot.fullQsoData?.qsos || slot.qsoData?.qsos;
+        if (!qsos?.length || slot.skipped) continue;
+        const meta = (slot.fullDerived || slot.derived)?.contestMeta;
+        loaded[id] = {
+          path: slot.logFile?.path, call: meta?.stationCallsign || deriveStationCallsign(qsos) || slot.logFile?.name,
+          contest: meta?.contestId, year: String(new Date(qsos[0].ts).getUTCFullYear())
+        };
+      }
+      await openCompetitors({ base: ARCHIVE_SH6_BASE + '/rankings', loaded,
+        lookup: lookupPrefix, escapeHtml, load: loadCompetitorSelection });
+    } catch (error) {
+      showOverlayNotice('Competitor finder unavailable. Use archive search by callsign.', 4500);
+      console.warn('Competitor finder:', error);
+    }
+  }
+
   async function fetchArchiveLogText(path) {
     const client = await loadArchiveClientModule();
     return client.fetchArchiveLogText(path);
@@ -16993,6 +17050,9 @@
       setupSlotActions();
       setupLoadSummaryActions();
     }
+    document.addEventListener('click', event => {
+      if (event.target.closest?.('[data-competitors]')) showCompetitors();
+    });
     setupResetSelectionsAction();
     setupDataFileInputs();
     setupPrevNext();

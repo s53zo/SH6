@@ -280,6 +280,7 @@ export function createPreview(api) {
       <span class="event-label">${icon('radio', 19)}<strong id="contest-name"></strong></span>
       <div id="design-choices" class="switcher" role="group" aria-label="Page design"><button data-design="classic">Classic</button><button data-design="analytics">Analytics</button><button data-design="minimalistic">Minimalistic</button></div>
       <button id="shade" aria-label="Toggle light and dark themes"></button>
+      <button type="button" data-competitors title="Find competitors" aria-label="Find competitors">${icon('layers')}<span>Find competitors</span></button>
       <button id="load-now" aria-label="Load log">${icon('file-up')} Load log</button></header>
       <div class="studio-scrim"></div>`
     );

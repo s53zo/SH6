@@ -1,0 +1,395 @@
+.analysis-mode-dxer [data-competitors] {
+  display: none !important;
+}
+#loadPanel [data-competitors] {
+  margin: 4px 0 12px;
+}
+.studio .studio-bar button[data-competitors] {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  min-width: 36px;
+  height: 36px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  padding: 0 10px;
+  color: var(--ink);
+  background: var(--card);
+}
+.studio .studio-bar button[data-competitors]:hover {
+  background: var(--tint);
+}
+@media (max-width: 1140px) {
+  .studio .studio-bar [data-competitors] span {
+    display: none;
+  }
+}
+@media (max-width: 540px) {
+  .studio .studio-bar .event-label {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .studio .studio-bar button[data-competitors] {
+    padding: 0;
+  }
+}
+body:has(#competitor-finder[open]) {
+  overflow: hidden;
+}
+#competitor-finder {
+  --rc-border: 1px solid var(--line, #dbe2ed);
+  --rc-card: var(--card, #fff);
+  --rc-ink: var(--ink, #192a47);
+  --rc-blue: var(--accent, #2356c7);
+  --rc-soft: var(--soft, #f3f6fb);
+  --rc-pad: 18px;
+  margin: auto;
+  padding: 0;
+  width: min(1140px, 96vw);
+  height: min(880px, 94dvh);
+  max-width: 100vw;
+  max-height: 100dvh;
+  border: var(--rc-border);
+  border-radius: 14px;
+  font: 14px/1.35 var(--face, system-ui, sans-serif);
+  text-align: left;
+  background: var(--rc-card);
+  color: var(--rc-ink);
+  box-shadow: 0 22px 90px #07183742;
+}
+#competitor-finder[open] {
+  display: flex;
+  flex-direction: column;
+}
+#competitor-finder::backdrop {
+  background: #0b1c3990;
+}
+#competitor-finder * {
+  box-sizing: border-box;
+}
+#competitor-finder [hidden] {
+  display: none !important;
+}
+#competitor-finder :is(header, footer, .rc-tools, .rc-message) {
+  padding: 12px var(--rc-pad);
+  border-bottom: var(--rc-border);
+}
+#competitor-finder :is(header, .rc-line) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#competitor-finder h2 {
+  color: inherit;
+  font: 700 21px/1.25 var(--face, system-ui, sans-serif);
+  letter-spacing: -0.4px;
+  margin: 0;
+}
+#competitor-finder small {
+  font-size: 12px;
+  color: var(--muted, #52617b);
+  font-weight: 400;
+}
+#competitor-finder :is(button, input, select) {
+  margin: 0;
+  color: inherit;
+  background: var(--rc-card);
+  border: var(--rc-border);
+  font: inherit;
+  font-size: 13px;
+  min-width: 0;
+  border-radius: 7px;
+  padding: 7px 9px;
+  min-height: 32px;
+}
+#competitor-finder button {
+  font-weight: 600;
+  cursor: pointer;
+}
+#competitor-finder :disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#competitor-finder :is(input, button, select, summary):focus-visible {
+  outline: 2px solid var(--rc-blue);
+  outline-offset: 1px;
+}
+#competitor-finder :is(button:hover:not(:disabled), button[aria-pressed='true'], .rc-chosen) {
+  background: var(--tint, #e9efff);
+  color: var(--rc-blue);
+}
+#competitor-finder button[aria-pressed='true'] {
+  border-color: var(--rc-blue);
+}
+#competitor-finder .rc-tools {
+  display: grid;
+  grid-template-columns: 1.2fr 0.65fr 1.5fr 1fr 1.2fr;
+  gap: 10px;
+  background: var(--rc-soft);
+}
+#competitor-finder :is(.rc-tools, .rc-range) label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 12px;
+  min-width: 0;
+}
+#competitor-finder :is(input, select) {
+  width: 100%;
+  font-weight: 400;
+}
+#competitor-finder .rc-content {
+  display: grid;
+  grid-template-columns: 255px minmax(0, 1fr);
+  flex: 1;
+  min-height: 160px;
+}
+#competitor-finder aside {
+  border-right: var(--rc-border);
+  overflow: auto;
+  padding: 10px 14px;
+}
+#competitor-finder [data-match] {
+  margin-top: 8px;
+  width: 100%;
+  text-align: left;
+}
+#competitor-finder .rc-range {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0;
+}
+#competitor-finder details {
+  border-top: var(--rc-border);
+}
+#competitor-finder summary {
+  cursor: pointer;
+  padding: 10px 0;
+  font-weight: 600;
+}
+#competitor-finder summary span {
+  color: var(--rc-blue);
+}
+#competitor-finder details div {
+  max-height: 200px;
+  overflow: auto;
+  margin: 5px 0;
+}
+#competitor-finder details label {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font: 400 13px/1.4 var(--face, system-ui, sans-serif);
+  padding: 4px 2px;
+  cursor: pointer;
+}
+#competitor-finder details label:hover {
+  background: var(--rc-soft);
+}
+#competitor-finder details small {
+  margin-left: auto;
+}
+#competitor-finder input[type='checkbox'] {
+  accent-color: var(--rc-blue);
+  flex: none;
+  width: 15px;
+  height: 15px;
+  min-height: 0;
+  margin: 2px 0 0;
+  padding: 0;
+}
+#competitor-finder section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+#competitor-finder section .rc-line {
+  padding: 8px var(--rc-pad);
+}
+#competitor-finder [data-scroll] {
+  overflow: auto;
+  flex: 1;
+  border-block: var(--rc-border);
+}
+#competitor-finder table {
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+#competitor-finder :is(th, td) {
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-bottom: var(--rc-border);
+  padding: 7px 10px;
+  text-align: right;
+}
+#competitor-finder th {
+  position: sticky;
+  top: 0;
+  background: var(--rc-soft);
+  z-index: 1;
+}
+#competitor-finder tr > :is(:nth-child(2), :nth-child(3)) {
+  text-align: left;
+}
+#competitor-finder td:nth-child(3) {
+  max-width: 245px;
+  overflow-wrap: anywhere;
+}
+#competitor-finder tr:hover {
+  background: var(--rc-soft);
+}
+#competitor-finder td small {
+  display: block;
+}
+#competitor-finder td button {
+  white-space: nowrap;
+  color: var(--rc-blue);
+}
+#competitor-finder [data-toggle] {
+  display: none;
+}
+#competitor-finder footer {
+  border-top: var(--rc-border);
+  margin-top: auto;
+}
+#competitor-finder [data-slots] {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 7px 0;
+}
+#competitor-finder [data-slots] > div {
+  display: flex;
+}
+#competitor-finder [data-slot] {
+  display: grid;
+  text-align: left;
+  flex: 1;
+  padding: 5px 9px;
+}
+#competitor-finder [data-slot] > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#competitor-finder button[data-load] {
+  background: var(--rc-blue);
+  color: var(--rc-card);
+  padding: 9px 18px;
+  white-space: nowrap;
+}
+@media (max-width: 800px) {
+  #competitor-finder {
+    --rc-pad: 10px;
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+    font-size: 13px;
+  }
+  #competitor-finder .rc-content {
+    grid-template-columns: minmax(0, 1fr);
+    position: relative;
+  }
+  #competitor-finder aside {
+    display: none;
+  }
+  #competitor-finder .rc-expanded aside {
+    display: block;
+    position: absolute;
+    inset: 48px 0 0;
+    background: var(--rc-card);
+    z-index: 2;
+    border-top: var(--rc-border);
+  }
+  #competitor-finder [data-toggle] {
+    display: block;
+  }
+  #competitor-finder .rc-tools {
+    grid-template-columns: 1fr 0.8fr 1fr 1fr;
+    gap: 5px;
+  }
+  #competitor-finder .rc-tools label:nth-child(3) {
+    grid-column: span 2;
+  }
+  #competitor-finder .rc-tools label:nth-child(n + 4) {
+    grid-column: span 2;
+  }
+  #competitor-finder :is(th, td) {
+    padding: 5px;
+    font-size: 12px;
+  }
+  #competitor-finder [data-slots] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  #competitor-finder [data-slot] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 4px;
+  }
+  #competitor-finder [data-slot] small {
+    font-size: 10px;
+  }
+  #competitor-finder [data-scroll] tr > :last-child {
+    position: sticky;
+    right: 0;
+    background: var(--rc-card);
+  }
+  #competitor-finder th:last-child {
+    z-index: 3;
+  }
+  #competitor-finder .rc-expanded aside {
+    z-index: 4;
+  }
+  #competitor-finder :is(header, footer, .rc-tools, .rc-message) {
+    padding-block: 7px;
+  }
+}
+#competitor-finder td .rc-mobile {
+  display: none;
+}
+@media (max-width: 600px) {
+  #competitor-finder .rc-tools {
+    grid-template-columns: 1.55fr 1fr 1fr 1fr;
+  }
+  #competitor-finder [data-scroll] tr > :nth-child(3),
+  #competitor-finder .rc-qsos {
+    display: none;
+  }
+  #competitor-finder td .rc-mobile {
+    display: block;
+    font-size: 10px;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    max-width: 145px;
+  }
+  #competitor-finder td:nth-child(2) {
+    overflow-wrap: anywhere;
+    min-width: 80px;
+  }
+  #competitor-finder td button {
+    font-size: 12px;
+    padding: 4px 6px;
+  }
+  #competitor-finder [data-scroll] tr > :last-child {
+    position: static;
+  }
+  #competitor-finder [data-scroll] th:last-child {
+    position: sticky;
+  }
+  #competitor-finder [data-year] {
+    padding-inline: 3px;
+  }
+  #competitor-finder :is(header, footer) small {
+    font-size: 11px;
+  }
+}

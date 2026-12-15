@@ -167,3 +167,35 @@ test('a corrected 9A exchange counts in the hourly report and phone variants sha
   );
   assert.equal(result.hours[0].points, 6);
 });
+
+test('HRS Robot serial-prefixed exchanges match original 9A DX contacts in rates and multipliers', () => {
+  const rows = [
+    ['EA8BW', '36', 28032, 'CW', '1402'],
+    ['XR1D', '14', 28032, 'CW', '1406'],
+    ['9A1AA', 'OS', 14035, 'CW', '1407'],
+    ['HG4W', '28', 14035, 'CW', '1508']
+  ];
+  for (const year of [2025, 2026]) {
+    for (const station of ['S53M', '9A5M']) {
+      const original = score(rows, { year, station });
+      const archive = score(
+        rows.map(([call, exchange, freq, mode, time], i) => [
+          call,
+          '0000 ' + exchange,
+          freq,
+          mode,
+          time,
+          0,
+          '000' + (i + 1) + (station === 'S53M' ? ' 28' : ' ZG')
+        ]),
+        { year, station }
+      );
+      assert.deepEqual(archive.computedPointsByIndex, station === 'S53M' ? [3, 3, 6, 1] : [6, 6, 1, 2]);
+      assert.deepEqual(archive.hours, original.hours);
+      assert.deepEqual(archive.multiplierCredits, original.multiplierCredits);
+      assert.equal(archive.computedScore, original.computedScore);
+      assert.equal(archive.qsos[0].ituZone, 36);
+      assert.ok(archive.computedMultiplierTotal > 0);
+    }
+  }
+});

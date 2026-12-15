@@ -3973,7 +3973,10 @@
   const CROATIAN_PLATES = new Set('BJ KT SL BM KZ ST CK MA SI DA NA VK DE NG VT DU OG VU DJ OS VZ GS PU ZD IM PZ ZG KA RI ZU KC SB KR SK'.split(' '));
 
   function croatianExchange(tokens, domestic) {
-    const value = tokens[0] || '';
+    // HRS Robot archive rows prefix both exchanges with a four-digit serial
+    // (e.g. "0003 28" sent and "0000 OS" received). A trailing TX ID is separate.
+    const serialFirst = tokens.length > 1 && /^\d{4,}$/.test(tokens[0]);
+    const value = tokens[serialFirst ? 1 : 0] || '';
     if (domestic) return CROATIAN_PLATES.has(value) ? value : '';
     return /^0*([1-9]|[1-8][0-9]|90)$/.test(value) ? Number(value) : null;
   }

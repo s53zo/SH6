@@ -2,6 +2,11 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.10.0 (2026-12-15)
+
+- 9A DX scoring uses the contest date to select the 2024–2025 or 2026 onward multiplier rules.
+- Score history, rates, multiplier targets and spot suggestions use the new contest rules.
+
 ## v6.9.3 (2026-12-14)
 
 - Station RBN history retries capped multi-day requests one day at a time and keeps a warning if coverage remains incomplete.

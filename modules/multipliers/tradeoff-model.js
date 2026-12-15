@@ -1,5 +1,5 @@
-import { buildScoreHistory, scoreStateAt, scoreWithOutcome, multiplierMarginal, emptyScoreState, addScoreContribution } from './score-adapter.js?v=6.10.0';
-import { resolveMultiplierTarget } from './target-model.js?v=6.10.0';
+import { buildScoreHistory, scoreStateAt, scoreWithOutcome, multiplierMarginal, emptyScoreState, addScoreContribution } from './score-adapter.js?v=6.11.0';
+import { resolveMultiplierTarget } from './target-model.js?v=6.11.0';
 
 const finite = (value) => value !== '' && value != null && Number.isFinite(Number(value));
 const number = (value, fallback = 0) => finite(value) ? Number(value) : fallback;

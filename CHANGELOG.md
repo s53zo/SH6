@@ -2,6 +2,12 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.11.0 (2026-12-15)
+
+- Find competitors from a public archive edition and load up to four logs for comparison.
+- Search contests, choose a year and round or band, and filter by the categories declared in that edition, callsign, location and score.
+- Show claimed scores and category places before adjudication. Checklogs, entries requiring review and logs without a positive score remain available outside the ranking.
+
 ## v6.10.0 (2026-12-15)
 
 - 9A DX scoring uses the contest date to select the 2024–2025 or 2026 onward multiplier rules.

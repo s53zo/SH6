@@ -2,6 +2,10 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.11.2 (2026-12-15)
+
+- Find competitors appears beside Log B, C and D after Log A loads. CQ results and archive comparisons target the selected slot.
+
 ## v6.11.1 (2026-12-15)
 
 - Competitor coach and Main offer archive logs when CQ results are unavailable. Load a competitor directly into B, C or D, or browse all filters.

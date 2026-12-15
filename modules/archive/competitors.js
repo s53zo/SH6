@@ -5,7 +5,7 @@ import {
   editionModel,
   filterEdition,
   statuses
-} from './edition-model.js?v=6.11.1';
+} from './edition-model.js?v=6.11.2';
 
 const slots = ['A', 'B', 'C', 'D'];
 const fmt = (n) => (n == null ? '—' : n.toLocaleString('en-US'));

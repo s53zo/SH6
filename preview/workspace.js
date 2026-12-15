@@ -403,7 +403,10 @@ export function createPreview(api) {
       <div class="headline"><div><div class="kicker">Contest overview</div>
       <h1>${active.map((d) => `<span style="--series:${d.color}">${d.call}</span>`).join('')}</h1>
       <p>${icon('map-pin', 15)} ${stations} <em>·</em> ${dates}</p></div>
-      <button id="compare-demo">${icon('columns-2')}${state.compareEnabled ? 'Single log' : 'Compare logs'}</button></div>
+      <div class="comparison-actions">
+        <button type="button" data-competitors>Select competitors</button>
+        <button id="compare-demo">${icon('columns-2')}${state.compareEnabled ? 'Single log' : 'Compare logs'}</button>
+      </div></div>
       <div class="metrics">${kpis}</div>
       <div class="dashboard">
         <section class="pane rate-pane"><div class="pane-head"><h2>QSO activity</h2><div class="switcher"><button data-chart="rate" aria-pressed="${!cumulative}">Rate</button><button data-chart="total" aria-pressed="${cumulative}">Cumulative</button></div></div>
@@ -473,12 +476,8 @@ export function createPreview(api) {
       const enable = !state.compareEnabled;
       if (state.analysisMode === 'dxer') return;
       if (enable && !api.slot('B')?.qsoData) {
-        if (!demoSession) {
-          compare.disabled = false;
-          return api.showCompetitors();
-        }
         try {
-          if (!(await sample('B', '3b9kw'))) {
+          if (!demoSession || !(await sample('B', '3b9kw'))) {
             if (state.analysisMode === 'dxer' || !compare.isConnected) return;
             api.setCompareCount(2, true);
             select('#load-now').click();

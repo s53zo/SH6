@@ -17237,7 +17237,7 @@
         const { createPreview } = await import('./preview/workspace.js?v=6.11.1');
         designPreview = createPreview({
           state,
-          activityLogs: reportActivityLogs, showCompetitors,
+          activityLogs: reportActivityLogs,
           concept: options.get('design'), escapeHtml, lookupPrefix, sortBands, setCompareCount, slot: getSlotById,
           currentReport: () => reports[state.activeIndex]?.id,
           openAll: () => openFilteredLog({}),

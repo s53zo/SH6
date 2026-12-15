@@ -164,7 +164,19 @@ body.studio .app-layout-shell {
   background: var(--soft);
   color: var(--ink);
 }
+.studio .comparison-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.studio .comparison-actions [data-competitors] {
+  background: var(--accent);
+  color: var(--card);
+  border: 0;
+}
 .studio #load-now,
+.studio .comparison-actions button,
 .studio #compare-demo {
   font-size: 13px;
   font-weight: 600;
@@ -1248,11 +1260,16 @@ body.studio .app-layout-shell .content {
     min-width: 36px;
     height: 40px;
   }
+  .studio .comparison-actions button,
   .studio #compare-demo {
     font-size: 12px;
     padding: 0 9px;
   }
+  .studio .comparison-actions {
+    justify-content: flex-start;
+  }
   .studio .headline {
+    flex-direction: column;
     align-items: flex-start;
   }
   .studio .headline p {

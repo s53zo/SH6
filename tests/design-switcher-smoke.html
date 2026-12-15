@@ -91,6 +91,9 @@ try {
     if (design !== 'classic' && win.getComputedStyle(await wait(() => table.querySelector('.td1 td, .td0 td'))).borderRightWidth !== '1px') throw Error('Missing column divider');
   }
   await report('Main');
+  (await wait(() => find('.comparison-actions [data-competitors]'))).click();
+  await wait(() => find('#viewTitle')?.textContent.trim() === 'Competitor coach');
+  await report('Main');
   (await wait(() => find('#compare-demo'))).click();
   await wait(() => find('#dropZoneB')?.offsetWidth);
   if (win.SH6.getSlotById('B')?.qsoData) throw Error('Unexpected sample log');

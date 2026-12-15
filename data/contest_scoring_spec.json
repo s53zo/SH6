@@ -2507,6 +2507,17 @@
       "notes": ["Non-Romanian entrants score eight points with Romania, four across continents, two with another same-continent entity and one within their own DXCC entity. Romanian entrants score four with Europe, eight outside Europe and zero with Romania. Maritime-mobile QSOs score four and never multiply.", "Romanian stations send one of 42 published county abbreviations; all others send a positive serial. A call may be worked once on each band in each of CW and SSB. DXCC entities count per band; non-Romanian entrants additionally count Romanian counties per band, including both the Romanian DXCC and county on the same positive-point contact.", "SH6 enforces the current fourth-full-weekend 2026 event, five bands, CW/SSB, reciprocal exchange shapes, point branches, mode/band duplicates, counties, entrant-dependent multipliers and formula. It cannot perform cross-log confirmation, validate serial progression or enforce the multioperator ten-minute rule and category/frequency-recording requirements, so the implementation is partial. LogChecker's recovered scorer omits the event, exchanges, mode-aware duplicates and current entrant point detail."]
     },
     {
+      "id": "croatian_dx", "archive_folder": "Croatian_DX_Contest", "name": "9A DX Contest",
+      "aliases": ["9A-DX", "9ADX", "9A DX", "9A DX CONTEST", "CROATIAN DX", "CROATIAN DX CONTEST"], "official_rules_urls": ["https://9adx-contest.com/rules.php"],
+      "historical_rules_urls": {"2024": "https://www.contesting.no/2024/12/croatian-dx-contest-2024/", "2025": "https://www.hamradio.hr/9a-dx-contest/"},
+      "rules_year": "2024–2025, 2026+", "source_retrieved_on": "2026-12-15", "confidence": "high", "classification": "partial",
+      "duplicate_policy": "call_per_band_mode_group",
+      "qso_points": {"model": "croatian_dx", "eligible_modes": ["CW", "PH", "SSB", "USB", "LSB", "PHONE"], "eligible_bands": ["160M", "80M", "40M", "20M", "15M", "10M"], "eligible_mode_groups": ["CW", "SSB"]},
+      "multipliers": {"model": "multi_group", "counting_scope": "per_band_per_mode", "groups": ["dxcc_country", "itu_zone", "croatian_license_plate"]},
+      "formula": "score = qso_points_total * multipliers_total",
+      "notes": ["The third full weekend in December runs from Saturday 14 UTC for 24 hours. Each valid contact from 23 UTC through 04:59 UTC earns two extra points.", "Croatian stations send a license plate abbreviation and others send their ITU zone. In 2024 and 2025, all entrants count ITU zones, Croatian entrants also count countries and international entrants also count plates. From 2026 all entrants count all three groups once per band and mode.", "Uses the loaded CTY entities. SWL logs with two heard stations, category reassignment, transmitter restrictions and cross-log adjudication are outside this calculation."]
+    },
+    {
       "id": "yu_dx_2026", "archive_folder": "YUDX", "name": "International YU DX HF Contest 2026",
       "aliases": ["YUDX", "YU-DX", "YU DX", "YUDXC"], "official_rules_urls": ["https://www.yudx.yu1srs.org.rs/", "https://www.yudx.yu1srs.org.rs/YUDXC_2026_EN.md"],
       "rules_year": "2026", "source_retrieved_on": "2026-08-26", "confidence": "high", "classification": "partial",

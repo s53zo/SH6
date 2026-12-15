@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { createSpotMultiplierMapper } from '../modules/multipliers/spot-identity.js';
+import { buildScoreHistory } from '../modules/multipliers/score-adapter.js';
+import '../modules/analysis/core.js';
+
+const core = globalThis.SH6AnalysisCore;
+const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const env = {
+  ctyTable: core.parseCtyDat(read('cty.dat')),
+  scoringSpec: JSON.parse(read('data/contest_scoring_spec.json'))
+};
+
+const dates = { 2024: 21, 2025: 20, 2026: 19, 2027: 18 };
+function score(
+  rows,
+  { year = 2026, station = 'S53M', contest = '9A-DX', path = '', band = 'ALL', mode = 'MIXED' } = {}
+) {
+  const log = [
+    'START-OF-LOG: 3.0',
+    'CONTEST: ' + contest,
+    'CALLSIGN: ' + station,
+    'CATEGORY-BAND: ' + band,
+    'CATEGORY-MODE: ' + mode,
+    ...rows.map(
+      ([
+        call,
+        received,
+        freq = 14020,
+        tx = 'CW',
+        time = '1500',
+        day = 0,
+        sent = station.startsWith('9A') ? 'OS' : '28'
+      ]) => {
+        const report = tx === 'CW' ? '599' : '59';
+        return `QSO: ${freq} ${tx} ${year}-12-${dates[year] + day} ${time} ${station} ${report} ${sent} ${call} ${report} ${received}`;
+      }
+    ),
+    'END-OF-LOG:'
+  ].join('\n');
+  const parsed = core.parseLogFile(log, 'test.log');
+  const derived = core.buildDerived(
+    parsed.qsos,
+    { logFile: { name: 'test.log', path }, events: parsed.events },
+    env
+  );
+  return { ...derived.scoring, qsos: parsed.qsos, hours: derived.hourPointSeries };
+}
+
+for (const year of [2024, 2025, 2026, 2027]) {
+  test('9A DX multiplier perspectives for ' + year, () => {
+    const rows = [
+      ['9A5M', 'ZG'],
+      ['9A2AA', 'NA'],
+      ['DL1ABC', '28'],
+      ['K1ABC', '06']
+    ];
+    for (const station of ['S53M', '9A1AA']) {
+      const result = score(rows, { year, station });
+      const home = station === '9A1AA';
+      assert.ok(buildScoreHistory({ scoring: result, scoringEvents: result.qsos }).supported);
+      assert.equal(result.ruleId, 'croatian_dx');
+      assert.deepEqual(result.computedPointsByIndex, home ? [1, 1, 2, 6] : [6, 6, 1, 3]);
+      assert.equal(result.qsos[3].ituZone, 6);
+      const groups = result.multiplierPerspective.groups;
+      assert.deepEqual(
+        groups,
+        year >= 2026
+          ? ['dxcc_country', 'itu_zone', 'croatian_license_plate']
+          : home
+            ? ['dxcc_country', 'itu_zone']
+            : ['itu_zone', 'croatian_license_plate']
+      );
+      assert.equal(result.computedScore, (home ? 10 : 16) * (year >= 2026 ? 7 : home ? 5 : 4));
+      assert.ok(result.multiplierCredits.every((c) => c.scopeKey === '20M|CW'));
+    }
+  });
+}
+
+test('9A DX points, band and mode resets, duplicate and UTC bonus boundaries', () => {
+  const rows = [
+    ['K1ABC', '08', 3505],
+    ['K1ABC', '08', 7010],
+    ['K1ABC', '08', 7010],
+    ['K1ABC', '08', 7150, 'PH'],
+    ['DL1ABC', '28', 1820],
+    ['9A5M', 'ZG', 3505],
+    ...['1359', '1400', '2259', '2300', '0459', '0500', '1359', '1400'].map((t, i) => [
+      'S5' + i + 'ABC',
+      '28',
+      14020,
+      'CW',
+      t,
+      i >= 4 ? 1 : 0
+    ])
+  ];
+  const dx = score(rows);
+  assert.deepEqual(dx.computedPointsByIndex, [6, 6, 0, 6, 2, 10, 0, 1, 1, 3, 3, 1, 1, 0]);
+  assert.deepEqual(
+    score(rows, { station: '9A1AA' }).computedPointsByIndex,
+    [10, 8, 0, 8, 4, 1, 0, 2, 2, 4, 4, 2, 2, 0]
+  );
+  assert.deepEqual(
+    dx.multiplierCredits.filter((c) => c.entityKey === '8').map((c) => c.scopeKey),
+    ['80M|CW', '40M|CW', '40M|SSB']
+  );
+});
+
+test('9A DX rejects invalid exchanges and band/mode without consuming the call', () => {
+  const rows = [
+    ['9A5M', 'XX'],
+    ['9A5M', 'ZG'],
+    ['K1ABC', '91'],
+    ['K1ABC', '59'],
+    ['DL1ABC', '00'],
+    ['DL1ABC', '28', 10110],
+    ['K2ABC', '08', 14080, 'RY'],
+    ['DL1ABC', '28', 14020, 'CW', '1500', 0, 'ZG']
+  ];
+  assert.deepEqual(score(rows).computedPointsByIndex, [0, 6, 0, 3, 0, 0, 0, 0]);
+  const mixed = [
+    ['9A5M', 'ZG'],
+    ['9A5M', 'ZG', 14250, 'PH'],
+    ['9A5M', 'ZG', 7010]
+  ];
+  assert.deepEqual(score(mixed, { band: '20M', mode: 'SSB' }).computedPointsByIndex, [0, 6, 0]);
+  assert.equal(
+    score(mixed, { contest: 'UNKNOWN', path: '9A_HRS_Contest/Croatian_DX_Contest/2025/test.log', year: 2025 })
+      .computedMultiplierTotal,
+    6
+  );
+  assert.notEqual(score(mixed, { contest: '9A-CW' }).ruleId, 'croatian_dx');
+});
+
+test('9A DX spot projections follow the edition and never infer a license plate', () => {
+  const map = createSpotMultiplierMapper(core, () => ({ country: 'Croatia', ituZone: 28 }));
+  for (const year of [2025, 2026]) {
+    const scoring = score([['K1ABC', '08']], { year });
+    const project = (comment) =>
+      map({ dxCall: '9A5M', band: '20M', comment }, { derived: { scoring } }).map((c) => c.group);
+    assert.deepEqual(project('CW'), year === 2025 ? ['itu_zone'] : ['dxcc_country', 'itu_zone']);
+    assert.deepEqual(project('RTTY'), []);
+    assert.deepEqual(project('FM'), []);
+    const restricted = score([['K1ABC', '08', 7010]], { year, band: '40M', mode: 'CW' });
+    assert.deepEqual(
+      map({ dxCall: '9A5M', band: '20M', mode: 'CW' }, { derived: { scoring: restricted } }),
+      []
+    );
+    assert.deepEqual(
+      map({ dxCall: '9A5M', band: '40M', mode: 'PH' }, { derived: { scoring: restricted } }),
+      []
+    );
+  }
+});
+
+test('a corrected 9A exchange counts in the hourly report and phone variants share one duplicate key', () => {
+  const result = score([
+    ['9A5M', 'XX', 14250, 'PH'],
+    ['9A5M', 'ZG', 14250, 'PH'],
+    ['9A5M', 'ZG', 14250, 'USB']
+  ]);
+  assert.deepEqual(result.computedPointsByIndex, [0, 6, 0]);
+  assert.deepEqual(
+    result.qsos.map((q) => q.isDupe),
+    [false, false, true]
+  );
+  assert.equal(result.hours[0].points, 6);
+});

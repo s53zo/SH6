@@ -21,6 +21,10 @@ export function createSpotMultiplierMapper(core, lookupPrefix) {
       wpx: wpxPrefix(spot.dxCall), call: normalizeCall(spot.dxCall)
     };
     const stationCall = fullDerived?.contestMeta?.stationCallsign || '';
+    if (perspective.ruleId === 'croatian_dx') {
+      const targets = scoring.analyticalMetadata?.targetDescriptors;
+      if (!targets?.bands.includes(band) || !targets.modes.includes(scoringMode) || !targets.rawModes.includes(mode)) return [];
+    }
     // A missing station zone historically does not exclude spotted zones.
     const station = { stationCqZone: lookupPrefix(stationCall)?.cqZone ?? NaN };
     let credited = multiplierSpotCreditKeyCache.get(scoring);

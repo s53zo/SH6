@@ -303,6 +303,7 @@
     'rus_ww_psk_2027',
     'wia_vhf_2026',
     'yo_dx_2026',
+    'croatian_dx',
     'yu_dx_2026',
     'xe_rtty_2026',
     'aadx',
@@ -2946,6 +2947,7 @@
       if (!key.includes(alias) && !alias.includes(key)) return;
       const best = pickBestAliasCandidate(candidates);
       if (!best) return;
+      if (best.ruleId === 'croatian_dx' && !isCroatianDxContest(key)) return;
       const matchScore = (best.score || 0) + Math.min(alias.length, key.length);
       if (!winner || matchScore > winner.score) {
         winner = { ruleId: best.ruleId, score: matchScore };
@@ -2995,7 +2997,15 @@
     return null;
   }
 
-  function resolveContestRuleSet(contestMeta, context = {}) {
+  function isCroatianDxContest(name) {
+    return /^(9ADX|CROATIANDX)(CONTEST)?(20\d\d)?$/.test(normalizeContestKey(name));
+  }
+
+  function isCroatianDxArchive(path) {
+    return /(?:^|\/)Croatian_DX_Contest\//i.test(path);
+  }
+
+  function resolveContestRuleSet(contestMeta, context = {}, qsos = []) {
     const byId = activeAnalysisEnv?.scoringRuleMap;
     const byFolder = activeAnalysisEnv?.scoringRuleByFolder;
     if (!(byId instanceof Map) || byId.size === 0 || !(byFolder instanceof Map)) {
@@ -3030,7 +3040,8 @@
       }
     }
     const archivePath = context?.logFile?.path || context?.sourcePath || '';
-    const folder = getArchiveFolderFromPath(archivePath);
+    const folder = isCroatianDxArchive(archivePath)
+      ? 'Croatian_DX_Contest' : getArchiveFolderFromPath(archivePath);
     const contestRaw = String(contestMeta?.contestId || '').trim();
     const bundleHint = `${contestRaw} ${archivePath}`.trim();
     const folderKey = normalizeContestKey(folder);
@@ -3044,7 +3055,8 @@
       if (isWrtcScoringRuleId(ruleId)) ruleId = null;
       detectionMethod = ruleId ? 'contest_id_alias' : 'contest_id_alias';
     }
-    const rule = ruleId ? byId.get(ruleId) : null;
+    let rule = ruleId ? byId.get(ruleId) : null;
+    if (rule?.id === 'croatian_dx') rule = croatianDxEdition(rule, contestMeta, archivePath, qsos);
     if (!rule) {
       return {
         supported: false,
@@ -3487,7 +3499,9 @@
     const qContinent = normalizeContinent(q?.continent || prefix?.continent || '');
     const qCqZone = q?.cqZone != null ? q.cqZone : (prefix?.cqZone || null);
     const isIaru = runtime.ruleId === 'iaru_hf';
-    const receivedZone = isIaru ? iaruReceivedZone(q) : null;
+    const exchangeTokens = extractExchangeTokens(q);
+    const receivedZone = isIaru ? iaruReceivedZone(q)
+      : runtime.ruleId === 'croatian_dx' && qCountryKey !== 'CROATIA' ? croatianExchange(exchangeTokens, false) : null;
     // Use this contact's sent exchange before the station prefix default.
     // An explicit station override wins. Bare ADIF STX is a serial.
     const sentZone = isIaru && station.useSentItuZone
@@ -3496,7 +3510,6 @@
     const qItuZone = receivedZone ?? q?.ituZone ?? prefix?.ituZone ?? null;
     const sameCountry = Boolean(station.stationCountryKey && qCountryKey && station.stationCountryKey === qCountryKey);
     const sameContinent = Boolean(station.stationContinent && qContinent && station.stationContinent === qContinent);
-    const exchangeTokens = extractExchangeTokens(q);
     const exchangeSentTokens = extractSentExchangeTokens(q);
     const bandNorm = normalizeBandToken(q?.band);
     const modeKey = modeKeyForScoring(q?.mode);
@@ -3957,6 +3970,76 @@
     };
   }
 
+  const CROATIAN_PLATES = new Set('BJ KT SL BM KZ ST CK MA SI DA NA VK DE NG VT DU OG VU DJ OS VZ GS PU ZD IM PZ ZG KA RI ZU KC SB KR SK'.split(' '));
+
+  function croatianExchange(tokens, domestic) {
+    const value = tokens[0] || '';
+    if (domestic) return CROATIAN_PLATES.has(value) ? value : '';
+    return /^0*([1-9]|[1-8][0-9]|90)$/.test(value) ? Number(value) : null;
+  }
+
+  function croatianDxEdition(rule, meta, archivePath, qsos) {
+    const first = qsos.find(q => Number.isFinite(q.ts));
+    const year = first ? new Date(first.ts).getUTCFullYear()
+      : Number(meta.contestYear || archivePath.match(/\b(20\d\d)\b/)?.[1] || String(meta.contestId).match(/20\d\d/)?.[0]);
+    if (year && year < 2024) return null;
+    const historical = year && year < 2026;
+    const policy = { ...rule.qso_points };
+    if (year) {
+      // The first Saturday falls on December 1–7. Advance two full weeks.
+      const firstDay = new Date(Date.UTC(year, 11, 1)).getUTCDay();
+      policy.startUtc = Date.UTC(year, 11, 15 + (6 - firstDay), 14);
+    }
+    const bands = String(meta.categoryBand || '').split(/[\s,;+\/]+/).map(normalizeBandToken)
+      .filter(band => policy.eligible_bands.includes(band));
+    const mode = normalizeMode(meta.categoryMode);
+    if (bands.length === 1 || bands.length === 2) policy.eligible_bands = bands;
+    if (policy.eligible_modes.includes(mode)) policy.eligible_mode_groups = [modeKeyForScoring(mode)];
+    return {
+      ...rule, qso_points: policy,
+      name: rule.name + (historical ? ' (2024–2025)' : ' (2026+)'),
+      rules_year: historical ? String(year) : '2026+',
+      official_rules_urls: historical ? [rule.historical_rules_urls[year]] : rule.official_rules_urls,
+      multipliers: historical ? { ...rule.multipliers, model: 'station_dependent_group' } : rule.multipliers
+    };
+  }
+
+  function croatianDxPoints(q, facts, station, policy) {
+    const { bandNorm: band, modeKey, qContinent, qCountryKey } = facts;
+    if (!Number.isFinite(q.ts) || !facts.call || !qContinent || !station.stationContinent
+        || !policy.eligible_bands.includes(band) || !policy.eligible_mode_groups.includes(modeKey)
+        || !policy.eligible_modes.includes(normalizeMode(q.mode))) return 0;
+    const elapsed = q.ts - policy.startUtc;
+    if (elapsed < 0 || elapsed >= 24 * 3600000) return 0;
+
+    const home = station.stationCountryKey === 'CROATIA';
+    const worked = qCountryKey === 'CROATIA';
+    if (!croatianExchange(facts.exchangeSentTokens, home) || !croatianExchange(facts.exchangeTokens, worked)) return 0;
+    const veryLow = band === '160M' || band === '80M';
+    const low = veryLow || band === '40M';
+    let points;
+    if (home) {
+      if (worked) points = 1;
+      else if (qContinent === 'EU') points = veryLow ? 4 : 2;
+      else points = veryLow ? 10 : low ? 8 : 6;
+    } else if (worked) points = low ? 10 : 6;
+    else if (facts.sameContinent) points = low ? 2 : 1;
+    else points = low ? 6 : 3;
+    return points + (elapsed >= 9 * 3600000 && elapsed < 15 * 3600000 ? 2 : 0);
+  }
+
+  function markCroatianDxDupes(qsos, meta, rule) {
+    const station = buildStationScoringProfile(qsos, meta);
+    const runtime = makeScoringRuntime(station);
+    runtime.ruleId = rule.id;
+    return qsos.filter(q => {
+      const facts = buildQsoScoringFacts(q, station, runtime);
+      q.isDupe = croatianDxPoints(q, facts, station, rule.qso_points) > 0
+        && isScoringDuplicate(rule.duplicate_policy, q, facts, runtime);
+      return q.isDupe;
+    });
+  }
+
   function isScoringDuplicate(duplicatePolicy, q, facts, runtime) {
     if (duplicatePolicy === 'include_all_dupes') return false;
     if (duplicatePolicy === 'call_per_band_sent_received_grid_2hours') {
@@ -4174,7 +4257,8 @@
     ]);
     (qsos || []).forEach((q, idx) => {
       const facts = buildQsoScoringFacts(q, station, runtime);
-      const isDuplicate = isScoringDuplicate(duplicatePolicy, q, facts, runtime);
+      const croatianPoints = model === 'croatian_dx' ? croatianDxPoints(q, facts, station, rule.qso_points) : null;
+      const isDuplicate = croatianPoints !== 0 && isScoringDuplicate(duplicatePolicy, q, facts, runtime);
       const analyticalBefore = { qsoCount, positiveQsoCount, qtcCount, avhfcDistanceBonus, ubaValidQsoCount, ubaBelgianQsoCount, ubaBelgianQsoPoints };
       const sarlBandsBefore = sarlHfBandsByCall.get(facts.call)?.size || 0;
       duplicateByIndex[idx] = isDuplicate;
@@ -4186,6 +4270,8 @@
       let points = null;
       if (facts.isQtc && model !== 'qso_and_qtc_units') {
         points = 0;
+      } else if (croatianPoints != null) {
+        points = croatianPoints;
       } else if (handledTableModels.has(model)) {
         points = pointsFromConditionRules(rule?.qso_points?.rules, facts, runtime, assumptions);
       } else if (model === 'table_by_geography_and_band_group') {
@@ -5657,6 +5743,8 @@
         return isSerbianStation(station.stationCall, station.stationCountryKey) && isSerbianStation(facts.call, facts.qCountryKey)
           ? '' : facts.qCountryKey;
       }
+      case 'croatian_license_plate':
+        return facts.qCountryKey === 'CROATIA' ? croatianExchange(facts.exchangeTokens, true) : '';
       case 'yu_dx_county': {
         if (isSerbianStation(station.stationCall, station.stationCountryKey)
           || !isSerbianStation(facts.call, facts.qCountryKey)) return '';
@@ -5922,7 +6010,10 @@
 
   function multiplierPerspective(rule, station, model, effectiveGroups, effectiveScope) {
     let stationPerspective = 'common';
-    if (rule?.id === 'darc_wag') stationPerspective = station?.stationIsDl ? 'dl' : 'non_dl';
+    if (rule?.id === 'croatian_dx' && model === 'station_dependent_group') {
+      stationPerspective = station.stationCountryKey === 'CROATIA' ? '9a' : 'dx';
+    }
+    else if (rule?.id === 'darc_wag') stationPerspective = station?.stationIsDl ? 'dl' : 'non_dl';
     else if (rule?.id === 'ref') stationPerspective = station?.stationIsFrench ? 'french' : 'non_french';
     else if (rule?.id === 'rda') stationPerspective = station?.stationIsRu ? 'ru' : 'non_ru';
     else if (rule?.id === 'ok_om_dx') {
@@ -5949,7 +6040,7 @@
     let groups = perspective.groups.slice();
     if (rule.id === 'jidx_cw' || rule.id === 'jidx_ssb') groups = groups.filter((group) => station.stationIsJa ? group !== 'jidx_prefecture_for_dx' : group === 'jidx_prefecture_for_dx');
     if (rule.id === 'rda' && !station.stationIsRu) groups = groups.filter((group) => group === 'rda_district');
-    const capacities = { bartg_continent: 6, sp_dx_rtty_continent: 6, jidx_cq_zone_for_ja: 40, jidx_prefecture_for_dx: 50, rac_canadian_province: 13 };
+    const capacities = { croatian_license_plate: CROATIAN_PLATES.size, bartg_continent: 6, sp_dx_rtty_continent: 6, jidx_cq_zone_for_ja: 40, jidx_prefecture_for_dx: 50, rac_canadian_province: 13 };
     const points = rule.qso_points || {};
     const excludedBands = (points.excluded_bands || []).map((band) => String(band).toUpperCase());
     const excludedModes = (points.excluded_modes || []).map((mode) => String(mode).toUpperCase());
@@ -5979,7 +6070,10 @@
     let effectiveScope = configuredScope;
 
     if (model === 'station_dependent_group') {
-      if (rule?.id === 'darc_wag') {
+      if (rule?.id === 'croatian_dx') {
+        effectiveGroups = station.stationCountryKey === 'CROATIA'
+          ? ['dxcc_country', 'itu_zone'] : ['itu_zone', 'croatian_license_plate'];
+      } else if (rule?.id === 'darc_wag') {
         effectiveGroups = [station.stationIsDl ? 'dl_station_uses_country_entities' : 'non_dl_station_uses_dok_districts'];
         if (!station.stationIsDl) {
           effectiveScope = 'once_total';
@@ -6686,7 +6780,7 @@
   function computeContestScoringSummary(qsos, contestMeta, context = {}) {
     const loggedPointsTotal = computeLoggedPointsTotal(qsos);
     const claimedScoreHeader = parseClaimedScoreNumber(contestMeta?.claimedScore);
-    const resolved = resolveContestRuleSet(contestMeta, context);
+    const resolved = resolveContestRuleSet(contestMeta, context, qsos);
     const ruleSpecVersion = String(activeAnalysisEnv?.scoringSpec?.spec_version || '');
     const ruleSpecSource = String(activeAnalysisEnv?.scoringSource || '');
     const duplicatePolicy = resolved?.rule ? resolveScoringDuplicatePolicy(resolved.rule) : '';
@@ -7161,7 +7255,6 @@
     if (!qsos) return null;
     const qtcs = Array.isArray(context?.qtcs) ? context.qtcs : [];
     const activityEvents = Array.isArray(context?.events) ? context.events : [...qsos, ...qtcs];
-    const dupes = markDupes(qsos, context.analysisMode || activeAnalysisEnv?.analysisMode || ANALYSIS_MODE_DEFAULT);
     const calls = new Set();
     const bands = new Map();
     const bandModes = new Map();
@@ -7204,6 +7297,13 @@
     const station = deriveStation(qsos);
     const contestMeta = deriveContestMeta(qsos);
     const logContest = contestMeta.contestId || getArchiveFolderFromPath(context.logFile?.path || context.sourcePath);
+    const croatianDx = isCroatianDxContest(logContest) || isCroatianDxArchive(context.logFile?.path || context.sourcePath);
+    if (croatianDx) {
+      const first = qsos[0];
+      // Individual ADIF BAND and MODE fields are not entry restrictions.
+      contestMeta.categoryMode = first?.raw?.CATEGORY_MODE || null;
+      contestMeta.categoryBand = first?.raw?.CATEGORY_BAND || null;
+    }
     const choice = context.logFile?.entryCategory;
     if (choice && choice !== 'none') {
       const entry = missingCategoryOptions(contestMeta).find(option => option.id === choice);
@@ -7212,6 +7312,12 @@
         if (entry.transmitter) contestMeta.categoryTransmitter = entry.transmitter;
       }
     }
+    const analysisMode = context.analysisMode || activeAnalysisEnv?.analysisMode || ANALYSIS_MODE_DEFAULT;
+    // Band, rate and duplicate reports consume these flags before the final score is built.
+    const dxRule = croatianDx && analysisMode !== ANALYSIS_MODE_DXER
+      ? resolveContestRuleSet(contestMeta, context, qsos).rule : null;
+    const dupes = dxRule?.id === 'croatian_dx'
+      ? markCroatianDxDupes(qsos, contestMeta, dxRule) : markDupes(qsos, analysisMode);
     const qtc = buildQtcAnalysis(qtcs, qsos, contestMeta);
     const countryPrefixMap = buildCountryPrefixMap();
     const callMetaCache = new Map();
@@ -7272,6 +7378,9 @@
       q.cqZone = loggedCq ?? prefix?.cqZone ?? null;
       q.ituZone = loggedItu ?? q.sourceGeography?.ituZone ?? prefix?.ituZone ?? null;
       q.country = prefix?.country ?? q.sourceGeography?.country;
+      if (croatianDx && normalizeCountryName(q.country) !== 'CROATIA') {
+        q.ituZone = croatianExchange(extractExchangeTokens(q), false) || q.ituZone;
+      }
       q.continent = prefix ? normalizeContinent(prefix.continent) : q.sourceGeography?.continent;
       q.prefix = prefix?.prefix ?? q.sourceGeography?.prefix;
       const wpx = callMeta?.wpx || '';

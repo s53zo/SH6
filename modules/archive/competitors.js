@@ -14,8 +14,10 @@ const template = `
 <header><div><h2 id="competitor-title">Find competitors</h2><small>Public logs · Claimed scores before adjudication</small></div>
 <button type="button" data-close aria-label="Close competitor finder">Close ×</button></header>
 <div class="rc-tools">
-<label>Contest<select data-contest></select></label>
+<label hidden>Find contest<input type="search" data-find placeholder="Filter contests" autocomplete="off"></label>
+<label><span>Contest<span data-found></span></span><select data-contest></select></label>
 <label>Year<select data-year></select></label>
+<label hidden>Round / band<select data-round></select></label>
 <label>Callsign<input type="search" data-query placeholder="Search calls" autocomplete="off"></label>
 <label>Entries<select data-status></select></label>
 <label>Sort by<select data-sort></select></label>
@@ -30,7 +32,7 @@ const template = `
 <div data-facets></div>
 </aside>
 <section>
-<div class="rc-line"><button data-toggle aria-expanded="false">Filters</button><strong data-count aria-live="polite"></strong><small>Place in category</small></div>
+<div class="rc-line"><button data-toggle aria-expanded="false">Filters</button><strong data-count aria-live="polite"></strong><small data-place>Place in category</small></div>
 <div data-scroll><table><thead></thead><tbody></tbody></table></div>
 <div class="rc-line"><button data-prev>‹ Previous</button><small data-page></small><button data-next>Next ›</button></div>
 </section>
@@ -59,6 +61,7 @@ export async function openCompetitors({ base, loaded, lookup, escapeHtml: esc, l
   const current = (id) => draft.get(id) || loaded[id];
   const next = () => slots.find((id) => !current(id));
   let target = next(),
+    contests,
     editions,
     edition,
     model,
@@ -118,10 +121,10 @@ export async function openCompetitors({ base, loaded, lookup, escapeHtml: esc, l
           .join(' · ');
         const caption = row.values['CATEGORY-OVERLAY'];
         return `<tr class="${slot ? 'rc-chosen' : ''}">
-        <td>${fmt(row.place)}</td><td><strong>${esc(row.call)}</strong><small>${esc(row.values.country || '')}</small><small class="rc-mobile">${esc(row.category)}${caption ? ' · ' + esc(caption) : ''}</small></td>
+        <td ${model.hasRanks ? '' : 'hidden'}>${fmt(row.place)}</td><td><strong>${esc(row.call)}</strong><small>${esc(row.values.country || '')}</small><small class="rc-mobile">${esc(row.category)}${caption ? ' · ' + esc(caption) : ''}</small></td>
         <td title="${esc(detail)}">${esc(row.category || '—')}${caption ? '<small>' + esc(caption) + '</small>' : ''}</td>
         ${model.hasQsos ? '<td class="rc-qsos">' + fmt(row.qsos) + '</td>' : ''}
-        <td>${fmt(row.score)}${row.qsos == null ? '' : '<small class="rc-mobile">' + fmt(row.qsos) + ' QSOs</small>'}${row.status === 'ranked' ? '' : '<small>' + statuses[row.status] + '</small>'}</td>
+        <td>${model.hasScores ? fmt(row.score) : ''}${row.qsos == null ? '' : '<small class="rc-mobile">' + fmt(row.qsos) + ' QSOs</small>'}${row.status === 'ranked' ? '' : '<small>' + statuses[row.status] + '</small>'}</td>
         <td><button data-pick="${row.index}" aria-label="${action} · ${esc(row.call)}" ${slot || !target ? 'disabled' : ''}>${action}</button></td></tr>`;
       })
       .join('');
@@ -176,8 +179,8 @@ export async function openCompetitors({ base, loaded, lookup, escapeHtml: esc, l
   function reset() {
     selected.clear();
     for (const name of ['min', 'max', 'query']) el(name).value = '';
-    el('status').value = 'ranked';
-    el('sort').value = 'score';
+    el('status').value = model.hasRanks ? 'ranked' : '';
+    el('sort').value = model.hasRanks ? 'score' : 'call';
     el('facets')
       .querySelectorAll('input[type=search]')
       .forEach((node) => {
@@ -191,17 +194,23 @@ export async function openCompetitors({ base, loaded, lookup, escapeHtml: esc, l
       a && (a.edition === edition.edition || (!a.edition && suggestedEdition(editions, a) === edition))
         ? model.rows.find((r) => r.path === a.path) || model.rows.find((r) => r.call === a.call)
         : null;
-    info(a && !reference ? 'Log A is outside this edition. Choose logs from another edition below.' : '');
+    const note = model.hasRanks
+      ? ''
+      : model.hasScores
+        ? 'No entries qualify for ranking. Check entry status before comparing.'
+        : 'No positive claimed scores. Browse logs by callsign.';
+    info([a && !reference ? 'Log A is outside this edition.' : '', note].filter(Boolean).join(' '));
     el('same').innerHTML = reference?.values.group
       ? `<button data-match>Same category as ${esc(reference.call)} · ${esc(reference.category)}</button>`
       : '';
     const lastSort = el('sort').value;
     options(el('sort'), [
-      ['score', 'Highest score'],
+      ...(model.hasScores ? [['score', 'Highest score']] : []),
       ['call', 'Callsign'],
       ...(model.hasQsos ? [['qsos', 'Most QSOs']] : []),
       ...(reference?.score > 0 ? [['closest', 'Closest to ' + reference.call]] : [])
     ]);
+    el('sort').parentElement.hidden = el('sort').options.length < 2;
     if ([...el('sort').options].some((opt) => opt.value === lastSort)) el('sort').value = lastSort;
   }
 
@@ -220,11 +229,13 @@ export async function openCompetitors({ base, loaded, lookup, escapeHtml: esc, l
       ...Object.entries(statuses).filter(([id]) => available.has(id)),
       ['', 'All entries']
     ]);
+    el('place').hidden = !model.hasRanks;
+    dialog.querySelector('.rc-range').hidden = !model.hasScores;
     refreshReference();
     dialog.querySelector('thead').innerHTML =
-      '<tr><th>Place</th><th>Callsign</th><th>Category</th>' +
+      `<tr><th ${model.hasRanks ? '' : 'hidden'}>Place</th><th>Callsign</th><th>Category</th>` +
       (model.hasQsos ? '<th class="rc-qsos">QSOs</th>' : '') +
-      '<th>Claimed</th><th>Log</th></tr>';
+      `<th>${model.hasScores ? 'Claimed' : 'Status'}</th><th>Log</th></tr>`;
     reset();
     if (reference?.status === 'ranked' && reference.values.group)
       selected.set('group', new Set([reference.values.group]));
@@ -238,7 +249,7 @@ export async function openCompetitors({ base, loaded, lookup, escapeHtml: esc, l
     model = null;
     content.hidden = true;
     info('Loading competitor index…');
-    edition = editions.find((e) => e.contest === el('contest').value && e.year === el('year').value);
+    edition = editions.find((e) => e.edition === el('round').value);
     try {
       const data = await fetchEdition(base, edition, signal);
       if (signal.aborted) return;
@@ -253,13 +264,40 @@ export async function openCompetitors({ base, loaded, lookup, escapeHtml: esc, l
     info(error.message + ' You can still search the archive by callsign. ');
     el('info').insertAdjacentHTML('beforeend', '<button data-retry>Retry</button>');
   }
-  function years(year) {
+  function rounds(initial) {
+    const matches = editions.filter((e) => e.contest === el('contest').value && e.year === el('year').value);
+    if (matches.every((e) => /^\d{4}-\d{2}-\d{2}/.test(e.round))) matches.reverse();
+    options(
+      el('round'),
+      matches.map((e) => [e.edition, e.round || 'Main event']),
+      initial?.edition
+    );
+    el('round').parentElement.hidden = matches.length === 1 && !matches[0].round;
+    return changeEdition();
+  }
+  function years(initial) {
+    const available = new Set(editions.filter((e) => e.contest === el('contest').value).map((e) => e.year));
     options(
       el('year'),
-      editions.filter((e) => e.contest === el('contest').value).map((e) => [e.year, e.year]),
-      year
+      [...available].map((y) => [y, y === '0000' ? 'Undated' : y]),
+      initial?.year
     );
-    return changeEdition();
+    return rounds(initial);
+  }
+  function listContests(current) {
+    const tokens = (value) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const query = tokens(el('find').value);
+    const matches = contests.filter((name) => tokens(name).includes(query));
+    // Keep the active edition selected until the user actually chooses another.
+    const label = (name) => name.replace(/^ARRL-arrl_/, 'ARRL ').replaceAll('_', ' ');
+    const choices = matches.map((c) => [c, label(c)]);
+    options(el('contest'), choices, current);
+    if (query && !matches.includes(current)) {
+      const active = new Option('Current · ' + label(current), current, true, true);
+      active.disabled = true;
+      el('contest').prepend(active);
+    }
+    el('found').textContent = query ? ' (' + matches.length + ' found)' : '';
   }
   async function init() {
     controller?.abort();
@@ -270,13 +308,12 @@ export async function openCompetitors({ base, loaded, lookup, escapeHtml: esc, l
       const res = await fetch(base + '/manifest.json', { signal, cache: 'no-cache' });
       if (!res.ok) throw new Error('Contest catalog unavailable.');
       editions = readCatalog(await res.json());
-      const initial = suggestedEdition(editions, loaded.A) || editions[0];
-      options(
-        el('contest'),
-        [...new Set(editions.map((e) => e.contest))].sort().map((c) => [c, c]),
-        initial.contest
-      );
-      await years(initial.year);
+      const initial = suggestedEdition(editions, loaded.A) || suggestedEdition(editions);
+      contests = [...new Set(editions.map((e) => e.contest))].sort((a, b) => a.localeCompare(b));
+      el('find').parentElement.hidden = contests.length < 20;
+      el('find').value = '';
+      listContests(initial.contest);
+      await years(initial);
     } catch (error) {
       if (!signal.aborted) failure(error);
     }
@@ -288,7 +325,19 @@ export async function openCompetitors({ base, loaded, lookup, escapeHtml: esc, l
     controller?.abort();
     dialog.remove();
   };
+  dialog.onkeydown = (event) => {
+    if (event.target !== el('find') || event.key !== 'Enter' || !edition) return;
+    event.preventDefault();
+    const contest = el('contest');
+    const choices = [...contest.options].filter((o) => !o.disabled);
+    if (choices.length === 1) {
+      contest.value = choices[0].value;
+      contest.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    contest.focus();
+  };
   dialog.oninput = ({ target: node }) => {
+    if (node === el('find') && edition) listContests(edition.contest);
     if (node.matches('[data-query],[data-min],[data-max]')) apply();
     if (node.matches('details input[type=search]')) {
       for (const row of node.parentElement.querySelectorAll('label'))
@@ -297,8 +346,13 @@ export async function openCompetitors({ base, loaded, lookup, escapeHtml: esc, l
   };
   dialog.onchange = ({ target: node }) => {
     if (!editions || !node.matches('select, input[type=checkbox]')) return;
-    if (node === el('contest')) return years();
-    if (node === el('year')) return changeEdition();
+    if (node === el('contest')) {
+      el('find').value = '';
+      listContests(node.value);
+      return years();
+    }
+    if (node === el('year')) return rounds();
+    if (node === el('round')) return changeEdition();
     if (node === el('status') && node.value === 'checklog' && el('same').querySelector('[aria-pressed=true]'))
       selected.delete('group');
     if (node.type === 'checkbox') {

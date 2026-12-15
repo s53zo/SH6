@@ -30,10 +30,21 @@ const fixture={
   ]
 };
 try {
-  const blob=await new Response(new Blob([JSON.stringify(fixture)]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
-  const sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),n=>n.toString(16).padStart(2,'0')).join('');
-  const catalog={schema:1,editions:[{edition:fixture.edition,path:file,tree:'abc',sha256,logs:3}]};
-  window.fetch=async url=>url.endsWith('manifest.json')?Response.json(catalog):new Response(blob);
+  const catalog={schema:1,editions:[]};
+  const files=new Map();
+  async function addIndex(data) {
+    const blob=await new Response(new Blob([JSON.stringify(data)]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+    const sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),n=>n.toString(16).padStart(2,'0')).join('');
+    catalog.editions.push({edition:data.edition,path:data.path,tree:data.tree,sha256,logs:data.rows.length});
+    files.set(data.edition,blob);
+  }
+  await addIndex(fixture);
+  for (const date of ['2025-02-01','2025-03-01']) {
+    await addIndex({...fixture,edition:'Weekly--'+date+'/2025',path:'Weekly/'+date,
+      rows:[[date.endsWith('02-01')?'S51A':'F1ABC',0,null,'station.log',null,'no_score']]});
+  }
+  for(let i=0;i<20;i++) catalog.editions.push({...catalog.editions[0],edition:'Test'+i+'/2020',path:'Test'+i+'/2020'});
+  window.fetch=async url=>url.endsWith('manifest.json')?Response.json(catalog):new Response(files.get(new URL(url).pathname.slice(1,-8)));
   let picked;
   await openCompetitors({
     base:'https://example.invalid',
@@ -60,6 +71,23 @@ try {
   await new Promise(resolve=>setTimeout(resolve,0));
   check(picked.length===1 && picked[0][0]==='B' && picked[0][1].path===file+'/RG9A.log','selected archive path');
   check(get('feedback').textContent==='test failure' && !get('load').disabled,'failure preserves pending selection');
+  input('find','weekly');
+  check(get('found').textContent.includes('1 found'),'filter large contest catalog');
+  get('find').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+  async function waitForCall(call) {
+    for(let i=0;i<100;i++){
+      if (get('pick')?.getAttribute('aria-label').includes(call)) return;
+      await new Promise(resolve=>setTimeout(resolve,10));
+    }
+    throw new Error('Missing call '+call+' '+get('info').textContent);
+  }
+  await waitForCall('F1ABC');
+  check(get('round').options.length===2 && get('year').options.length===1,'two rounds in one year');
+  check(get('status').value==='' && get('sort').value==='call' && get('place').hidden,'unranked defaults');
+  get('round').value='Weekly--2025-02-01/2025';
+  get('round').dispatchEvent(new Event('change',{bubbles:true}));
+  await waitForCall('S51A');
+  check(get('slots').textContent.includes('RG9A'),'other editions preserve selection');
   click('close');
   document.getElementById('status').textContent='PASS';
 } catch(error) {

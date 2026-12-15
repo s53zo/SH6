@@ -116,3 +116,45 @@ test('reject mismatched snapshots and unsafe log paths', () => {
     assert.throws(() => editionModel(bad, entry, lookup));
   }
 });
+
+test('rounds retain their unique ID and ambiguous local logs do not guess a round', () => {
+  const events = readCatalog({
+    schema: 1,
+    editions: [
+      { ...entry, edition: 'Weekly--2025-01-02/2025', path: 'Weekly/2025/2025-01-02' },
+      { ...entry, edition: 'Weekly--2025-01-09/2025', path: 'Weekly/2025/2025-01-09' },
+      {
+        ...entry,
+        edition: 'VHF-Event_130--144MHz/0000',
+        path: 'EU_VHF_CONTESTS/Event_130/144MHz',
+        eventYear: '2014',
+        series: 'VHF-Event'
+      }
+    ]
+  });
+  assert.equal(suggestedEdition(events, { contest: 'Weekly', year: 2025 }), undefined);
+  assert.equal(suggestedEdition(events, { path: 'Weekly/2025/2025-01-09/A.log' }).round, '2025-01-09');
+  assert.equal(events.at(-1).contest, 'VHF-Event');
+  assert.equal(events.at(-1).year, '2014');
+  assert.equal(events.at(-1).round, '144MHz');
+});
+
+test('unranked editions show all calls alphabetically and allow only the WRTC text exception', () => {
+  const wrtc = { ...entry, path: 'WRTC/2022', edition: 'WRTC/2022', logs: 2 };
+  const source = {
+    ...data,
+    ...wrtc,
+    rows: [
+      ['S53M', 0, null, 'S53M.txt', null, 'no_score'],
+      ['', 0, null, 'G1ABC.txt', null, 'review']
+    ]
+  };
+  const m = editionModel(source, wrtc, lookup);
+  assert.equal(m.hasRanks, false);
+  assert.equal(m.hasScores, false);
+  assert.deepEqual(
+    filterEdition(m).rows.map((r) => r.call),
+    ['G1ABC', 'S53M']
+  );
+  assert.throws(() => editionModel({ ...source, path: 'other' }, { ...wrtc, path: 'other' }, lookup));
+});

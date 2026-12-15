@@ -124,9 +124,12 @@ body:has(#competitor-finder[open]) {
 }
 #competitor-finder .rc-tools {
   display: grid;
-  grid-template-columns: 1.2fr 0.65fr 1.5fr 1fr 1.2fr;
+  grid-template-columns: 1fr 1.9fr 86px 1.25fr 1fr 1fr 1.15fr;
   gap: 10px;
   background: var(--rc-soft);
+}
+#competitor-finder .rc-tools:has([hidden] [data-round]) {
+  grid-template-columns: 1fr 1.9fr 86px 1fr 1fr 1.15fr;
 }
 #competitor-finder :is(.rc-tools, .rc-range) label {
   display: grid;
@@ -285,6 +288,22 @@ body:has(#competitor-finder[open]) {
   padding: 9px 18px;
   white-space: nowrap;
 }
+@media (max-width: 1040px) {
+  #competitor-finder .rc-tools,
+  #competitor-finder .rc-tools:has([hidden] [data-round]) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 5px;
+  }
+  #competitor-finder .rc-tools label {
+    grid-column: span 2;
+  }
+  #competitor-finder .rc-tools label:has([data-contest]) {
+    grid-column: span 3;
+  }
+  #competitor-finder .rc-tools label:has([data-year]) {
+    grid-column: span 1;
+  }
+}
 @media (max-width: 800px) {
   #competitor-finder {
     --rc-pad: 10px;
@@ -310,16 +329,6 @@ body:has(#competitor-finder[open]) {
   }
   #competitor-finder [data-toggle] {
     display: block;
-  }
-  #competitor-finder .rc-tools {
-    grid-template-columns: 1fr 0.8fr 1fr 1fr;
-    gap: 5px;
-  }
-  #competitor-finder .rc-tools label:nth-child(3) {
-    grid-column: span 2;
-  }
-  #competitor-finder .rc-tools label:nth-child(n + 4) {
-    grid-column: span 2;
   }
   #competitor-finder :is(th, td) {
     padding: 5px;
@@ -358,8 +367,12 @@ body:has(#competitor-finder[open]) {
   display: none;
 }
 @media (max-width: 600px) {
-  #competitor-finder .rc-tools {
-    grid-template-columns: 1.55fr 1fr 1fr 1fr;
+  #competitor-finder .rc-tools,
+  #competitor-finder .rc-tools:has([hidden] [data-round]) {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) 69px;
+  }
+  #competitor-finder .rc-tools :is(input, select) {
+    padding-inline: 5px;
   }
   #competitor-finder [data-scroll] tr > :nth-child(3),
   #competitor-finder .rc-qsos {

@@ -34,17 +34,29 @@ export function readCatalog(data) {
       !safePath(entry.edition) ||
       !safePath(entry.path) ||
       !/^[a-f0-9]{64}$/.test(entry.sha256) ||
-      !Number.isInteger(entry.logs)
+      !Number.isInteger(entry.logs) ||
+      (entry.eventYear != null && !/^\d{4}$/.test(entry.eventYear)) ||
+      (entry.series != null && typeof entry.series !== 'string')
     )
       throw new Error('Invalid archive edition.');
-    return { ...entry, contest: match[1], year: match[2] };
+    const [series, ...parts] = match[1].split('--');
+    const round = [...parts, entry.roundNote].filter(Boolean).join(' · ').replaceAll('_', ' ');
+    return { ...entry, contest: entry.series || series, year: String(entry.eventYear || match[2]), round };
   });
   if (!editions.length) throw new Error('No contest editions available.');
   return editions.sort((a, b) => b.year.localeCompare(a.year) || a.contest.localeCompare(b.contest));
 }
 
 export function suggestedEdition(editions, log) {
-  if (!log) return editions[0];
+  if (!log) {
+    const year = String(new Date().getUTCFullYear());
+    const latest = editions.find((e) => e.year <= year && e.ranked > 0);
+    if (!latest) return editions[0];
+    return editions.reduce(
+      (best, e) => (e.year === latest.year && e.ranked > best.ranked ? e : best),
+      latest
+    );
+  }
   const byPath = editions.find((e) => log.path?.startsWith(e.path + '/'));
   if (byPath) return byPath;
   const token = (value) =>
@@ -52,11 +64,13 @@ export function suggestedEdition(editions, log) {
       .toUpperCase()
       .replace(/[^A-Z0-9]/g, '');
   const id = token(log.contest);
-  return editions.find(
+  const matches = editions.filter(
     (e) =>
       e.year === String(log.year) &&
       (token(e.contest) === id || (e.contest === '9A-DX' && /^(9A|CROATIAN)DX(CONTEST)?$/.test(id)))
   );
+  // A local log without an archive path cannot distinguish multiple rounds.
+  return matches.length === 1 ? matches[0] : undefined;
 }
 
 export function editionModel(data, edition, lookup) {
@@ -107,16 +121,16 @@ export function editionModel(data, edition, lookup) {
       !(qsos === null || (Number.isSafeInteger(qsos) && qsos >= 0)) ||
       typeof status !== 'string' ||
       !safePath(file) ||
-      !/\.(log|cbr)$/i.test(file) ||
+      (!/\.(log|cbr)$/i.test(file) && !(edition.path === 'WRTC/2022' && file.endsWith('.txt'))) ||
       !Object.hasOwn(statuses, status) ||
       !(score === null || Number.isSafeInteger(score))
     )
       throw new Error('Invalid competitor entry.');
     const { values, name, fields } = categories[category];
-    const geo = lookup(call);
+    const geo = call ? lookup(call) : null;
     return {
       index,
-      call,
+      call: call || file.replace(/\.[^.]+$/, '').toUpperCase(),
       score,
       qsos,
       status,
@@ -152,7 +166,13 @@ export function editionModel(data, edition, lookup) {
       }))
     });
   }
-  return { rows, facets, hasQsos: rows.some((r) => r.qsos != null) };
+  return {
+    rows,
+    facets,
+    hasRanks: groups.size > 0,
+    hasScores: rows.some((r) => r.score > 0),
+    hasQsos: rows.some((r) => r.qsos != null)
+  };
 }
 
 // OR inside a facet, AND across facets. A facet's counts ignore its own selection.
@@ -161,10 +181,10 @@ export function filterEdition(
   {
     selected = new Map(),
     query = '',
-    status = 'ranked',
+    status = model.hasRanks ? 'ranked' : '',
     min = null,
     max = null,
-    sort = 'score',
+    sort = model.hasRanks ? 'score' : 'call',
     reference = null
   } = {}
 ) {

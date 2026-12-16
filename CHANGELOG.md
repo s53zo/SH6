@@ -2,6 +2,12 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.11.4 (2026-12-16)
+
+- Find competitors shows KVP results from VHFManager and lists the highest scores first. Searches survive loading, ambiguous editions require a choice and replacing the reference log cancels stale comparisons.
+- 9A DX scoring uses the HRS single-band entry, the contest window and full ADIF exchanges.
+- RBN retries busy dates separately and preserves available spots and totals when recovery is incomplete.
+
 ## v6.11.3 (2026-12-16)
 
 - Open directly in Analytics or the design specified in the link, without flashing other layouts during startup.

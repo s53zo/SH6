@@ -1,9 +1,9 @@
-import { analyzeSlot, comparable } from './model.js?v=6.11.3';
-import { validSpots, predictionSamples } from './evidence.js?v=6.11.3';
-import { reports } from './reports.js?v=6.11.3';
-import { mountReplay } from './replay.js?v=6.11.3';
-import { createDisplay, escape, action, select, note } from './display.js?v=6.11.3';
-import { createPropagationClient } from '../propagation.js?v=6.11.3';
+import { analyzeSlot, comparable } from './model.js?v=6.11.4';
+import { validSpots, predictionSamples } from './evidence.js?v=6.11.4';
+import { reports } from './reports.js?v=6.11.4';
+import { mountReplay } from './replay.js?v=6.11.4';
+import { createDisplay, escape, action, select, note } from './display.js?v=6.11.4';
+import { createPropagationClient } from '../propagation.js?v=6.11.4';
 
 const requiredPeer = new Set(['gap', 'overlap', 'signal']);
 const optionalPeer = new Set(['openings', 'changes', 'survival', 'map', 'plan']);

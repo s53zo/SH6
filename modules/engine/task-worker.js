@@ -1,7 +1,7 @@
-import { fetchArchiveText } from '../archive/fetch-text.js?v=6.11.3';
-import './compare-log.js?v=6.11.3';
-import '../analysis/core.js?v=6.11.3';
-import '../compare/compare-core.js?v=6.11.3';
+import { fetchArchiveText } from '../archive/fetch-text.js?v=6.11.4';
+import './compare-log.js?v=6.11.4';
+import '../analysis/core.js?v=6.11.4';
+import '../compare/compare-core.js?v=6.11.4';
 
 let analysisResources = {};
 const compareLogsBySlot = new Map();

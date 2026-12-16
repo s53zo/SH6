@@ -1,4 +1,4 @@
-import { animate, Ola } from '../vendor/report-motion.js?v=6.11.3';
+import { animate, Ola } from '../vendor/report-motion.js?v=6.11.4';
 
 const hour = 3600000;
 const motion = matchMedia('(prefers-reduced-motion: no-preference)');

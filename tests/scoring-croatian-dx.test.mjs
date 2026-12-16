@@ -265,3 +265,49 @@ for (const [call, expected] of Object.entries(archiveComparison)) {
     }
   );
 }
+
+test('9A DX ADIF serials cannot supply zones or override complete exchanges', () => {
+  function adif(exchange) {
+    const p = core.parseLogFile(
+      '<EOH><STATION_CALLSIGN:4>S53M<CONTEST_ID:5>9A-DX<QSO_DATE:8>20251220<TIME_ON:6>150000<MODE:2>CW<BAND:3>20M<CALL:5>K1ABC<STX:1>1<SRX:1>2' +
+        exchange +
+        '<EOR>',
+      'test.adi'
+    );
+    const d = core.buildDerived(p.qsos, { logFile: { name: 'test.adi' } }, env);
+    return [d.scoring.computedQsoPointsTotal, p.qsos[0].ituZone];
+  }
+  assert.equal(adif('')[0], 0);
+  assert.equal(adif('<STX_STRING:2>28')[0], 0);
+  assert.equal(adif('<SRX_STRING:2>08')[0], 0);
+  assert.deepEqual(adif('<STX_STRING:2>28<APP_N1MM_EXCHANGE1:2>08'), [3, 8]);
+});
+
+test('9A DX uses the contest window and HRS entry band despite stray dates and check QSOs', () => {
+  function points(notes, path = '') {
+    const raw = [
+      'START-OF-LOG: 3.0',
+      'CONTEST: 9A-DX',
+      'CALLSIGN: S53M',
+      'CATEGORY-BAND: ALL',
+      ...notes,
+      'QSO: 14020 CW 2024-12-20 1500 S53M 599 28 K1AAA 599 08',
+      'QSO: 14020 CW 2025-12-20 1501 S53M 599 28 K1BBB 599 08',
+      'QSO: 14020 CW 2025-12-20 1502 S53M 599 28 K1CCC 599 08',
+      'QSO: 7020 CW 2025-12-20 1503 S53M 599 28 K1DDD 599 08',
+      'END-OF-LOG:'
+    ].join('\n');
+    const p = core.parseLogFile(raw, 'local.log');
+    return core.buildDerived(p.qsos, { logFile: { name: 'local.log', path } }, env).scoring
+      .computedQsoPointsTotal;
+  }
+  const label = 'SOAPBOX: Source category label: 20M.';
+  const total = points([]);
+  assert.ok(total > 6);
+  assert.equal(points([label]), total);
+  assert.equal(
+    points([label, 'SOAPBOX: Recreated from 9A HRS HF Robot public QSO table for Croatian DX Contest 2025.']),
+    6
+  );
+  assert.equal(points([], '9A_HRS_Contest/Croatian_DX_Contest/2024/local.log'), 0);
+});

@@ -2239,7 +2239,11 @@
       Object.keys(metaRaw).forEach((key) => {
         meta[key] = normalizeCabrilloHeaderValue(metaRaw[key]);
       });
+      const notes = [].concat(metaRaw.SOAPBOX || []);
+      const hrsYear = notes.map(line => /^Recreated from 9A HRS HF Robot public QSO table for Croatian DX Contest (\d{4})\.$/.exec(line)?.[1]).find(Boolean);
+      const hrsBand = hrsYear && notes.map(line => /^Source category label: (\d+M)\.$/.exec(line)?.[1]).find(Boolean);
       const sharedRaw = {
+        ...(hrsYear ? { HRS_YEAR: hrsYear, HRS_BAND: hrsBand } : {}),
         STATION_CALLSIGN: meta.CALLSIGN || meta.CALL || null,
         CONTEST: meta.CONTEST || null,
         CATEGORY_OPERATOR: meta['CATEGORY-OPERATOR'] || null,
@@ -3499,7 +3503,7 @@
     const qContinent = normalizeContinent(q?.continent || prefix?.continent || '');
     const qCqZone = q?.cqZone != null ? q.cqZone : (prefix?.cqZone || null);
     const isIaru = runtime.ruleId === 'iaru_hf';
-    const exchangeTokens = extractExchangeTokens(q);
+    const exchangeTokens = runtime.ruleId === 'croatian_dx' ? croatianTokens(q) : extractExchangeTokens(q);
     const receivedZone = isIaru ? iaruReceivedZone(q)
       : runtime.ruleId === 'croatian_dx' && qCountryKey !== 'CROATIA' ? croatianExchange(exchangeTokens, false) : null;
     // Use this contact's sent exchange before the station prefix default.
@@ -3510,7 +3514,7 @@
     const qItuZone = receivedZone ?? q?.ituZone ?? prefix?.ituZone ?? null;
     const sameCountry = Boolean(station.stationCountryKey && qCountryKey && station.stationCountryKey === qCountryKey);
     const sameContinent = Boolean(station.stationContinent && qContinent && station.stationContinent === qContinent);
-    const exchangeSentTokens = extractSentExchangeTokens(q);
+    const exchangeSentTokens = runtime.ruleId === 'croatian_dx' ? croatianTokens(q, true) : extractSentExchangeTokens(q);
     const bandNorm = normalizeBandToken(q?.band);
     const modeKey = modeKeyForScoring(q?.mode);
     const bandModeKey = `${bandNorm}|${modeKey}`;
@@ -3972,6 +3976,15 @@
 
   const CROATIAN_PLATES = new Set('BJ KT SL BM KZ ST CK MA SI DA NA VK DE NG VT DU OG VU DJ OS VZ GS PU ZD IM PZ ZG KA RI ZU KC SB KR SK'.split(' '));
 
+  function croatianTokens(q, sent = false) {
+    if (q.rawLine || !q.raw) return sent ? extractSentExchangeTokens(q) : extractExchangeTokens(q);
+    // ADIF STX and SRX are sequence numbers, never standalone zones.
+    const raw = q.raw;
+    const value = sent ? firstNonNull(raw.STX_STRING, raw.EXCH_SENT)
+      : firstNonNull(raw.SRX_STRING, raw.APP_N1MM_EXCHANGE1, raw.EXCH_RCVD);
+    return String(value || '').toUpperCase().split(/[\s,;:/]+/).filter(Boolean);
+  }
+
   function croatianExchange(tokens, domestic) {
     // HRS Robot archive rows prefix both exchanges with a four-digit serial
     // (e.g. "0003 28" sent and "0000 OS" received). A trailing TX ID is separate.
@@ -3981,18 +3994,31 @@
     return /^0*([1-9]|[1-8][0-9]|90)$/.test(value) ? Number(value) : null;
   }
 
+  function croatianDxStart(year) {
+    // Third Saturday of December, 14 UTC.
+    return Date.UTC(year, 11, 21 - new Date(Date.UTC(year, 11, 1)).getUTCDay(), 14);
+  }
+
+  function croatianDxYear(qsos) {
+    const years = new Map();
+    for (const q of qsos) {
+      if (!Number.isFinite(q.ts)) continue;
+      const year = new Date(q.ts).getUTCFullYear();
+      if (!years.has(year)) years.set(year, {year, start: croatianDxStart(year), valid: 0, total: 0});
+      const stats = years.get(year);
+      stats.total++;
+      if (q.ts >= stats.start && q.ts < stats.start + 86400000) stats.valid++;
+    }
+    return [...years.values()].sort((a,b) => b.valid - a.valid || b.total - a.total)[0]?.year;
+  }
+
   function croatianDxEdition(rule, meta, archivePath, qsos) {
-    const first = qsos.find(q => Number.isFinite(q.ts));
-    const year = first ? new Date(first.ts).getUTCFullYear()
-      : Number(meta.contestYear || archivePath.match(/\b(20\d\d)\b/)?.[1] || String(meta.contestId).match(/20\d\d/)?.[0]);
+    const year = Number(archivePath.match(/(?:^|\/)Croatian_DX_Contest\/(20\d\d)(?:\/|$)/i)?.[1]
+      || meta.contestYear || String(meta.contestId).match(/20\d\d/)?.[0]) || croatianDxYear(qsos);
     if (year && year < 2024) return null;
     const historical = year && year < 2026;
     const policy = { ...rule.qso_points };
-    if (year) {
-      // The first Saturday falls on December 1–7. Advance two full weeks.
-      const firstDay = new Date(Date.UTC(year, 11, 1)).getUTCDay();
-      policy.startUtc = Date.UTC(year, 11, 15 + (6 - firstDay), 14);
-    }
+    if (year) policy.startUtc = croatianDxStart(year);
     const bands = String(meta.categoryBand || '').split(/[\s,;+\/]+/).map(normalizeBandToken)
       .filter(band => policy.eligible_bands.includes(band));
     const mode = normalizeMode(meta.categoryMode);
@@ -7305,7 +7331,8 @@
       const first = qsos[0];
       // Individual ADIF BAND and MODE fields are not entry restrictions.
       contestMeta.categoryMode = first?.raw?.CATEGORY_MODE || null;
-      contestMeta.categoryBand = first?.raw?.CATEGORY_BAND || null;
+      contestMeta.categoryBand = first?.raw?.HRS_BAND || first?.raw?.CATEGORY_BAND || null;
+      contestMeta.contestYear = first?.raw?.HRS_YEAR || croatianDxYear(qsos);
     }
     const choice = context.logFile?.entryCategory;
     if (choice && choice !== 'none') {
@@ -7382,7 +7409,7 @@
       q.ituZone = loggedItu ?? q.sourceGeography?.ituZone ?? prefix?.ituZone ?? null;
       q.country = prefix?.country ?? q.sourceGeography?.country;
       if (croatianDx && normalizeCountryName(q.country) !== 'CROATIA') {
-        q.ituZone = croatianExchange(extractExchangeTokens(q), false) || q.ituZone;
+        q.ituZone = croatianExchange(croatianTokens(q), false) || q.ituZone;
       }
       q.continent = prefix ? normalizeContinent(prefix.continent) : q.sourceGeography?.continent;
       q.prefix = prefix?.prefix ?? q.sourceGeography?.prefix;

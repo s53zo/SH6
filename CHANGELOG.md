@@ -2,6 +2,10 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.11.3 (2026-12-16)
+
+- Open directly in Analytics or the design specified in the link, without flashing other layouts during startup.
+
 ## v6.11.2 (2026-12-15)
 
 - Find competitors appears beside Log B, C and D after Log A loads. CQ results and archive comparisons target the selected slot.

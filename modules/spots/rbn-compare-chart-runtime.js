@@ -1,5 +1,5 @@
-import { receiverKey } from './receiver.js?v=6.11.4';
-import { contestDayOrigins } from '../compare/contest-days.js?v=6.11.4';
+import { receiverKey } from './receiver.js?v=6.11.5';
+import { contestDayOrigins } from '../compare/contest-days.js?v=6.11.5';
 
 export function createRbnCompareChartRuntime(deps = {}) {
   const {

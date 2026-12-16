@@ -184,7 +184,7 @@ export function editionModel(data, edition, lookup) {
   return {
     rows,
     facets,
-    published: data.scoreSource === 'vhfmanager',
+    published: ['organizer', 'vhfmanager'].includes(data.scoreSource),
     hasRanks: groups.size > 0,
     hasScores: rows.some((r) => r.score != null),
     hasQsos: rows.some((r) => r.qsos != null)

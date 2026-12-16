@@ -4,7 +4,7 @@ import {
   fetchEdition,
   editionModel,
   filterEdition
-} from './edition-model.js?v=6.11.4';
+} from './edition-model.js?v=6.11.5';
 
 // The same report can be rendered repeatedly as unrelated data sources finish.
 // Share in-flight reads between slots and keep at most four editions.
@@ -112,7 +112,7 @@ export async function showArchiveRows(root, { base, loaded, targetSlot, lookup, 
       ${model.hasScores ? (model.published ? '<th>Published score</th>' : '<th>Claimed score</th>') : ''}<th>Load to log</th></tr>${body}</table>`;
     message.textContent =
       (model.published
-        ? 'VHFManager published results. '
+        ? 'Published organizer results. '
         : model.hasRanks
           ? 'Claimed scores before adjudication. '
           : 'No ranked scores. ') +

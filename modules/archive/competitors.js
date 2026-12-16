@@ -5,7 +5,7 @@ import {
   editionModel,
   filterEdition,
   statuses
-} from './edition-model.js?v=6.11.4';
+} from './edition-model.js?v=6.11.5';
 
 const slots = ['A', 'B', 'C', 'D'];
 const fmt = (n) => (n == null ? '—' : n.toLocaleString('en-US'));
@@ -250,7 +250,7 @@ export async function openCompetitors({
     dialog.querySelector('.rc-range').hidden = !model.hasScores;
     refreshReference();
     el('source').textContent = model.published
-      ? 'Public logs · VHFManager published results'
+      ? 'Public logs · Published organizer results'
       : 'Public logs · Claimed scores before adjudication';
     dialog.querySelector('thead').innerHTML =
       `<tr><th ${model.hasRanks ? '' : 'hidden'}>Place</th><th>Callsign</th><th>Category</th>` +

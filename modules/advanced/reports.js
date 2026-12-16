@@ -15,15 +15,15 @@ import {
   survival,
   eligibleRepeats,
   planHours
-} from './model.js?v=6.11.4';
+} from './model.js?v=6.11.5';
 import {
   transmissionMode,
   matchSignals,
   signalsByDirection,
   openingWindows,
   spotImpact
-} from './evidence.js?v=6.11.4';
-import { escape, utc, radio, signed, number, metrics, note, select, action } from './display.js?v=6.11.4';
+} from './evidence.js?v=6.11.5';
+import { escape, utc, radio, signed, number, metrics, note, select, action } from './display.js?v=6.11.5';
 
 const pct = (n) => (Number.isFinite(n) ? number(100 * n) + '%' : '—');
 const duration = (a, b) => Math.round((b - a) / minute);

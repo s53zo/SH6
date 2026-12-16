@@ -2,6 +2,10 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.11.5 (2026-12-16)
+
+- Distinguish published organizer results from claimed scores in archive comparisons.
+
 ## v6.11.4 (2026-12-16)
 
 - Find competitors shows KVP results from VHFManager and lists the highest scores first. Searches survive loading, ambiguous editions require a choice and replacing the reference log cancels stale comparisons.

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {mergeDays} from '../modules/spots/rbn-batch.js';
 import {test} from 'node:test';
 import {createSpotsDataRuntime} from '../modules/spots/data-runtime.js';
 
@@ -167,4 +168,39 @@ test('failed or still capped daily recovery preserves partial station data witho
     assert.deepEqual(result.ofUsSpots, [{original: true}]);
   }
   assert.equal(requests, 4);
+});
+
+test('daily busy retries only the failed date and retains uncached partial history on exhaustion', async t => {
+  const days = ['20251129', '20251130'];
+  const delays = [], requests = [];
+  t.mock.method(globalThis, 'setTimeout', (callback, delay) => { delays.push(delay); queueMicrotask(callback); });
+  t.mock.method(globalThis, 'fetch', async url => {
+    const dates = new URL(url).searchParams.get('days').split(',');
+    requests.push(dates);
+    if (dates[0] === days[1] && requests.length <= 6) {
+      return new Response('busy', {status:503, headers:{'Retry-After':'2'}});
+    }
+    return Response.json({call:'TEST', days:dates, errors:[], truncatedOfUs:dates.length > 1,
+      ofUsSpots:[{day:dates[0]}], byUsSpots:[{day:dates[0]}]});
+  });
+  const runtime = createSpotsDataRuntime({normalizeCall:v=>v, rbnProxyUrl:proxy});
+  const partial = await runtime.fetchRbnSpots('TEST', days);
+  assert.equal(partial.truncatedOfUs, true);
+  assert.equal(partial.errors.length, 1);
+  assert.equal(partial.ofUsSpots.length, 1);
+  assert.deepEqual(requests, [days,[days[0]],...Array(4).fill([days[1]])]);
+  assert.deepEqual(delays, [2000,2000,2000]);
+  const complete = await runtime.fetchRbnSpots('TEST', days);
+  assert.equal(complete.total, 4);
+  assert.equal(complete.totalByUs, 2);
+  assert.equal(complete.totalOfUs, 2);
+});
+
+test('daily totals honor explicit counts, missing counts and of-us-only requests', () => {
+  const part = {days:['20251129'],ofUsSpots:[{}],byUsSpots:[{}],errors:[]};
+  const pieces = [part, {...part,days:['20251130'],totalOfUs:4,totalByUs:3}];
+  const both = mergeDays('TEST', pieces, false);
+  assert.deepEqual([both.totalOfUs,both.totalByUs,both.total],[5,4,9]);
+  const one = mergeDays('TEST', pieces, true);
+  assert.deepEqual([one.totalOfUs,one.totalByUs,one.total,one.byUsSpots],[5,0,5,[]]);
 });

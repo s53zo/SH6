@@ -69,12 +69,17 @@ export function mergeDays(call, pieces, ofUsOnly) {
   const combined = emptyHistory(call, ofUsOnly);
   for (const piece of pieces) {
     for (const key of ['days', 'ofUsSpots', 'byUsSpots', 'errors']) {
-      for (const value of piece[key]) combined[key].push(value);
+      if (ofUsOnly && key === 'byUsSpots') continue;
+      for (const value of piece[key] || []) combined[key].push(value);
     }
-    for (const key of ['total', 'totalOfUs', 'totalByUs']) combined[key] += Number(piece[key]) || 0;
+    const ofUs = Number(piece.totalOfUs ?? piece.ofUsSpots.length);
+    const byUs = ofUsOnly ? 0 : Number(piece.totalByUs ?? piece.byUsSpots.length);
+    combined.totalOfUs += ofUs;
+    combined.totalByUs += byUs;
+    combined.total += ofUsOnly ? ofUs : Number(piece.total ?? (ofUs + byUs));
     if (piece.notFound) combined.notFound = true;
     combined.truncatedOfUs ||= Boolean(piece.truncatedOfUs);
-    combined.truncatedByUs ||= Boolean(piece.truncatedByUs);
+    combined.truncatedByUs ||= !ofUsOnly && Boolean(piece.truncatedByUs);
   }
   return combined;
 }

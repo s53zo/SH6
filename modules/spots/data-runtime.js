@@ -621,7 +621,7 @@ export function createSpotsDataRuntime(deps = {}) {
     if (days.length < 2 || !needsTruncationRetry(initial, days)) return initial;
     try {
       const recovered = await readRbnByDay(call, days, false, async day => {
-        const part = await fetchRbnSpotsUncached(call, [day]);
+        const part = await retryRbnRequest(() => fetchRbnSpotsUncached(call, [day]));
         if (!completeHistory(part, [day]) || part.days.length !== 1 || part.byUsIncluded === false) {
           throw new Error('Incomplete RBN coverage for ' + day);
         }
@@ -629,7 +629,6 @@ export function createSpotsDataRuntime(deps = {}) {
       });
       return { ...initial, ...recovered };
     } catch (error) {
-      if (error.rbnBusy) throw error;
       // Preserve usable partial data and its warning if a daily request fails.
       return { ...initial, errors: [{ error: error.message }] };
     }

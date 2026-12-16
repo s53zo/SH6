@@ -1,3 +1,23 @@
+/* Keep layout measurements available while SH6 prepares the selected design. */
+html.starting :is(.app-layout-shell, .app-topbar-shell, .studio-bar) {
+  visibility: hidden;
+}
+html.starting:not(:has(#sessionRestoreOverlay))::before {
+  content: 'Loading SH6…';
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 600 16px system-ui, sans-serif;
+  color: #17243b;
+  background: #f4f6fa;
+  animation: sh6-loading 0s 350ms backwards;
+}
+@keyframes sh6-loading {
+  from { visibility: hidden; }
+  to { visibility: visible; }
+}
+
 * {
   box-sizing: border-box;
 }

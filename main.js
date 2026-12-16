@@ -17294,7 +17294,9 @@
   });
 
   document.addEventListener('DOMContentLoaded', () => {
+    const reveal = () => document.documentElement.classList.remove('starting');
     if (window.location?.protocol === 'file:') {
+      reveal();
       renderLocalServerRequiredState();
       return;
     }
@@ -17308,6 +17310,6 @@
           message: 'SH6 could not finish startup. Refresh the page or check the browser console for details.'
         });
       }
-    });
+    }).finally(reveal);
   });
 })();

@@ -4,8 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SH6 Hamradio Log Report</title>
+  <script>
+    document.documentElement.classList.add('starting');
+    document.addEventListener('DOMContentLoaded', () => {
+      // Let the static page remain accessible if the entry script failed to load.
+      if (!window.SH6?.getSlotById) document.documentElement.classList.remove('starting');
+    });
+  </script>
   <link rel="stylesheet" href="style.css?v=6.11.2">
   <link rel="stylesheet" href="modules/archive/competitors.css?v=6.11.2">
+  <link id="design-styles" rel="stylesheet" href="preview/design.css?v=6.11.2">
+  <link rel="modulepreload" href="preview/workspace.js?v=6.11.2">
+  <link rel="preload" href="preview/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">

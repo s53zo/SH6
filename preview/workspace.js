@@ -265,14 +265,7 @@ export function createPreview(api) {
       url.searchParams.set('demo', '1');
       syncUrl(url);
     }
-    const sheet = document.createElement('link');
-    sheet.rel = 'stylesheet';
-    sheet.href = './preview/design.css?v=6.11.2';
-    await new Promise((resolve, reject) => {
-      sheet.onload = resolve;
-      sheet.onerror = reject;
-      document.head.append(sheet);
-    });
+    if (!select('#design-styles')?.sheet) throw new Error('Design stylesheet unavailable');
     body.insertAdjacentHTML(
       'afterbegin',
       `

@@ -31,7 +31,35 @@ if (!tests.length) {
   );
 }
 
+async function checkFirstDesign(page, base) {
+  const pattern = '**/preview/workspace.js*';
+  await page.addInitScript(() => {
+    window.firstDesign = null;
+    requestAnimationFrame(function inspect() {
+      const layout = document.querySelector('.app-layout-shell');
+      if (!layout || getComputedStyle(layout).visibility !== 'visible') {
+        requestAnimationFrame(inspect);
+        return;
+      }
+      window.firstDesign = document.querySelector('[data-design][aria-pressed=true]')?.dataset.design || 'unstyled';
+    });
+  });
+  await page.route(pattern, async route => {
+    await new Promise(resolve => setTimeout(resolve, 300));
+    await route.continue();
+  });
+  for (const [query, expected] of [['', 'analytics'], ['?design=classic', 'classic'], ['?design=minimalistic', 'minimalistic']]) {
+    await page.goto(new URL(query, base).href, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.firstDesign, null, { timeout: 10000 });
+    const first = await page.evaluate(() => window.firstDesign);
+    if (first !== expected) throw Error('Expected first design ' + expected + ', saw ' + first);
+  }
+  await page.unroute(pattern);
+  console.log('PASS first visible design with slow workspace');
+}
+
 async function checkStartupRecovery(page, base) {
+  await checkFirstDesign(page, base);
   const core = '**/modules/analysis/core.js*';
   const qtc = '**/modules/qtc/interactions.js*';
   const load = '**/modules/ui/load-interactions.js*';

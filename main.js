@@ -7696,12 +7696,14 @@
     return false;
   }
 
-  async function loadCompetitorSelection(entries, notify, keepReport = false) {
+  async function loadCompetitorSelection(entries, notify, referenceSlot, keepReport = false) {
     if (!getSlotById('A').qsoData && !entries.some(([id]) => id === 'A')) {
       throw new Error('Choose a station for Log A first.');
     }
     const staged = [];
     const tokens = new Map(entries.map(([id]) => [id, beginSlotLoad(id)]));
+    const referenceToken = slotLoads.get(referenceSlot);
+    const referenceVersion = getSlotById(referenceSlot).logVersion;
     try {
       for (const [id, row] of entries) {
         notify(`Loading ${row.call} into Log ${id}…`);
@@ -7712,6 +7714,8 @@
         staged.push(prepared);
       }
       if (state.analysisMode === ANALYSIS_MODE_DXER ||
+          !isCurrentSlotLoad(referenceSlot, referenceToken) ||
+          getSlotById(referenceSlot).logVersion !== referenceVersion ||
           entries.some(([id]) => !isCurrentSlotLoad(id, tokens.get(id)))) {
         throw new Error('The active logs changed. Reopen the competitor finder.');
       }
@@ -7722,9 +7726,11 @@
         commitPreparedSlotLog(item, null, { deferUiRefresh: true, preflighted: true, loadToken: tokens.get(item.slotKey) });
       }
       setCompareCount(Math.max(state.compareCount, ...entries.map(([id]) => 'ABCD'.indexOf(id) + 1)), true);
-      state.showLoadPanel = false;
       if (keepReport) renderActiveReport();
-      else setActiveReportById('main');
+      else {
+        state.showLoadPanel = false;
+        setActiveReportById('main');
+      }
       scheduleAutosaveSession();
     } finally {
       staged.forEach(discardUncommittedProjection);
@@ -7740,7 +7746,7 @@
       const meta = (slot.fullDerived || slot.derived)?.contestMeta;
       loaded[id] = {
         path: slot.logFile?.path, call: meta?.stationCallsign || deriveStationCallsign(qsos) || slot.logFile?.name,
-        contest: meta?.contestId, year: String(new Date(qsos[0].ts).getUTCFullYear())
+        contest: meta?.contestId, year: String(meta?.contestYear || new Date(qsos[0].ts).getUTCFullYear())
       };
     }
     return loaded;
@@ -7766,7 +7772,7 @@
         if (!root.isConnected) return;
         await showArchiveRows(root, {
           base: ARCHIVE_SH6_BASE + '/rankings', loaded, targetSlot: state.competitorTarget, lookup: lookupPrefix, escapeHtml,
-          load: (entries, notify) => loadCompetitorSelection(entries, notify, true)
+          load: (entries, notify) => loadCompetitorSelection(entries, notify, root.dataset.archiveComparison, true)
         });
       } catch (error) {
         root.textContent = 'Could not load competitors. Browse all logs to retry or search the archive by callsign.';
@@ -7788,7 +7794,8 @@
       }
       const { openCompetitors } = await import('./modules/archive/competitors.js?v=6.11.3');
       await openCompetitors({ base: ARCHIVE_SH6_BASE + '/rankings', loaded, targetSlot,
-        referenceSlot: archiveSlot || 'A', lookup: lookupPrefix, escapeHtml, load: loadCompetitorSelection });
+        referenceSlot: archiveSlot || 'A', lookup: lookupPrefix, escapeHtml,
+        load: (entries, notify) => loadCompetitorSelection(entries, notify, archiveSlot || 'A') });
     } catch (error) {
       showOverlayNotice('Competitor finder unavailable. Use archive search by callsign.', 4500);
       console.warn('Competitor finder:', error);

@@ -64,10 +64,25 @@ export function suggestedEdition(editions, log) {
       .toUpperCase()
       .replace(/[^A-Z0-9]/g, '');
   const id = token(log.contest);
+  const alias = {
+    ARRLDXCW: 'ARRL-arrl_international_dx_cw_contest',
+    ARRLDXSSB: 'ARRL-arrl_international_dx_phone_contest',
+    ARRLDXPHONE: 'ARRL-arrl_international_dx_phone_contest',
+    ARRL10: 'ARRL-arrl_10_meter_contest',
+    ARRL160: 'ARRL-arrl_160_meter_contest',
+    ARRLRTTY: 'ARRL-arrl_rtty_roundup',
+    IARUHF: 'ARRL-iaru_hf_world_championship',
+    WAEDXCW: 'WAE-CW',
+    WAEDXSSB: 'WAE-SSB',
+    WAEDXRTTY: 'WAE-RTTY',
+    KVP: 'ZRS_KVP'
+  }[id];
   const matches = editions.filter(
     (e) =>
       e.year === String(log.year) &&
-      (token(e.contest) === id || (e.contest === '9A-DX' && /^(9A|CROATIAN)DX(CONTEST)?$/.test(id)))
+      (e.contest === alias ||
+        token(e.contest) === id ||
+        (e.contest === '9A-DX' && /^(9A|CROATIAN)DX(CONTEST)?$/.test(id)))
   );
   // A local log without an archive path cannot distinguish multiple rounds.
   return matches.length === 1 ? matches[0] : undefined;
@@ -169,8 +184,9 @@ export function editionModel(data, edition, lookup) {
   return {
     rows,
     facets,
+    published: data.scoreSource === 'vhfmanager',
     hasRanks: groups.size > 0,
-    hasScores: rows.some((r) => r.score > 0),
+    hasScores: rows.some((r) => r.score != null),
     hasQsos: rows.some((r) => r.qsos != null)
   };
 }
@@ -184,7 +200,7 @@ export function filterEdition(
     status = model.hasRanks ? 'ranked' : '',
     min = null,
     max = null,
-    sort = model.hasRanks ? 'score' : 'call',
+    sort = model.hasScores ? 'score' : 'call',
     reference = null
   } = {}
 ) {

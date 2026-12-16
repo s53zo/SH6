@@ -158,3 +158,33 @@ test('unranked editions show all calls alphabetically and allow only the WRTC te
   );
   assert.throws(() => editionModel({ ...source, path: 'other' }, { ...wrtc, path: 'other' }, lookup));
 });
+
+test('local Cabrillo aliases identify archive series only in the same year', () => {
+  for (const [contest, series] of Object.entries({
+    'ARRL-DX-CW': 'ARRL-arrl_international_dx_cw_contest',
+    'ARRL-DX-SSB': 'ARRL-arrl_international_dx_phone_contest',
+    'IARU-HF': 'ARRL-iaru_hf_world_championship',
+    'WAE-DX-CW': 'WAE-CW'
+  })) {
+    const editions = readCatalog({ schema: 1, editions: [other, { ...entry, edition: series + '/2025' }] });
+    assert.equal(suggestedEdition(editions, { contest, year: 2025 }).contest, series);
+    assert.equal(suggestedEdition(editions, { contest, year: 2026 }), undefined);
+  }
+});
+
+test('published scores default to descending order with zero before absent results', () => {
+  const m = editionModel(
+    {
+      ...data,
+      scoreSource: 'vhfmanager',
+      rows: [data.rows[3], data.rows[5], data.rows[1], data.rows[0], data.rows[2], data.rows[4]]
+    },
+    entry,
+    lookup
+  );
+  assert.equal(m.published, true);
+  assert.deepEqual(
+    filterEdition(m, { status: '' }).rows.map((row) => row.score),
+    [400, 400, 300, 100, 0, null]
+  );
+});

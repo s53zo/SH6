@@ -11,7 +11,7 @@ const slots = ['A', 'B', 'C', 'D'];
 const fmt = (n) => (n == null ? '—' : n.toLocaleString('en-US'));
 const pageSize = 40;
 const template = `
-<header><div><h2 id="competitor-title">Find competitors</h2><small>Public logs · Claimed scores before adjudication</small></div>
+<header><div><h2 id="competitor-title">Find competitors</h2><small data-source>Public logs</small></div>
 <button type="button" data-close aria-label="Close competitor finder">Close ×</button></header>
 <div class="rc-tools">
 <label hidden>Find contest<input type="search" data-find placeholder="Filter contests" autocomplete="off"></label>
@@ -191,9 +191,9 @@ export async function openCompetitors({
   }
   function reset() {
     selected.clear();
-    for (const name of ['min', 'max', 'query']) el(name).value = '';
+    for (const name of ['min', 'max']) el(name).value = '';
     el('status').value = model.hasRanks ? 'ranked' : '';
-    el('sort').value = model.hasRanks ? 'score' : 'call';
+    el('sort').value = model.hasScores ? 'score' : 'call';
     el('facets')
       .querySelectorAll('input[type=search]')
       .forEach((node) => {
@@ -211,7 +211,7 @@ export async function openCompetitors({
       ? ''
       : model.hasScores
         ? 'No entries qualify for ranking. Check entry status before comparing.'
-        : 'No positive claimed scores. Browse logs by callsign.';
+        : 'No scores. Browse logs by callsign.';
     info(
       [a && !reference ? 'Log ' + referenceSlot + ' is outside this edition.' : '', note]
         .filter(Boolean)
@@ -249,10 +249,13 @@ export async function openCompetitors({
     el('place').hidden = !model.hasRanks;
     dialog.querySelector('.rc-range').hidden = !model.hasScores;
     refreshReference();
+    el('source').textContent = model.published
+      ? 'Public logs · VHFManager published results'
+      : 'Public logs · Claimed scores before adjudication';
     dialog.querySelector('thead').innerHTML =
       `<tr><th ${model.hasRanks ? '' : 'hidden'}>Place</th><th>Callsign</th><th>Category</th>` +
       (model.hasQsos ? '<th class="rc-qsos">QSOs</th>' : '') +
-      `<th>${model.hasScores ? 'Claimed' : 'Status'}</th><th>Log</th></tr>`;
+      `<th>${model.hasScores ? (model.published ? 'Published score' : 'Claimed') : 'Status'}</th><th>Log</th></tr>`;
     reset();
     if (reference?.status === 'ranked' && reference.values.group)
       selected.set('group', new Set([reference.values.group]));
@@ -265,8 +268,11 @@ export async function openCompetitors({
     const { signal } = controller;
     model = null;
     content.hidden = true;
-    info('Loading competitor index…');
+    if (edition) el('query').value = '';
+    el('source').textContent = 'Public logs';
     edition = editions.find((e) => e.edition === el('round').value);
+    if (!edition) return info('Choose a round to find competitors.');
+    info('Loading competitor index…');
     try {
       const data = await fetchEdition(base, edition, signal);
       if (signal.aborted) return;
@@ -290,6 +296,12 @@ export async function openCompetitors({
       initial?.edition
     );
     el('round').parentElement.hidden = matches.length === 1 && !matches[0].round;
+    const ref = loaded[referenceSlot];
+    if (!initial && matches.length > 1 && ref && matches.some((e) => suggestedEdition([e], ref))) {
+      const placeholder = new Option('Choose round', '', true, true);
+      placeholder.disabled = true;
+      el('round').prepend(placeholder);
+    }
     return changeEdition();
   }
   function years(initial) {
@@ -297,7 +309,8 @@ export async function openCompetitors({
     options(
       el('year'),
       [...available].map((y) => [y, y === '0000' ? 'Undated' : y]),
-      initial?.year
+      initial?.year ||
+        (available.has(String(loaded[referenceSlot]?.year)) ? String(loaded[referenceSlot].year) : undefined)
     );
     return rounds(initial);
   }
@@ -309,7 +322,11 @@ export async function openCompetitors({
     const label = (name) => name.replace(/^ARRL-arrl_/, 'ARRL ').replaceAll('_', ' ');
     const choices = matches.map((c) => [c, label(c)]);
     options(el('contest'), choices, current);
-    if (query && !matches.includes(current)) {
+    if (!current) {
+      const placeholder = new Option('Choose contest', '', true, true);
+      placeholder.disabled = true;
+      el('contest').prepend(placeholder);
+    } else if (query && !matches.includes(current)) {
       const active = new Option('Current · ' + label(current), current, true, true);
       active.disabled = true;
       el('contest').prepend(active);
@@ -325,11 +342,12 @@ export async function openCompetitors({
       const res = await fetch(base + '/manifest.json', { signal, cache: 'no-cache' });
       if (!res.ok) throw new Error('Contest catalog unavailable.');
       editions = readCatalog(await res.json());
-      const initial = suggestedEdition(editions, loaded[referenceSlot]) || suggestedEdition(editions);
+      const initial = suggestedEdition(editions, loaded[referenceSlot]);
       contests = [...new Set(editions.map((e) => e.contest))].sort((a, b) => a.localeCompare(b));
       el('find').parentElement.hidden = contests.length < 20;
       el('find').value = '';
-      listContests(initial.contest);
+      listContests(initial?.contest);
+      if (!initial) return info('Choose the contest and year for this log.');
       await years(initial);
     } catch (error) {
       if (!signal.aborted) failure(error);
@@ -343,7 +361,7 @@ export async function openCompetitors({
     dialog.remove();
   };
   dialog.onkeydown = (event) => {
-    if (event.target !== el('find') || event.key !== 'Enter' || !edition) return;
+    if (event.target !== el('find') || event.key !== 'Enter' || !contests) return;
     event.preventDefault();
     const contest = el('contest');
     const choices = [...contest.options].filter((o) => !o.disabled);
@@ -354,7 +372,7 @@ export async function openCompetitors({
     contest.focus();
   };
   dialog.oninput = ({ target: node }) => {
-    if (node === el('find') && edition) listContests(edition.contest);
+    if (node === el('find') && contests) listContests(el('contest').value);
     if (node.matches('[data-query],[data-min],[data-max]')) apply();
     if (node.matches('details input[type=search]')) {
       for (const row of node.parentElement.querySelectorAll('label'))
@@ -411,6 +429,7 @@ export async function openCompetitors({
       return;
     }
     if ('reset' in d) {
+      el('query').value = '';
       reset();
       return apply();
     }

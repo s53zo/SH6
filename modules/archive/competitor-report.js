@@ -72,7 +72,7 @@ export async function showArchiveRows(root, { base, loaded, targetSlot, lookup, 
   root.innerHTML = `<strong>${esc(title)}</strong>
     <div class="archive-choices">
       ${peers ? '<label><input type="checkbox" checked> Same category as ' + esc(log.call) + '</label>' : ''}
-      ${canCompare ? '<select aria-label="Order competitors"><option value="score">Highest claimed scores</option><option value="closest">Closest to ' + esc(log.call) + '</option></select>' : ''}
+      ${canCompare ? '<select aria-label="Order competitors"><option value="score">Highest scores</option><option value="closest">Closest to ' + esc(log.call) + '</option></select>' : ''}
     </div>
     <div class="cqapi-history-wrap"></div><small role="status"></small>`;
   const format = (n) => (n == null ? '—' : n.toLocaleString('en-US'));
@@ -103,15 +103,19 @@ export async function showArchiveRows(root, { base, loaded, targetSlot, lookup, 
         return `<tr class="${slot ? 'cqapi-history-current' : 'td0'}">
         ${model.hasRanks ? '<td>' + format(row.place) + '</td>' : ''}
         <td><strong>${esc(row.call)}</strong></td><td>${esc(row.category || '—')}</td>
-        ${model.hasRanks ? '<td>' + format(row.score) + '</td>' : ''}
+        ${model.hasScores ? '<td>' + format(row.score) + '</td>' : ''}
         <td class="cqapi-load-cell">${buttons}</td></tr>`;
       })
       .join('');
     root.querySelector('.cqapi-history-wrap').innerHTML = `<table class="mtc cqapi-history">
       <tr class="thc">${model.hasRanks ? '<th>Category place</th>' : ''}<th>Callsign</th><th>Category</th>
-      ${model.hasRanks ? '<th>Claimed score</th>' : ''}<th>Load to log</th></tr>${body}</table>`;
+      ${model.hasScores ? (model.published ? '<th>Published score</th>' : '<th>Claimed score</th>') : ''}<th>Load to log</th></tr>${body}</table>`;
     message.textContent =
-      (model.hasRanks ? 'Claimed scores before adjudication. ' : 'No ranked scores. ') +
+      (model.published
+        ? 'VHFManager published results. '
+        : model.hasRanks
+          ? 'Claimed scores before adjudication. '
+          : 'No ranked scores. ') +
       'Showing ' +
       format(Math.min(10, rows.length)) +
       ' of ' +

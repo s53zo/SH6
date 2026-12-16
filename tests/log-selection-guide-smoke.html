@@ -43,7 +43,11 @@
       const loaded = new Promise((resolve) => frame.addEventListener('load', resolve, { once: true }));
       frame.src = '../index.html?design=' + design;
       await loaded;
-      await waitFor(() => one('.landing-start-link'));
+      await waitFor(() => {
+        const link = one('.landing-start-link');
+        return link && frame.contentWindow.getComputedStyle(link).visibility === 'visible'
+          && one('[data-design="' + design + '"][aria-pressed="true"]');
+      });
     }
     try {
       localStorage.setItem(key, '7');

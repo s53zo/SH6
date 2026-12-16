@@ -197,7 +197,7 @@
 
   let reports = [];
 
-  const APP_VERSION = 'v6.11.5';
+  const APP_VERSION = 'v6.11.6';
   const EMPTY_ANALYSIS_RESOURCE_LIST = Object.freeze([]);
   const performanceTimeline = {
     events: [],
@@ -301,40 +301,40 @@
   ]);
   const COMPARE_PERSPECTIVE_STORAGE_KEY = 'sh6_compare_perspectives_v1';
   const COMPARE_PERSPECTIVE_LIMIT = 12;
-  const COMPARE_WORKSPACE_MODULE_URL = './modules/compare/workspace-ui.js?v=6.11.5';
-  const COMPARE_CONTROLLER_RUNTIME_MODULE_URL = './modules/compare/controller-runtime.js?v=6.11.5';
-  const COMPARE_INSIGHTS_MODEL_MODULE_URL = './modules/compare/insights-model.js?v=6.11.5';
-  const COMPARE_INSIGHTS_UI_MODULE_URL = './modules/compare/insights-ui.js?v=6.11.5';
-  const RETAINED_RUNTIME_MODULE_URL = './modules/reports/retained-runtime.js?v=6.11.5';
-  const NAVIGATION_RUNTIME_MODULE_URL = './modules/ui/navigation-runtime.js?v=6.11.5';
-  const STORAGE_RUNTIME_MODULE_URL = './modules/storage/runtime.js?v=6.11.5';
-  const ARCHIVE_CLIENT_MODULE_URL = './modules/archive/client.js?v=6.11.5';
-  const ARCHIVE_SEARCH_RUNTIME_MODULE_URL = './modules/archive/search-runtime.js?v=6.11.5';
-  const LOAD_PANEL_RUNTIME_MODULE_URL = './modules/ui/load-panel-runtime.js?v=6.11.5';
-  const ANALYSIS_CONTROLS_RUNTIME_MODULE_URL = './modules/ui/analysis-controls-runtime.js?v=6.11.5';
-  const COACH_RUNTIME_MODULE_URL = './modules/coach/runtime.js?v=6.11.5';
-  const CANVAS_ZOOM_RUNTIME_MODULE_URL = './modules/ui/canvas-zoom-runtime.js?v=6.11.5';
-  const RBN_SIGNAL_EXPORT_RUNTIME_MODULE_URL = './modules/spots/signal-export-runtime.js?v=6.11.5';
-  const SPOTS_COMPARE_RUNTIME_MODULE_URL = './modules/spots/compare-runtime.js?v=6.11.5';
-  const SPOTS_DRILLDOWN_RUNTIME_MODULE_URL = './modules/spots/drilldown-runtime.js?v=6.11.5';
-  const SPOTS_COACH_SUMMARY_RUNTIME_MODULE_URL = './modules/spots/coach-summary-runtime.js?v=6.11.5';
-  const SPOTS_DIAGNOSTICS_RUNTIME_MODULE_URL = './modules/spots/diagnostics-runtime.js?v=6.11.5';
-  const SPOTS_CHARTS_RUNTIME_MODULE_URL = './modules/spots/charts-runtime.js?v=6.11.5';
-  const SPOTS_DATA_RUNTIME_MODULE_URL = './modules/spots/data-runtime.js?v=6.11.5';
-  const SPOTS_ACTIONS_RUNTIME_MODULE_URL = './modules/spots/actions-runtime.js?v=6.11.5';
-  const RBN_COMPARE_CHART_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-chart-runtime.js?v=6.11.5';
-  const RBN_COMPARE_VIEW_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-view-runtime.js?v=6.11.5';
-  const RBN_COMPARE_MODEL_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-model-runtime.js?v=6.11.5';
-  const RBN_COMPARE_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-runtime.js?v=6.11.5';
-  const INVESTIGATION_ACTIONS_RUNTIME_MODULE_URL = './modules/ui/investigation-actions-runtime.js?v=6.11.5';
-  const INVESTIGATION_WORKSPACE_MODULE_URL = './modules/reports/investigation-workspace.js?v=6.11.5';
-  const SESSION_CODEC_MODULE_URL = './modules/session/codec.js?v=6.11.5';
-  const SESSION_PERSPECTIVES_MODULE_URL = './modules/session/perspectives.js?v=6.11.5';
-  const EXPORT_RUNTIME_MODULE_URL = './modules/export/runtime.js?v=6.11.5';
-  const QTC_RUNTIME_MODULE_URL = './modules/qtc/runtime.js?v=6.11.5';
-  const MULTIPLIER_OPPORTUNITIES_MODEL_MODULE_URL = './modules/multipliers/opportunities-model.js?v=6.11.5';
-  const MULTIPLIER_OPPORTUNITIES_VIEW_MODULE_URL = './modules/multipliers/opportunities-view.js?v=6.11.5';
-  const RADIO_RUNTIME_MODULE_URL = './modules/radio/runtime.js?v=6.11.5';
+  const COMPARE_WORKSPACE_MODULE_URL = './modules/compare/workspace-ui.js?v=6.11.6';
+  const COMPARE_CONTROLLER_RUNTIME_MODULE_URL = './modules/compare/controller-runtime.js?v=6.11.6';
+  const COMPARE_INSIGHTS_MODEL_MODULE_URL = './modules/compare/insights-model.js?v=6.11.6';
+  const COMPARE_INSIGHTS_UI_MODULE_URL = './modules/compare/insights-ui.js?v=6.11.6';
+  const RETAINED_RUNTIME_MODULE_URL = './modules/reports/retained-runtime.js?v=6.11.6';
+  const NAVIGATION_RUNTIME_MODULE_URL = './modules/ui/navigation-runtime.js?v=6.11.6';
+  const STORAGE_RUNTIME_MODULE_URL = './modules/storage/runtime.js?v=6.11.6';
+  const ARCHIVE_CLIENT_MODULE_URL = './modules/archive/client.js?v=6.11.6';
+  const ARCHIVE_SEARCH_RUNTIME_MODULE_URL = './modules/archive/search-runtime.js?v=6.11.6';
+  const LOAD_PANEL_RUNTIME_MODULE_URL = './modules/ui/load-panel-runtime.js?v=6.11.6';
+  const ANALYSIS_CONTROLS_RUNTIME_MODULE_URL = './modules/ui/analysis-controls-runtime.js?v=6.11.6';
+  const COACH_RUNTIME_MODULE_URL = './modules/coach/runtime.js?v=6.11.6';
+  const CANVAS_ZOOM_RUNTIME_MODULE_URL = './modules/ui/canvas-zoom-runtime.js?v=6.11.6';
+  const RBN_SIGNAL_EXPORT_RUNTIME_MODULE_URL = './modules/spots/signal-export-runtime.js?v=6.11.6';
+  const SPOTS_COMPARE_RUNTIME_MODULE_URL = './modules/spots/compare-runtime.js?v=6.11.6';
+  const SPOTS_DRILLDOWN_RUNTIME_MODULE_URL = './modules/spots/drilldown-runtime.js?v=6.11.6';
+  const SPOTS_COACH_SUMMARY_RUNTIME_MODULE_URL = './modules/spots/coach-summary-runtime.js?v=6.11.6';
+  const SPOTS_DIAGNOSTICS_RUNTIME_MODULE_URL = './modules/spots/diagnostics-runtime.js?v=6.11.6';
+  const SPOTS_CHARTS_RUNTIME_MODULE_URL = './modules/spots/charts-runtime.js?v=6.11.6';
+  const SPOTS_DATA_RUNTIME_MODULE_URL = './modules/spots/data-runtime.js?v=6.11.6';
+  const SPOTS_ACTIONS_RUNTIME_MODULE_URL = './modules/spots/actions-runtime.js?v=6.11.6';
+  const RBN_COMPARE_CHART_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-chart-runtime.js?v=6.11.6';
+  const RBN_COMPARE_VIEW_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-view-runtime.js?v=6.11.6';
+  const RBN_COMPARE_MODEL_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-model-runtime.js?v=6.11.6';
+  const RBN_COMPARE_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-runtime.js?v=6.11.6';
+  const INVESTIGATION_ACTIONS_RUNTIME_MODULE_URL = './modules/ui/investigation-actions-runtime.js?v=6.11.6';
+  const INVESTIGATION_WORKSPACE_MODULE_URL = './modules/reports/investigation-workspace.js?v=6.11.6';
+  const SESSION_CODEC_MODULE_URL = './modules/session/codec.js?v=6.11.6';
+  const SESSION_PERSPECTIVES_MODULE_URL = './modules/session/perspectives.js?v=6.11.6';
+  const EXPORT_RUNTIME_MODULE_URL = './modules/export/runtime.js?v=6.11.6';
+  const QTC_RUNTIME_MODULE_URL = './modules/qtc/runtime.js?v=6.11.6';
+  const MULTIPLIER_OPPORTUNITIES_MODEL_MODULE_URL = './modules/multipliers/opportunities-model.js?v=6.11.6';
+  const MULTIPLIER_OPPORTUNITIES_VIEW_MODULE_URL = './modules/multipliers/opportunities-view.js?v=6.11.6';
+  const RADIO_RUNTIME_MODULE_URL = './modules/radio/runtime.js?v=6.11.6';
   const SQLJS_BASE_URLS = [
     'https://cdn.jsdelivr.net/npm/sql.js@1.8.0/dist/',
     'https://unpkg.com/sql.js@1.8.0/dist/'
@@ -1963,7 +1963,7 @@
 
   function loadAgentRuntimeModule() {
     if (!agentRuntimeModulePromise) {
-      agentRuntimeModulePromise = import('./modules/agents/runtime.js?v=6.11.5')
+      agentRuntimeModulePromise = import('./modules/agents/runtime.js?v=6.11.6')
         .catch(() => null);
     }
     return agentRuntimeModulePromise;
@@ -2059,7 +2059,7 @@
 
   function loadDurableStorageModule() {
     if (!durableStorageModulePromise) {
-      durableStorageModulePromise = import('./modules/storage/persistence.js?v=6.11.5')
+      durableStorageModulePromise = import('./modules/storage/persistence.js?v=6.11.6')
         .catch(() => null);
     }
     return durableStorageModulePromise;
@@ -2210,8 +2210,8 @@
 
   async function loadMultiplierOverviewModule() {
     const [model, view] = await Promise.all([
-      import('./modules/multipliers/overview-model.js?v=6.11.5'),
-      import('./modules/multipliers/overview-view.js?v=6.11.5')
+      import('./modules/multipliers/overview-model.js?v=6.11.6'),
+      import('./modules/multipliers/overview-view.js?v=6.11.6')
     ]);
     multiplierOverviewRuntime = { ...model, ...view };
   }
@@ -6045,6 +6045,7 @@
       categoryTransmitter: null,
       categoryStation: null,
       claimedScore: null,
+      publishedScore: null,
       club: null,
       software: null,
       operators: null
@@ -6060,6 +6061,7 @@
       if (!meta.categoryPower) meta.categoryPower = firstNonNull(r.CATEGORY_POWER);
       if (!meta.categoryTransmitter) meta.categoryTransmitter = firstNonNull(r.CATEGORY_TRANSMITTER);
       if (!meta.categoryStation) meta.categoryStation = firstNonNull(r.CATEGORY_STATION);
+      if (meta.publishedScore == null && Number.isSafeInteger(r.X_PUBLISHED_SCORE)) meta.publishedScore = r.X_PUBLISHED_SCORE;
       if (meta.claimedScore == null) meta.claimedScore = firstNonNull(r.CLAIMED_SCORE, r.CLAIMED, r.APP_N1MM_CLAIMED_SCORE);
       if (!meta.club) meta.club = firstNonNull(r.CLUB, r.APP_N1MM_CLUB);
       if (!meta.software) meta.software = firstNonNull(r.APP_N1MM_N1MMVERSION, r.SW_VERSION, r.SOFTWARE);
@@ -7768,7 +7770,7 @@
     const loaded = competitorLogs();
     await Promise.all(roots.map(async root => {
       try {
-        const { showArchiveRows } = await import('./modules/archive/competitor-report.js?v=6.11.5');
+        const { showArchiveRows } = await import('./modules/archive/competitor-report.js?v=6.11.6');
         if (!root.isConnected) return;
         await showArchiveRows(root, {
           base: ARCHIVE_SH6_BASE + '/rankings', loaded, targetSlot: state.competitorTarget, lookup: lookupPrefix, escapeHtml,
@@ -7792,7 +7794,7 @@
         setActiveReportById('competitor_coach');
         return;
       }
-      const { openCompetitors } = await import('./modules/archive/competitors.js?v=6.11.5');
+      const { openCompetitors } = await import('./modules/archive/competitors.js?v=6.11.6');
       await openCompetitors({ base: ARCHIVE_SH6_BASE + '/rankings', loaded, targetSlot,
         referenceSlot: archiveSlot || 'A', lookup: lookupPrefix, escapeHtml,
         load: (entries, notify) => loadCompetitorSelection(entries, notify, archiveSlot || 'A') });
@@ -8837,6 +8839,9 @@
       ['Countries', formatNumberSh6(countries)],
       ['Fields', formatNumberSh6(fields)],
       ['Moves', 'N/A'],
+      ...(Number.isSafeInteger(state.derived.contestMeta?.publishedScore)
+        ? [['Published score (organizer)', `<strong>${formatNumberSh6(state.derived.contestMeta.publishedScore)} pts</strong>`]]
+        : []),
       ['Claimed score (header)', `<strong>${claimedDisplay}</strong>`],
       ['Computed score (rules)', `<strong>${computedScore}</strong>`],
       ['Score delta', deltaDisplay],
@@ -9196,7 +9201,7 @@
     button.disabled = true;
     try {
       if (!propagationUI) {
-        const module = await import('./modules/propagation-ui.js?v=6.11.5');
+        const module = await import('./modules/propagation-ui.js?v=6.11.6');
         propagationUI ??= module.createPropagationUI(updatePropagationStatus);
       }
       // An enrichment refresh can replace the button while the lazy module loads.
@@ -15319,8 +15324,8 @@
     refreshOpportunityReport();
     try {
       const [service, transport] = await Promise.all([
-        import('./modules/multipliers/opportunity-propagation.js?v=6.11.5'),
-        import('./modules/propagation.js?v=6.11.5')
+        import('./modules/multipliers/opportunity-propagation.js?v=6.11.6'),
+        import('./modules/propagation.js?v=6.11.6')
       ]);
       if (opportunityPropagation !== job) return;
       opportunityPropagationClient ??= transport.createPropagationClient();
@@ -16396,12 +16401,12 @@
     if(!integrityModules) {
       if(integrityLoadError) return `<p class="state-warning">Log integrity review unavailable: ${escapeHtml(integrityLoadError)}. Reload to retry.</p>`;
       if(!integrityLoading) integrityLoading=Promise.all([
-        import('./modules/integrity/model.js?v=6.11.5'),
-        import('./modules/integrity/view.js?v=6.11.5'),
-        import('./modules/integrity/evidence.js?v=6.11.5'),
-        import('./modules/integrity/impact.js?v=6.11.5'),
-        import('./modules/integrity/spots.js?v=6.11.5'),
-        import('./modules/integrity/spot-view.js?v=6.11.5')
+        import('./modules/integrity/model.js?v=6.11.6'),
+        import('./modules/integrity/view.js?v=6.11.6'),
+        import('./modules/integrity/evidence.js?v=6.11.6'),
+        import('./modules/integrity/impact.js?v=6.11.6'),
+        import('./modules/integrity/spots.js?v=6.11.6'),
+        import('./modules/integrity/spot-view.js?v=6.11.6')
       ]).then(([model,view,evidence,impact,spots,spotView])=>{integrityModules={...model,...view,...evidence,...impact,...spots,...spotView};renderActiveReport();})
         .catch(error=>{integrityLoading=null;integrityLoadError=error.message;renderActiveReport();});
       return '<p>Loading log integrity review…</p>';
@@ -16447,7 +16452,7 @@
   function showAdvancedReport(id) {
     if (advancedRuntime) return advancedRuntime.render(id, getLoadedCompareSlots());
     if (!advancedLoading) {
-      advancedLoading = import('./modules/advanced/runtime.js?v=6.11.5')
+      advancedLoading = import('./modules/advanced/runtime.js?v=6.11.6')
         .then(module => {
           advancedRuntime = module.createAdvancedReports({
             refresh: renderActiveReport, lookupPrefix, deriveStation, deriveRemoteLatLon,
@@ -17247,7 +17252,7 @@
     const options = new URLSearchParams(location.search);
     if (!mapParams) {
       try {
-        const { createPreview } = await import('./preview/workspace.js?v=6.11.5');
+        const { createPreview } = await import('./preview/workspace.js?v=6.11.6');
         designPreview = createPreview({
           state,
           activityLogs: reportActivityLogs,

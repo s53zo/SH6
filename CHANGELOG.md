@@ -2,6 +2,10 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.11.6 (2026-12-16)
+
+- Main shows the published result from X-PUBLISHED-SCORE separately from claimed and computed scores.
+
 ## v6.11.5 (2026-12-16)
 
 - Distinguish published organizer results from claimed scores in archive comparisons.

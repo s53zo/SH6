@@ -1,5 +1,5 @@
-import { buildMultiplierOverviewSource } from '../multipliers/overview-model.js?v=6.11.5';
-import { buildScoreHistory } from '../multipliers/score-adapter.js?v=6.11.5';
+import { buildMultiplierOverviewSource } from '../multipliers/overview-model.js?v=6.11.6';
+import { buildScoreHistory } from '../multipliers/score-adapter.js?v=6.11.6';
 
 export const minute = 60000;
 export const hour = minute * 60;

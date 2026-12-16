@@ -2256,6 +2256,8 @@
         CATEGORY_STATION: meta['CATEGORY-STATION'] || null,
         CLUB: meta.CLUB || null,
         SOFTWARE: meta['CREATED-BY'] || null,
+        X_PUBLISHED_SCORE: /^[0-9]{1,15}$/.test(metaRaw['X-PUBLISHED-SCORE'] || '')
+          ? Number(metaRaw['X-PUBLISHED-SCORE']) : null,
         CLAIMED_SCORE: meta['CLAIMED-SCORE'] || meta['CLAIMED-SCORE:'] || null,
         OPERATORS: meta.OPERATORS || null,
         GRID: meta['GRID-LOCATOR'] || meta['HQ-GRID-LOCATOR'] || null,
@@ -2782,6 +2784,7 @@
       categoryTransmitter: null,
       categoryStation: null,
       claimedScore: null,
+      publishedScore: null,
       club: null,
       software: null,
       operators: null
@@ -2797,6 +2800,7 @@
       if (!meta.categoryPower) meta.categoryPower = firstNonNull(r.CATEGORY_POWER);
       if (!meta.categoryTransmitter) meta.categoryTransmitter = declaredCategoryField(r.CATEGORY_TRANSMITTER);
       if (!meta.categoryStation) meta.categoryStation = firstNonNull(r.CATEGORY_STATION);
+      if (meta.publishedScore == null && Number.isSafeInteger(r.X_PUBLISHED_SCORE)) meta.publishedScore = r.X_PUBLISHED_SCORE;
       if (meta.claimedScore == null) meta.claimedScore = firstNonNull(r.CLAIMED_SCORE, r.CLAIMED, r.APP_N1MM_CLAIMED_SCORE);
       if (!meta.club) meta.club = firstNonNull(r.CLUB, r.APP_N1MM_CLUB);
       if (!meta.software) meta.software = firstNonNull(r.APP_N1MM_N1MMVERSION, r.SW_VERSION, r.SOFTWARE);

@@ -1,7 +1,7 @@
-import { completeHistory, emptyHistory, mergeDays, needsTruncationRetry, retryGroups, truncatedCalls, validateBatch } from './rbn-batch.js?v=6.11.5';
-import { receiverCall, receiverKey } from './receiver.js?v=6.11.5';
-export { createSpotMultiplierMapper } from '../multipliers/spot-identity.js?v=6.11.5';
-import { contestDayOrigins } from '../compare/contest-days.js?v=6.11.5';
+import { completeHistory, emptyHistory, mergeDays, needsTruncationRetry, retryGroups, truncatedCalls, validateBatch } from './rbn-batch.js?v=6.11.6';
+import { receiverCall, receiverKey } from './receiver.js?v=6.11.6';
+export { createSpotMultiplierMapper } from '../multipliers/spot-identity.js?v=6.11.6';
+import { contestDayOrigins } from '../compare/contest-days.js?v=6.11.6';
 
 export function createSpotsDataRuntime(deps = {}) {
   const {

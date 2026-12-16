@@ -1,6 +1,6 @@
-import { land } from '../geography/land.js?v=6.11.5';
-import { minute, windowRows, group } from './model.js?v=6.11.5';
-import { escape, utc, number } from './display.js?v=6.11.5';
+import { land } from '../geography/land.js?v=6.11.6';
+import { minute, windowRows, group } from './model.js?v=6.11.6';
+import { escape, utc, number } from './display.js?v=6.11.6';
 
 const rad = Math.PI / 180;
 function project(point) {

@@ -1,6 +1,6 @@
-import { receiverKey } from './receiver.js?v=6.11.5';
-import { mergeRbnSkimmerRankings } from './rbn-compare-model-runtime.js?v=6.11.5';
-import { contestDayOrigins } from '../compare/contest-days.js?v=6.11.5';
+import { receiverKey } from './receiver.js?v=6.11.6';
+import { mergeRbnSkimmerRankings } from './rbn-compare-model-runtime.js?v=6.11.6';
+import { contestDayOrigins } from '../compare/contest-days.js?v=6.11.6';
 
 export function createRbnCompareViewRuntime(deps = {}) {
   const {

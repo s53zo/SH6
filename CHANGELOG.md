@@ -2,6 +2,12 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.12.0 (2026-12-18)
+
+- Add Log checking report (UBN) under Quality & Review for CQ, RRTC, WAG, WAE, UKEICC, UBA and UA9QCQ reports.
+- Match findings against a loaded log or optional ADIF and review errors by operator, band, radio and hour. Separate QTC errors, lost multipliers and reverse reports.
+- Process files and pasted reports locally. Public UA9QCQ links require the optional importer.
+
 ## v6.11.6 (2026-12-16)
 
 - Main shows the published result from X-PUBLISHED-SCORE separately from claimed and computed scores.

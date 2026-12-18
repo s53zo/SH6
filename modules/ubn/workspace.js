@@ -1,5 +1,5 @@
-import { parseReport } from './parser.js?v=6.11.6';
-import { analyse, publicReportQuery } from './model.js?v=6.11.6';
+import { parseReport } from './parser.js?v=6.12.0';
+import { analyse, publicReportQuery } from './model.js?v=6.12.0';
 
 let dialog;
 const fmt = (n) => (n == null ? '—' : n.toLocaleString('en-US'));

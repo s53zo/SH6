@@ -1,5 +1,5 @@
-import { knownMode, observedMode } from '../spots/observed-mode.js?v=6.11.6';
-import { quotedCsvCell as csvCell } from '../export/csv.js?v=6.11.6';
+import { knownMode, observedMode } from '../spots/observed-mode.js?v=6.12.0';
+import { quotedCsvCell as csvCell } from '../export/csv.js?v=6.12.0';
 const DEFAULT_WINDOW_MINUTES = 15;
 const ALLOWED_WINDOWS = new Set([5, 10, 15, 30, 60]);
 

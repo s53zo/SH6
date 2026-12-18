@@ -107,9 +107,9 @@ export function mountReport(host, slots, parseAdif) {
     workspace.innerHTML = `
  <details open><summary>Import log checking report</summary>
  <form autocomplete="off">
- <p>Load the organizer’s report by itself or add a matching log to identify operators and radios. Local files and pasted reports stay in this tab.</p>
+ <p>Select the organizer’s checking report below. SH6 uses the selected contest log to match errors to QSOs, operators and radios. Local files and pasted reports stay in this tab.</p>
  <div class="ubn-fields"><label>Contest log<select name="slot"></select></label>
- <label>Operator log · optional ADIF<input name="adi" type="file" accept=".adi,.adif"></label></div>
+ <label>Additional ADIF · optional<input name="adi" type="file" accept=".adi,.adif"></label></div>
  <div class="ubn-fields"><label>Official report<select name="source"><option value="file">File</option><option value="paste">Paste text</option><option value="url">UA9QCQ link</option></select></label>
  <label data-source="file">UBN, TXT, LOG or HTML<input name="file" type="file" accept=".ubn,.txt,.log,.html,.htm"></label>
  <label data-source="paste" hidden>Complete report<textarea name="paste" rows="6" spellcheck="false"></textarea></label>
@@ -128,11 +128,18 @@ export function mountReport(host, slots, parseAdif) {
     fields = form.elements,
     output = workspace.querySelector('article'),
     alert = form.querySelector('[role=alert]');
-  const selected = fields.slot.value;
+  // Keep explicit choices, including report-only mode. An empty selector
+  // before the first log is loaded is not a user choice.
+  const defaultSlot = slots.length === 1 ? slots[0].id : '';
+  const previous = fields.slot.value;
+  const selected = slots.some((slot) => slot.id === previous)
+    ? previous
+    : workspace.reportOnly || fields.adi.files.length
+      ? ''
+      : defaultSlot;
   if (
-    selected &&
-    workspace.selectedLog &&
-    workspace.selectedLog !== slots.find((x) => x.id === selected)?.qsos
+    (workspace.selectedLog && workspace.selectedLog !== slots.find((x) => x.id === selected)?.qsos) ||
+    (previous !== selected && (form.token || output.childElementCount))
   ) {
     form.token = null;
     workspace.selectedLog = null;
@@ -140,13 +147,15 @@ export function mountReport(host, slots, parseAdif) {
     importer.open = true;
     alert.textContent = 'The selected log changed. Analyse again to refresh the matches.';
   }
-  fields.slot.replaceChildren(new Option('Report / ADIF only', ''));
-  for (const { id, qsos } of slots)
+  fields.slot.replaceChildren(new Option('Report / ADIF only', '', !defaultSlot, !selected));
+  for (const { id, filename, qsos } of slots)
     fields.slot.add(
       new Option(
-        'Log ' + id + ' · ' + (qsos[0]?.raw?.STATION_CALLSIGN || '') + ' · ' + fmt(qsos.length) + ' QSOs',
+        ['Log ' + id, qsos[0]?.raw?.STATION_CALLSIGN, filename, fmt(qsos.length) + ' QSOs']
+          .filter(Boolean)
+          .join(' · '),
         id,
-        false,
+        defaultSlot === id,
         selected === id
       )
     );
@@ -160,8 +169,13 @@ export function mountReport(host, slots, parseAdif) {
     alert.textContent = '';
     update();
   }
-  form.oninput = clear;
+  form.oninput = (event) => {
+    if (event.target === fields.slot) workspace.reportOnly = !fields.slot.value;
+    workspace.selectedLog = null;
+    clear();
+  };
   form.onreset = () => {
+    workspace.reportOnly = false;
     workspace.selectedLog = null;
     clear();
     queueMicrotask(update);

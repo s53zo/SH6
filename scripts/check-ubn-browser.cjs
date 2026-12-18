@@ -72,6 +72,35 @@ async function check(browser, design) {
   await ui.locator('[type=reset]').click();
   assert.equal(await ui.locator('textarea').inputValue(), '');
   assert.equal(await ui.locator('article').innerText(), '');
+  // The main upload supplies the contacts without a second file attachment.
+  await page.locator('#fileInput').setInputFiles({
+    name: 'station.adi',
+    mimeType: 'text/plain',
+    buffer: Buffer.from(
+      '<STATION_CALLSIGN:6>N0TEST<CALL:4>DX1A<BAND:3>20M<MODE:2>CW<QSO_DATE:8>20251129<TIME_ON:6>120009<OPERATOR:4>OP2B<EOR>'
+    )
+  });
+  await page.waitForFunction(() => window.SH6.getSlotById('A')?.qsoData?.qsos?.length === 1);
+  await page.locator('.log-category-dialog[open] button').first().click();
+  await link.evaluate((el) => el.click());
+  const slot = ui.locator('[name=slot]');
+  await ui.locator('[name=slot] option[value=A]').waitFor({ state: 'attached' });
+  assert.equal(await slot.inputValue(), 'A');
+  assert.match(await slot.innerText(), /station\.adi/);
+  assert.equal(await ui.locator('[name=adi]').inputValue(), '');
+  await ui.locator('[name=source]').selectOption('paste');
+  await ui.locator('textarea').fill(report);
+  await ui.locator('[type=submit]').click();
+  await ui.getByText('Exact', { exact: true }).waitFor();
+  assert.match(await ui.locator('tbody').innerText(), /OP2B/);
+  await ui.locator('summary').click();
+  await slot.selectOption('');
+  await page.locator('#prevBtn').click();
+  await ui.waitFor({ state: 'detached' });
+  await page.locator('#nextBtn').click();
+  assert.equal(await slot.inputValue(), '');
+  await ui.locator('[type=reset]').click();
+  assert.equal(await slot.inputValue(), 'A');
   assert.deepEqual(errors, []);
   await page.close();
   console.log(design, 'passed');

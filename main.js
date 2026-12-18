@@ -3712,7 +3712,7 @@
       const { mountReport } = await import('./modules/ubn/workspace.js?v=6.12.0');
       if (!host.isConnected) return;
       const slots = getLoadedCompareSlots().map(({ id, slot }) => ({
-        id, qsos: (slot.fullQsoData || slot.qsoData).qsos
+        id, filename: slot.logFile?.name, qsos: (slot.fullQsoData || slot.qsoData).qsos
       }));
       mountReport(host, slots, text => getAnalysisCore().parseLogFile(text, 'operators.adi').qsos);
     } catch (error) {

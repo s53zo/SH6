@@ -1,6 +1,6 @@
 # SH6 log checking reports
 
-Open **Quality & Review → UBN - Log checking report** in the sidebar. Choose a report file or paste the complete organizer text. Optionally select a loaded log A–D and attach a contest-only ADIF export. Change an attachment and analyse again to refresh the results. The report opens in the main report area. Leaving the report retains your current import in this tab. Clear all removes the attachments and results. The workspace does not write reports to SH6 storage, permalinks or exports.
+Open **Quality & Review → UBN - Log checking report** in the sidebar. Choose a report file or paste the complete organizer text. With one log loaded, SH6 selects it automatically, including an ADIF uploaded from Start. With several logs loaded, select the matching slot. Choose Report / ADIF only to ignore loaded logs. A separate ADIF is optional. Change an attachment and analyse again to refresh the results. The report opens in the main report area. Leaving the report retains your current import in this tab. Clear all removes the attachments and results. The workspace does not write reports to SH6 storage, permalinks or exports.
 
 ## Reading the results
 

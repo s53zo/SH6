@@ -3704,6 +3704,13 @@
     return 'Only positive-point, non-dupe QSOs earn multipliers.';
   }
 
+  document.getElementById('ubnOpen')?.addEventListener('click', async () => {
+    const { openWorkspace } = await import('./modules/ubn/workspace.js?v=6.11.6');
+    openWorkspace(getLoadedCompareSlots().map(({ id, slot }) => ({
+      id, qsos: slot.qsoData.qsos
+    })), text => getAnalysisCore().parseLogFile(text, 'operators.adi').qsos);
+  });
+
   function getLoadedCompareSlots() {
     return getActiveCompareSlots().filter((entry) => entry.slot && entry.slot.qsoData && !entry.slot.skipped);
   }

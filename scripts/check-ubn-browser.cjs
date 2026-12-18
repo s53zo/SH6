@@ -1,0 +1,74 @@
+// Run against a local SH6 server. No real contest data or remote services needed.
+const { chromium } = require('playwright-core');
+const assert = require('node:assert/strict');
+const base = new URL(process.env.SH6_TEST_URL || 'http://127.0.0.1:8765/');
+const report = `Contest: CQ-WW-CW
+Call: N0TEST
+*** Summary ***
+1 Raw QSO before checking
+0 Final QSO after checking
+1 (100%) not in log
+*** Not In Log ***
+14001 CW 2025-11-29 1200 N0TEST 04 DX1A 27 <img src=x onerror=alert(1)>`;
+async function check(browser, design) {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.setDefaultTimeout(7500);
+  await page.route('**/*', (route) =>
+    new URL(route.request().url()).origin === base.origin ? route.continue() : route.abort()
+  );
+  const url = new URL(base);
+  url.searchParams.set('design', design);
+  await page.goto(url.href, { waitUntil: 'domcontentloaded' });
+  await page.click('#ubnOpen');
+  const ui = page.locator('#ubn');
+  await ui.locator('[name=source]').selectOption('paste');
+  await ui.locator('textarea').fill(report);
+  await ui.locator('[type=submit]').click();
+  await ui.getByText('Reconciliation').waitFor();
+  await ui
+    .locator('[name=adi]')
+    .setInputFiles({
+      name: 'operator.adi',
+      mimeType: 'text/plain',
+      buffer: Buffer.from(
+        '<CALL:4>DX1A<BAND:3>20M<MODE:2>CW<QSO_DATE:8>20251129<TIME_ON:6>120009<OPERATOR:4>OP1A<EOR>'
+      )
+    });
+  await ui.locator('[type=submit]').click();
+  await ui.getByText(/Exact 1/).waitFor();
+  const views = ui.locator('article select');
+  await views.selectOption('operator');
+  assert.match(await ui.locator('section').innerText(), /OP1A/);
+  await views.selectOption('all');
+  assert.equal(await ui.locator('img').count(), 0);
+  const search = ui.locator('article input');
+  await search.fill('DX1A');
+  assert.equal(await ui.locator('tbody tr').count(), 1);
+  await search.fill('not-found');
+  assert.equal(await ui.locator('tbody tr').count(), 0);
+  await ui.locator('[type=reset]').click();
+  await ui.locator('#ubnClose').click();
+  await page.click('#ubnOpen');
+  assert.equal(await ui.locator('textarea').inputValue(), '');
+  assert.equal(await ui.locator('article').innerText(), '');
+  assert.deepEqual(errors, []);
+  await page.close();
+  console.log(design, 'passed');
+}
+async function run() {
+  const browser = await chromium.launch({
+    channel: process.env.SH6_CHROME_CHANNEL || 'chrome',
+    headless: true
+  });
+  try {
+    for (const design of ['analytics', 'classic', 'minimalistic']) await check(browser, design);
+  } finally {
+    await browser.close();
+  }
+}
+run().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

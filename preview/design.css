@@ -121,7 +121,7 @@ body.studio .app-layout-shell {
   gap: 8px;
 }
 .studio :is(.overview, .studio-bar) button:focus-visible,
-.studio #navList [data-index]:focus-visible {
+.studio #navList :is([data-index], [data-nav-action]):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -396,7 +396,7 @@ body.studio #navList ol {
 .studio details[open] > .nav-section-summary:after {
   transform: rotate(45deg);
 }
-.studio #navList [data-index] {
+.studio #navList :is([data-index], [data-nav-action]) {
   transition: none;
   background: transparent;
   border: 0;
@@ -411,19 +411,19 @@ body.studio #navList ol {
   box-shadow: none;
   white-space: normal;
 }
-.studio #navList [data-index]::before,
-.studio #navList [data-index]::marker {
+.studio #navList :is([data-index], [data-nav-action])::before,
+.studio #navList :is([data-index], [data-nav-action])::marker {
   content: none;
 }
 .studio #navList .nav-item-label {
   color: inherit;
   font: inherit;
 }
-.studio #navList [data-index]:hover {
+.studio #navList :is([data-index], [data-nav-action]):hover {
   color: var(--ink);
   background: var(--soft);
 }
-.studio #navList [data-index].active {
+.studio #navList :is([data-index], [data-nav-action]).active {
   color: var(--accent);
   background: var(--tint);
   font-weight: 700;
@@ -1180,7 +1180,7 @@ body.studio .app-layout-shell .content {
     grid-template-columns: 16px 27px minmax(0, 1fr) 40px 42px;
     gap: 6px !important;
   }
-  .studio #navList [data-index] {
+  .studio #navList :is([data-index], [data-nav-action]) {
     font-size: 12px;
   }
 }
@@ -1322,7 +1322,7 @@ body.studio .app-layout-shell .content {
   .studio #viewContainer {
     overflow-x: auto;
   }
-  .studio #navList [data-index] {
+  .studio #navList :is([data-index], [data-nav-action]) {
     font-size: 14px;
     min-height: 44px;
     padding-block: 12px;
@@ -1434,7 +1434,7 @@ body[data-look='classic'] .studio-scrim {
     & .sidebar {
       box-shadow: none;
     }
-    & #navList [data-index] {
+    & #navList :is([data-index], [data-nav-action]) {
       border-radius: 9px;
     }
     & #bandRibbon,

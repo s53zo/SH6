@@ -24,7 +24,15 @@ async function check(browser, design) {
   const quality = page.locator('.nav-section').filter({ hasText: 'Quality & Review' });
   assert.equal(await quality.locator('#ubnOpen').count(), 1);
   await quality.locator('.nav-section-summary').click();
-  await page.click('#ubnOpen');
+  const link = quality.locator('#ubnOpen');
+  assert.equal(await link.innerText(), 'UBN - Log checking report');
+  const styles = await link.evaluate((item) => {
+    const properties = ['font', 'padding', 'margin', 'color', 'borderRadius', 'cursor', 'minHeight'];
+    const read = (el) => properties.map((key) => getComputedStyle(el)[key]);
+    return [read(item), read(item.previousElementSibling)];
+  });
+  assert.deepEqual(styles[0], styles[1], design + ' UBN menu styling');
+  await link.click();
   const ui = page.locator('#ubn');
   await ui.locator('[name=source]').selectOption('paste');
   await ui.locator('textarea').fill(report);

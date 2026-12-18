@@ -104,7 +104,7 @@
     { id: 'geo_analysis', title: 'Geography', openByDefault: true },
     {
       id: 'quality_review', title: 'Quality & Review', openByDefault: false,
-      actions: [{ id: 'ubnOpen', title: 'Log checking report (UBN)', activate: openUbnWorkspace }]
+      actions: [{ id: 'ubnOpen', title: 'UBN - Log checking report', activate: openUbnWorkspace }]
     },
     { id: 'maps_charts', title: 'Maps & Charts', openByDefault: false },
     { id: 'spots_coach', title: 'Spots & Coach', openByDefault: true },

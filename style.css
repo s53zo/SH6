@@ -2553,26 +2553,26 @@ body.analysis-mode-dxer .load-tip-badge {
   color: #0b4ca5;
 }
 
-.sidebar [data-index] {
+.sidebar :is([data-index], [data-nav-action]) {
   border: 1px solid transparent;
   border-radius: 6px;
   padding: 2px 6px;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.sidebar [data-index]:focus-visible {
+.sidebar :is([data-index], [data-nav-action]):focus-visible {
   outline: none;
   background: #e8eef8;
   border-color: #bfd3f6;
   box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--sh6-focus-ring);
 }
 
-.sidebar li:hover > [data-index],
-.sidebar li:hover[data-index] {
+.sidebar li:hover > :is([data-index], [data-nav-action]),
+.sidebar li:hover:is([data-index], [data-nav-action]) {
   background: #e8eef8;
 }
 
-.sidebar [data-index].active {
+.sidebar :is([data-index], [data-nav-action]).active {
   color: #0f4fb6;
   background: #dce9ff;
   border-color: #bfd3f6;
@@ -6455,12 +6455,12 @@ body.ui-theme-nt .sidebar {
   padding: 14px 12px;
 }
 
-body.ui-theme-nt .sidebar [data-index] {
+body.ui-theme-nt .sidebar :is([data-index], [data-nav-action]) {
   border-radius: 8px;
   padding: 4px 7px;
 }
 
-body.ui-theme-nt .sidebar [data-index].active {
+body.ui-theme-nt .sidebar :is([data-index], [data-nav-action]).active {
   border-color: #9eb9ea;
   background: linear-gradient(90deg, #d5e4ff 0%, #edf3ff 100%);
   color: #0e3f87;
@@ -6659,7 +6659,7 @@ body.ui-theme-nt .nav-section-list {
   margin: 2px 0 4px;
 }
 
-body.ui-theme-nt .sidebar [data-index] {
+body.ui-theme-nt .sidebar :is([data-index], [data-nav-action]) {
   padding: 3px 6px;
 }
 

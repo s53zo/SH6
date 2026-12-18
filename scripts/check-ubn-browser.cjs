@@ -56,7 +56,9 @@ async function check(browser, design) {
   await ui.locator('[type=submit]').click();
   await ui.getByText('Exact', { exact: true }).waitFor();
   assert.match(await ui.locator('tbody').innerText(), /OP1A/);
-  await ui.locator('article select').selectOption('NIL');
+  await ui.getByRole('button', { name: 'NIL', exact: true }).click();
+  const operator = ui.getByRole('combobox', { name: 'Operator', exact: true });
+  await operator.selectOption('OP1A');
   assert.equal(await ui.locator('img').count(), 0);
   const search = ui.locator('article input');
   await search.fill('DX1A');
@@ -101,6 +103,35 @@ async function check(browser, design) {
   assert.equal(await slot.inputValue(), '');
   await ui.locator('[type=reset]').click();
   assert.equal(await slot.inputValue(), 'A');
+  if (design === 'analytics') {
+    // One matched error followed by 1,000 unmatched errors of a second type.
+    const extra = Array.from(
+      { length: 1000 },
+      (_, i) => '14001 CW 2025-11-29 1201 N0TEST 04 K' + i + 'ZZ 27'
+    ).join('\n');
+    await ui.locator('[name=source]').selectOption('paste');
+    await ui.locator('textarea').fill(report + '\n*** Incorrect Calls ***\n' + extra);
+    await ui.locator('[type=submit]').click();
+    const rows = ui.locator('tbody tr');
+    assert.equal(await rows.count(), 1000);
+    await ui.locator('[data-step="1"]').click();
+    assert.equal(await rows.count(), 1);
+    await operator.selectOption('OP2B');
+    assert.equal(await rows.count(), 1);
+    assert.match(await rows.innerText(), /DX1A/);
+    await ui.getByRole('group', { name: 'Error type' }).getByText('Call', { exact: true }).click();
+    assert.equal(await rows.count(), 0);
+    await operator.selectOption('unassigned');
+    assert.equal(await rows.count(), 1000);
+    await search.fill('K999ZZ');
+    assert.equal(await rows.count(), 1);
+    await ui.getByRole('button', { name: 'All errors' }).click();
+    assert.equal(await rows.count(), 1);
+    await search.fill('');
+    await operator.selectOption('');
+    assert.equal(await rows.count(), 1000);
+    assert.equal(await ui.locator('[data-step="1"]').count(), 1);
+  }
   assert.deepEqual(errors, []);
   await page.close();
   console.log(design, 'passed');

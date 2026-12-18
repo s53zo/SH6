@@ -496,7 +496,7 @@ body.studio .app-layout-shell .content {
   font: 500 12px var(--face);
   margin-right: 6px;
 }
-.studio #bandRibbon .band-pill,
+.studio :is(#bandRibbon, #ubn .ubn-types) .band-pill,
 .studio #radioFilterRibbon .radio-pill {
   font: 550 12px var(--face);
   padding: 5px 10px;
@@ -507,12 +507,12 @@ body.studio .app-layout-shell .content {
   margin: 0;
   cursor: pointer;
 }
-.studio #bandRibbon .band-pill.active,
+.studio :is(#bandRibbon, #ubn .ubn-types) .band-pill.active,
 .studio #radioFilterRibbon .radio-pill.active {
   color: var(--accent);
   background: var(--tint);
 }
-.studio #bandRibbon .band-pill:hover,
+.studio :is(#bandRibbon, #ubn .ubn-types) .band-pill:hover,
 .studio #radioFilterRibbon .radio-pill:hover {
   border-color: var(--line);
 }
@@ -1302,7 +1302,7 @@ body.studio .app-layout-shell .content {
     width: 100%;
     flex-wrap: wrap;
   }
-  .studio #bandRibbon .band-pill {
+  .studio :is(#bandRibbon, #ubn .ubn-types) .band-pill {
     padding: 6px;
   }
   .studio #radioFilterRibbon {
@@ -1449,7 +1449,7 @@ body[data-look='classic'] .studio-scrim {
     & :is(.band-label, .radio-filter-label) {
       padding-inline-start: 9px;
     }
-    & #bandRibbon .band-pill,
+    & :is(#bandRibbon, #ubn .ubn-types) .band-pill,
     & #radioFilterRibbon .radio-pill {
       border-radius: 9px;
     }

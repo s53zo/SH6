@@ -32,13 +32,32 @@ function render(root, report) {
   filter.type = 'search';
   filter.placeholder = 'Search errors…';
   filter.setAttribute('aria-label', 'Search errors');
-  const type = element('select', '');
-  type.setAttribute('aria-label', 'Error type');
-  type.add(new Option('All errors', ''));
-  for (const name of new Set(report.rows.map((x) => x.type))) type.add(new Option(name, name));
+  const types = element('div', '');
+  types.className = 'ubn-types';
+  types.setAttribute('role', 'group');
+  types.setAttribute('aria-label', 'Error type');
+  let selectedType = '';
+  for (const name of ['', ...new Set(report.rows.map((row) => row.type))]) {
+    const button = element('button', name || 'All errors');
+    button.type = 'button';
+    button.className = 'band-pill';
+    button.value = name;
+    button.onclick = () => {
+      selectedType = name;
+      draw();
+    };
+    types.append(button);
+  }
+  const operator = element('select', '');
+  operator.setAttribute('aria-label', 'Operator');
+  operator.add(new Option('All operators', ''));
+  const operators = [...new Set(report.rows.map((row) => row.operator).filter(Boolean))].sort();
+  for (const call of operators) operator.add(new Option(call, call));
+  if (report.rows.some((row) => !row.operator)) operator.add(new Option('Unassigned', 'unassigned'));
   const content = element('section', '');
-  toolbar.append(type, filter);
-  root.append(toolbar, content);
+  if (operators.length) toolbar.append(operator);
+  toolbar.append(filter);
+  root.append(types, toolbar, content);
   const columns = [
     ['Error', (x) => x.type],
     ['Call', (x) => x.call],
@@ -58,10 +77,16 @@ function render(root, report) {
     })
   );
   function draw() {
+    for (const button of types.children) {
+      const active = selectedType === button.value;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    }
     const query = filter.value.trim().toUpperCase();
     const rows = report.rows.filter(
       (row) =>
-        (!type.value || row.type === type.value) &&
+        (!selectedType || row.type === selectedType) &&
+        (!operator.value || (row.operator || 'unassigned') === operator.value) &&
         (!query ||
           columns.some(([, read]) =>
             String(read(row) ?? '')
@@ -69,7 +94,7 @@ function render(root, report) {
               .includes(query)
           ))
     );
-    const display = createDisplay();
+    const display = createDisplay(1000);
     content.innerHTML = display.table(
       columns.map(([label]) => label),
       rows,
@@ -78,7 +103,7 @@ function render(root, report) {
     );
     display.mount(content);
   }
-  type.onchange = filter.oninput = draw;
+  operator.onchange = filter.oninput = draw;
   draw();
 }
 async function readFile(file) {

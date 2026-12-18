@@ -29,6 +29,17 @@
   gap: 0.8rem;
   margin-bottom: 0.8rem;
 }
+#ubn .ubn-types {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+#ubn .ubn-types button {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
 #ubn .ubn-toolbar {
   display: flex;
   gap: 0.5rem;

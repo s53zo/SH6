@@ -7263,7 +7263,7 @@ sh6-propagation button {
 }
 
 /* Advanced Test Analysis */
-body:has(#viewContainer [data-advanced]) :is(#bandRibbon, #radioFilterRibbon) {
+body:has(#viewContainer :is([data-advanced], [data-ubn-report])) :is(#bandRibbon, #radioFilterRibbon) {
   display: none !important;
 }
 .advanced-report,

@@ -148,3 +148,20 @@ test('full annotated reports provide their own band and hourly denominators', ()
   assert.equal(band.matched, 1);
   assert.equal(r.embedded, true);
 });
+
+test('inline UBN keeps QSO and QTC errors only and preserves unmatched errors', () => {
+  const report = parseReport(cq);
+  report.rows.push(
+    { group: 'Error', type: 'Exchange', call: 'DX2B', band: '20m', time: '1201' },
+    { group: 'QTC', type: 'QTC time' },
+    ...['Credit', 'Duplicate', 'Review', 'Unconfirmed'].map((group) => ({ group, type: group }))
+  );
+  const result = analyse(report, [{ ...q, qsoNumber: 42 }], [], { errorsOnly: true });
+  assert.deepEqual(
+    result.rows.map((row) => row.type),
+    ['NIL', 'Exchange', 'QTC time']
+  );
+  assert.equal(result.rows[0].q.qsoNumber, 42);
+  assert.equal(result.rows[1].status, 'Unmatched');
+  assert.equal(result.totals, undefined);
+});

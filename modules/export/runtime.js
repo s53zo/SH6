@@ -31,7 +31,7 @@ export function createExportRuntime(deps = {}) {
     escapeAttr
   } = deps;
 
-  const EXPORT_EXCLUDE_IDS = new Set(['load_logs', 'export']);
+  const EXPORT_EXCLUDE_IDS = new Set(['load_logs', 'export', 'ubn']);
   const canExport = id => !EXPORT_EXCLUDE_IDS.has(id) && !id.startsWith('advanced_');
 
   function getStateSafe() {

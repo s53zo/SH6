@@ -111,7 +111,7 @@ export function createReportDesign(api) {
         animate(target, { opacity: [0.55, 1] }, { duration: 0.24, delay: i * 0.035 })
       );
     }
-    if (['main', 'load_logs', 'sh6_info', 'session', 'map_view'].includes(reportId)) return reset();
+    if (['main', 'load_logs', 'sh6_info', 'session', 'ubn', 'map_view'].includes(reportId)) return reset();
     const entries = api.activityLogs(reportId);
     if (!entries.length) return reset();
     const data = timeline(entries);

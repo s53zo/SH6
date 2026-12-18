@@ -79,6 +79,7 @@
     { id: 'charts_beam_heading', title: 'Beam heading' },
     { id: 'charts_beam_heading_by_hour', title: 'Beam heading by hour' },
     { id: 'comments', title: 'Comments' },
+    { id: 'ubn', title: 'UBN - Log checking report' },
     { id: 'spots', title: 'Spots' },
     { id: 'rbn_spots', title: 'RBN spots' },
     { id: 'rbn_compare_signal', title: 'RBN compare signal' },
@@ -102,10 +103,7 @@
     { id: 'rate_time', title: 'Rates & Time', openByDefault: true },
     { id: 'qtc_performance', title: 'QTC Performance', openByDefault: true },
     { id: 'geo_analysis', title: 'Geography', openByDefault: true },
-    {
-      id: 'quality_review', title: 'Quality & Review', openByDefault: false,
-      actions: [{ id: 'ubnOpen', title: 'UBN - Log checking report', activate: openUbnWorkspace }]
-    },
+    { id: 'quality_review', title: 'Quality & Review', openByDefault: false },
     { id: 'maps_charts', title: 'Maps & Charts', openByDefault: false },
     { id: 'spots_coach', title: 'Spots & Coach', openByDefault: true },
     { id: 'advanced_test', title: 'Advanced Test Analysis', openByDefault: false },
@@ -178,6 +176,7 @@
     cqww_ms_audit: 'quality_review',
     log_integrity_review: 'quality_review',
     comments: 'quality_review',
+    ubn: 'quality_review',
 
     charts_top_10_countries: 'maps_charts',
     charts_qs_by_band: 'maps_charts',
@@ -1434,7 +1433,8 @@
     const banner = document.getElementById('activeReportFilters');
     if (!banner || !sessionCodec) return;
     // Advanced reports read full logs and expose their own independent controls.
-    const descriptions = reports[state.activeIndex]?.id?.startsWith('advanced_')
+    const currentId = reports[state.activeIndex]?.id;
+    const descriptions = currentId === 'ubn' || currentId?.startsWith('advanced_')
       ? []
       : sessionCodec.filterDescriptions();
     banner.hidden = descriptions.length === 0;
@@ -3707,11 +3707,18 @@
     return 'Only positive-point, non-dupe QSOs earn multipliers.';
   }
 
-  async function openUbnWorkspace() {
-    const { openWorkspace } = await import('./modules/ubn/workspace.js?v=6.12.0');
-    openWorkspace(getLoadedCompareSlots().map(({ id, slot }) => ({
-      id, qsos: slot.qsoData.qsos
-    })), text => getAnalysisCore().parseLogFile(text, 'operators.adi').qsos);
+  async function mountUbnReport(host) {
+    try {
+      const { mountReport } = await import('./modules/ubn/workspace.js?v=6.12.0');
+      if (!host.isConnected) return;
+      const slots = getLoadedCompareSlots().map(({ id, slot }) => ({
+        id, qsos: (slot.fullQsoData || slot.qsoData).qsos
+      }));
+      mountReport(host, slots, text => getAnalysisCore().parseLogFile(text, 'operators.adi').qsos);
+    } catch (error) {
+      host.textContent = 'Could not load the UBN report. Select it again to retry.';
+      console.error('UBN report unavailable', error);
+    }
   }
 
   function getLoadedCompareSlots() {
@@ -7389,13 +7396,13 @@
   }
 
   function shouldRadioFilterReport(reportId) {
-    if (reportId?.startsWith('advanced_')) return false;
+    if (reportId === 'ubn' || reportId?.startsWith('advanced_')) return false;
     const baseId = String(reportId || '').split('::')[0];
     return !new Set(['load_logs', 'raw_log', 'comments', 'sh6_info', 'session', 'export', ...RADIO_REPORT_IDS]).has(baseId);
   }
 
   function shouldBandFilterControls(reportId) {
-    if (reportId?.startsWith('advanced_')) return false;
+    if (reportId === 'ubn' || reportId?.startsWith('advanced_')) return false;
     const baseId = String(reportId || '').split('::')[0];
     const excluded = new Set([
       'kmz_files',
@@ -16485,6 +16492,7 @@
   }
 
   function renderReportContent(report) {
+    if (report.id === 'ubn') return '<div data-ubn-report>Loading log checking report…</div>';
     if (report.id.startsWith('advanced_')) return showAdvancedReport(report.id);
     if (report.id === 'cqww_ms_audit') return renderCqwwMsAudit();
     if (report.id === 'log_integrity_review') return renderIntegrityReview();
@@ -16573,6 +16581,7 @@
   }
 
   function bindReportInteractions(reportId) {
+    if (reportId === 'ubn') mountUbnReport(dom.viewContainer.querySelector('[data-ubn-report]'));
     if (reportId !== 'competitor_coach') state.competitorTarget = null;
     advancedRuntime?.bind(dom.viewContainer, reportId);
     designPreview?.bind(reportId);

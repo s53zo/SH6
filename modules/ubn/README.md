@@ -1,15 +1,15 @@
 # SH6 log checking reports
 
-Open **Quality & Review → UBN - Log checking report** in the sidebar. Choose a report file or paste the complete organizer text. Optionally select a loaded log A–D and attach a contest-only ADIF export. Change an attachment and analyse again to refresh the results. Close retains the workspace in memory. Clear all removes the attachments and results. The workspace does not write reports to SH6 storage, permalinks or exports.
+Open **Quality & Review → UBN - Log checking report** in the sidebar. Choose a report file or paste the complete organizer text. Optionally select a loaded log A–D and attach a contest-only ADIF export. Change an attachment and analyse again to refresh the results. The report opens in the main report area. Leaving the report retains your current import in this tab. Clear all removes the attachments and results. The workspace does not write reports to SH6 storage, permalinks or exports.
 
 ## Reading the results
 
-- The overview shows organizer figures where present. Raw, claimed and final scores can differ. The score loss uses raw minus final. Unavailable figures are omitted.
+- The import form collapses after analysis. Expand it to load another report or clear the current one.
 - The parser supports the sampled CQ WW, RRTC, WAG, WAE, UKEICC, UBA and UA9QCQ layouts. Organizer changes may need new fixtures. CQ error counts and full contact list lengths are checked when the report provides them. A matching count does not validate every field.
-- Select an entry group to search details. Reverse reports, credited uniques, duplicates, QTC errors and lost multiplier entries are separate from primary errors. One QSO can have multiple findings. QTCs and reverse reports are not attributed to an operator.
+- Search or filter QSO and QTC errors by type. The table excludes credited uniques, reverse reports, separate multiplier losses and ordinary duplicates. One QSO can have multiple errors. Unmatched errors remain visible. QTCs have no operator attribution.
 - The selected log is authoritative when present. ADIF metadata is joined on a unique same-minute match. Otherwise ADIF can supply the contacts directly. Full RRTC, UKEICC and UA9QCQ reports can supply contacts without a separate log.
 - Matching requires call and band, plus mode when given. A unique match within two minutes is probable. Without a date only a unique same UTC minute is considered, also probable. Conflicts are left unattributed. DARC reports may omit dates and station identity, so check the log yourself.
-- The operator, band, radio and hourly breakdowns count distinct affected contacts over all loaded QSOs, including duplicates. This share can differ from the official error rate. Missing operator fields are never inferred from the station callsign. Radio, logging station and run status depend on logger fields.
+- Matched contacts show the QSO number, operator and radio when available. Missing operator fields are never inferred from the station callsign.
 - Add a format by registering its detector in parser.js and a reader in parsers/. Keep private samples outside the repository. Add invented examples to tests/ubn.test.mjs.
 
 ## Optional public links

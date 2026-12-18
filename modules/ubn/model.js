@@ -60,7 +60,7 @@ function checkStation(report, qsos) {
   if (dates.size && qsos.length && !qsos.some((q) => Number.isFinite(q.ts) && dates.has(stamp(q).date)))
     throw Error('Contest dates do not overlap. Check the report and log year.');
 }
-export function analyse(report, log = [], adif = []) {
+export function analyse(report, log = [], adif = [], { errorsOnly = false } = {}) {
   checkStation(report, log);
   checkStation(report, adif);
   if (log.length && adif.length) checkStation({ call: station(log[0]), rows: [] }, adif);
@@ -83,11 +83,15 @@ export function analyse(report, log = [], adif = []) {
       return { ...q, ...attrs };
     });
   const find = index(qsos);
-  const rows = report.rows.map((row) => {
+  const findings = errorsOnly
+    ? report.rows.filter((row) => ['Error', 'QTC'].includes(row.group))
+    : report.rows;
+  const rows = findings.map((row) => {
     if (!qsos.length || ['QTC', 'Reverse'].includes(row.group) || !row.time) return { ...row, status: '—' };
     const { q, status } = find(row);
     return { ...row, status, q, operator: q?.operator, radio: q?.radio };
   });
+  if (errorsOnly) return { ...report, rows, loaded: qsos.length };
   const totals = [];
   for (const dimension of ['operator', 'band', 'radio', 'station', 'style', 'time', 'operatorBand']) {
     const groups = new Map();

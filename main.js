@@ -102,7 +102,10 @@
     { id: 'rate_time', title: 'Rates & Time', openByDefault: true },
     { id: 'qtc_performance', title: 'QTC Performance', openByDefault: true },
     { id: 'geo_analysis', title: 'Geography', openByDefault: true },
-    { id: 'quality_review', title: 'Quality & Review', openByDefault: false },
+    {
+      id: 'quality_review', title: 'Quality & Review', openByDefault: false,
+      actions: [{ id: 'ubnOpen', title: 'Log checking report (UBN)', activate: openUbnWorkspace }]
+    },
     { id: 'maps_charts', title: 'Maps & Charts', openByDefault: false },
     { id: 'spots_coach', title: 'Spots & Coach', openByDefault: true },
     { id: 'advanced_test', title: 'Advanced Test Analysis', openByDefault: false },
@@ -3704,12 +3707,12 @@
     return 'Only positive-point, non-dupe QSOs earn multipliers.';
   }
 
-  document.getElementById('ubnOpen')?.addEventListener('click', async () => {
+  async function openUbnWorkspace() {
     const { openWorkspace } = await import('./modules/ubn/workspace.js?v=6.11.6');
     openWorkspace(getLoadedCompareSlots().map(({ id, slot }) => ({
       id, qsos: slot.qsoData.qsos
     })), text => getAnalysisCore().parseLogFile(text, 'operators.adi').qsos);
-  });
+  }
 
   function getLoadedCompareSlots() {
     return getActiveCompareSlots().filter((entry) => entry.slot && entry.slot.qsoData && !entry.slot.skipped);

@@ -1,6 +1,6 @@
 # SH6 log checking reports
 
-Open **Log checking report (UBN)** in the sidebar. Choose a report file or paste the complete organizer text. Optionally select a loaded log A–D and attach a contest-only ADIF export. Change an attachment and analyse again to refresh the results. Close retains the workspace in memory. Clear all removes the attachments and results. The workspace does not write reports to SH6 storage, permalinks or exports.
+Open **Quality & Review → Log checking report (UBN)** in the sidebar. Choose a report file or paste the complete organizer text. Optionally select a loaded log A–D and attach a contest-only ADIF export. Change an attachment and analyse again to refresh the results. Close retains the workspace in memory. Clear all removes the attachments and results. The workspace does not write reports to SH6 storage, permalinks or exports.
 
 ## Reading the results
 

@@ -133,7 +133,7 @@ export function createNavigationRuntime(deps = {}) {
     const rawValue = String(rawTerm || '').trim();
     const term = rawValue.toLowerCase();
     state.navSearch = term;
-    const navNodes = Array.from(dom.navList.querySelectorAll('[data-index]'));
+    const navNodes = Array.from(dom.navList.querySelectorAll('[data-index], [data-nav-action]'));
     navNodes.forEach((el) => {
       const text = String(el.dataset.searchText || el.textContent || '').trim().toLowerCase();
       const visible = !term || text.includes(term);
@@ -150,7 +150,7 @@ export function createNavigationRuntime(deps = {}) {
 
     const sectionItems = Array.from(dom.navList.querySelectorAll('.nav-section-item'));
     sectionItems.forEach((item) => {
-      const visibleNodes = item.querySelectorAll('[data-index]:not(.nav-hidden)');
+      const visibleNodes = item.querySelectorAll('[data-index]:not(.nav-hidden), [data-nav-action]:not(.nav-hidden)');
       const visible = visibleNodes.length > 0;
       item.classList.toggle('nav-hidden', !visible);
       const sectionDetails = item.querySelector('.nav-section');
@@ -496,7 +496,7 @@ export function createNavigationRuntime(deps = {}) {
 
     sections.forEach((section, sectionIndex) => {
       const bucket = sectionMap.get(section.id);
-      if (!bucket?.items?.length) return;
+      if (!bucket?.items?.length && !section.actions?.length) return;
       const wrapper = document.createElement('li');
       wrapper.classList.add('nav-section-item');
       const details = document.createElement('details');
@@ -532,6 +532,17 @@ export function createNavigationRuntime(deps = {}) {
         }
         sectionList.appendChild(makeNavItem(report, index, report.title, 'mli'));
       });
+      for (const action of section.actions || []) {
+        const li = document.createElement('li');
+        li.classList.add('mli');
+        li.id = action.id;
+        li.dataset.navAction = action.id;
+        li.setAttribute('aria-haspopup', 'dialog');
+        appendNavItemContent(li, action, action.title);
+        li.addEventListener('click', action.activate);
+        bindKeyboardActivation(li, action.activate);
+        sectionList.appendChild(li);
+      }
       details.appendChild(sectionList);
       wrapper.appendChild(details);
       dom.navList.appendChild(wrapper);

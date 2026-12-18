@@ -1,11 +1,3 @@
-#ubnOpen {
-  width: 100%;
-  margin: 0 0 12px;
-  padding: 10px 6px;
-  border-radius: 8px;
-  font-weight: 600;
-  cursor: pointer;
-}
 #ubn {
   width: min(1080px, 94vw);
   max-height: 90dvh;
@@ -70,14 +62,12 @@
   cursor: pointer;
   background: #edf3fa;
 }
-#ubn button[type='submit'],
-#ubnOpen {
+#ubn button[type='submit'] {
   color: white;
   background: #155da0;
   border: 1px solid #155da0;
 }
-#ubn button:hover,
-#ubnOpen:hover {
+#ubn button:hover {
   filter: brightness(0.93);
 }
 .ubn-fields {

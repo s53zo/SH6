@@ -21,6 +21,9 @@ async function check(browser, design) {
   const url = new URL(base);
   url.searchParams.set('design', design);
   await page.goto(url.href, { waitUntil: 'domcontentloaded' });
+  const quality = page.locator('.nav-section').filter({ hasText: 'Quality & Review' });
+  assert.equal(await quality.locator('#ubnOpen').count(), 1);
+  await quality.locator('.nav-section-summary').click();
   await page.click('#ubnOpen');
   const ui = page.locator('#ubn');
   await ui.locator('[name=source]').selectOption('paste');

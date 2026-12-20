@@ -7525,3 +7525,22 @@ body:has(#viewContainer :is([data-advanced], [data-ubn-report])) :is(#bandRibbon
 .guide-callsign .guide-arrow {
   flex-basis: min(42%, 6.5rem);
 }
+
+/* Keep the country, QSO total and distinct calls together in narrow log panels. */
+[data-retained-root="countries"] .compare-scroll {
+  container-type: inline-size;
+}
+@container (max-width: 300px) {
+  [data-retained-root="countries"] .compare-scroll tr:first-child.thc > th:first-child,
+  [data-retained-root="countries"] .compare-scroll tr:is(.td0, .td1) > td:first-child {
+    display: none;
+  }
+}
+@container (max-width: 370px) {
+  [data-retained-root="countries"] .compare-scroll table.mtc :is(td, th) {
+    padding-inline: 3px !important;
+  }
+}
+[data-country-calls] .adv-scroll td:nth-child(2) {
+  text-align: left;
+}

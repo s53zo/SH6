@@ -15636,8 +15636,37 @@
     return `${focusControls}${renderComparePanels(entries, htmlBlocks, reportKey, options)}`;
   }
 
+  const countryComparison = { enabled: false, pair: [], search: '' };
+
+  async function bindCountryComparison(host) {
+    try {
+      const { mount } = await import('./modules/reports/country-calls.js?v=6.12.0');
+      if (!host.isConnected) return;
+      const logs = getFilteredCompareSnapshots('countries')
+        .filter(entry => entry.ready)
+        .map(({ id, snapshot }) => ({
+          id, qsos: snapshot.qsoData.qsos, summaries: snapshot.derived.countrySummary,
+          station: snapshot.derived.contestMeta?.stationCallsign,
+          year: Number.isFinite(snapshot.derived.timeRange?.minTs)
+            ? new Date(snapshot.derived.timeRange.minTs).getUTCFullYear() : ''
+        }));
+      mount(host, logs, countryComparison);
+    } catch (error) {
+      host.textContent = 'Could not load callsign comparison. Select Compare callsigns to retry.';
+      console.error('Country comparison unavailable', error);
+    }
+  }
+
   function renderCountriesCompareAligned() {
     const slots = getFilteredCompareSnapshots('countries');
+    const canCompare = !integrityStaticDepth && slots.filter(entry => entry.ready).length >= 2;
+    const controls = canCompare ? `<div class="chart-mode-controls no-print" role="group" aria-label="Countries view">
+      ${['By log', 'Compare callsigns'].map((label, index) => {
+        const active = countryComparison.enabled === Boolean(index);
+        return `<button type="button" class="chart-mode-btn${active ? ' active' : ''}" data-country-view="${index}" aria-pressed="${active}">${label}</button>`;
+      }).join('')}
+    </div>` : '';
+    if (canCompare && countryComparison.enabled) return controls + '<section data-country-calls>Comparing callsigns…</section>';
     const lists = slots.map((entry) => buildCountryListFromDerived(entry.snapshot.derived));
     const list = mergeListsMany(mergeCountryLists, lists);
     const htmlBlocks = slots.map((entry) => (
@@ -15645,7 +15674,7 @@
         ? withStaticVirtualTableRender(() => countriesTable(entry.snapshot, entry.id, list))
         : `<p>No ${entry.label} loaded.</p>`
     ));
-    return renderComparePanels(slots, htmlBlocks, 'countries');
+    return controls + renderComparePanels(slots, htmlBlocks, 'countries');
   }
 
   function renderContinentsCompareAligned() {
@@ -16581,6 +16610,8 @@
   }
 
   function bindReportInteractions(reportId) {
+    const countryHost = dom.viewContainer.querySelector('[data-country-calls]');
+    if (countryHost) bindCountryComparison(countryHost);
     if (reportId === 'ubn') mountUbnReport(dom.viewContainer.querySelector('[data-ubn-report]'));
     if (reportId !== 'competitor_coach') state.competitorTarget = null;
     advancedRuntime?.bind(dom.viewContainer, reportId);
@@ -16657,6 +16688,11 @@
     chartModeButtons.forEach((btn) => {
       btn.addEventListener('click', (evt) => {
         evt.preventDefault();
+        if (btn.dataset.countryView != null) {
+          countryComparison.enabled = btn.dataset.countryView === '1';
+          renderActiveReport();
+          return;
+        }
         if (btn.dataset.chartLayout) {
           if (state.comparisonChartLayout !== btn.dataset.chartLayout) {
             state.comparisonChartLayout = btn.dataset.chartLayout;

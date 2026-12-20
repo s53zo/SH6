@@ -19,15 +19,17 @@
         <th rowspan="2">#</th>
         <th rowspan="2">Cont.</th>
         <th colspan="2" rowspan="2">Country</th>
+        <th rowspan="2" title="All QSOs">All</th>
+        <th rowspan="2" title="Distinct callsigns in this log">Unique</th>
         <th rowspan="2">Distance, km</th>
-        <th colspan="${bands.length + 6}">QSOs</th>
+        <th colspan="${bands.length + 4}">QSOs</th>
         <th rowspan="2">Bands</th>
         <th rowspan="2">Map</th>
       </tr>
       <tr class="thc">
         <th>CW</th><th>DIG</th><th>SSB</th>
         ${bands.map((band) => `<th>${escapeHtml(formatBandLabel(band))}</th>`).join('')}
-        <th>All</th><th>Unique</th><th>%</th>
+        <th>%</th>
       </tr>`;
     const rows = countries.map((info, index) => {
       const row = summary.get(info.country);
@@ -47,13 +49,13 @@
         <td class="${continentClass(continent)}">${escapeHtml(continent)}</td>
         <td>${escapeHtml(prefix)}</td>
         <td class="tl">${row ? `<a href="#" class="log-country" data-country="${country}">${label}</a>` : label}</td>
+        ${cell(row?.qsos)}
+        <td>${row?.uniques ? `<a href="#" class="log-country-unique" data-country="${country}">${formatNumberSh6(row.uniques)}</a>` : ''}</td>
         <td>${row?.distanceAvg ? formatNumberSh6(row.distanceAvg.toFixed(0)) : ''}</td>
         ${cell(row?.cw, '', 'CW')}
         ${cell(row?.digital, '', 'Digital')}
         ${cell(row?.phone, '', 'Phone')}
         ${bands.map((band) => cell(row?.bandCounts.get(band), band)).join('')}
-        ${cell(row?.qsos)}
-        <td>${row?.uniques ? `<a href="#" class="log-country-unique" data-country="${country}">${formatNumberSh6(row.uniques)}</a>` : ''}</td>
         <td><i>${percent}</i></td>
         <td class="q${Math.min(6, Math.max(1, worked))}">${worked || ''}</td>
         <td class="tac">${row ? `<a href="#" class="map-link" data-scope="country" data-key="${country}">map</a>` : ''}</td>

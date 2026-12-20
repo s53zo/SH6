@@ -110,8 +110,8 @@ const layouts = {
     summary: 'countrySummary',
     key: 3,
     names: ['Suriname', 'Slovenia'],
-    columns: { CW: 5, DIG: 6, SSB: 7, '20m': 8, '15m': 9, All: 10 },
-    headers: ['CW', 'DIG', 'SSB', '20m', '15m', 'All', 'Unique', '%']
+    columns: { CW: 7, DIG: 8, SSB: 9, '20m': 10, '15m': 11, All: 4 },
+    headers: ['CW', 'DIG', 'SSB', '20m', '15m', '%']
   },
   Continents: {
     id: 'continents',
@@ -319,7 +319,7 @@ export async function run(title) {
     verifyExport(rows, layout, 'A');
     if (title === 'Countries') {
       equal(
-        rows.filter((row) => row.cells[11]).map((row) => row.cells[11].textContent.trim()),
+        rows.filter((row) => row.cells[5]).map((row) => row.cells[5].textContent.trim()),
         ['3', '1']
       );
       await report('Log');
@@ -337,6 +337,19 @@ export async function run(title) {
       verifyExport(exported.filter(row => row.closest('[data-report-slot]')?.dataset.reportSlot === id), layout, id);
     }
     await report(title);
+    if (title === 'Countries') {
+      step = 'shared callsigns and source counts';
+      one('[data-country-view="1"]').click();
+      const shared = await wait(() => all('[data-country-results] tbody tr').find(row => row.cells[1].textContent === 'Suriname'));
+      equal([...shared.cells].slice(2).map(cell => cell.textContent), ['3','3','0','3','0','3']);
+      shared.cells[5].querySelector('button').click();
+      equal(all('.adv-dialog tbody tr').map(row => [...row.cells].map(cell => cell.textContent)), [
+        ['PZ5DX','2','1'], ['PZ5DX/P','1','1'], ['PZ5TW','1','1']
+      ]);
+      one('.adv-dialog').close();
+      one('[data-country-view="0"]').click();
+      await wait(() => rowFor('A', 'Suriname', true));
+    }
     step = 'selected 20m band in B';
     one('.band-pill[data-band="20M"]').click();
     await report(title);

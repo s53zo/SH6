@@ -1,4 +1,4 @@
-import { createDisplay, escape, number, select } from '../advanced/display.js?v=6.12.0';
+import { createDisplay, escape, number, select } from '../advanced/display.js?v=6.12.1';
 
 // Use the same projected QSOs and exact logged calls as the Countries report.
 // Index only the two selected logs. A repeat adds a QSO, never another station.
@@ -69,7 +69,7 @@ export function mount(host, logs, settings) {
   ]);
   const labels = [a, b].map((log, i) =>
     logs.length > 2
-      ? select(String(i), i ? 'and' : 'Compare', options, log.id)
+      ? select(String(i), i ? 'Second log' : 'First log', options, log.id)
       : '<strong>' + escape(options.find(([id]) => id === log.id)[1]) + '</strong>'
   );
   host.innerHTML = `<div class="adv-controls">${labels.join(' ')}

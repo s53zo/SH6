@@ -1,4 +1,4 @@
-import { field, count, add, band } from './common.js?v=6.12.0';
+import { field, count, add, band } from './common.js?v=6.12.1';
 function cq(r, s) {
   r.call = field(s, /^Call:\s*(\S+)/im);
   r.title = field(s, /^Contest:\s*(.+)/im);

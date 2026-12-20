@@ -2,6 +2,11 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.12.1 (2026-12-20)
+
+- In Geography → Countries, All and Unique now appear beside the country name.
+- Choose Compare callsigns to see which callsigns appear in one log, both logs or either log for each country. Select a count to see the callsigns and QSO counts per log. The comparison follows the selected filters and preserves portable callsigns.
+
 ## v6.12.0 (2026-12-18)
 
 - Add UBN - Log checking report under Quality & Review for CQ, RRTC, WAG, WAE, UKEICC, UBA and UA9QCQ reports.

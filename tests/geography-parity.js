@@ -339,16 +339,20 @@ export async function run(title) {
     await report(title);
     if (title === 'Countries') {
       step = 'shared callsigns and source counts';
+      one('[data-country-view="1"]').focus();
       one('[data-country-view="1"]').click();
       const shared = await wait(() => all('[data-country-results] tbody tr').find(row => row.cells[1].textContent === 'Suriname'));
+      equal(frame.contentDocument.activeElement?.dataset.countryView, '1');
       equal([...shared.cells].slice(2).map(cell => cell.textContent), ['3','3','0','3','0','3']);
       shared.cells[5].querySelector('button').click();
       equal(all('.adv-dialog tbody tr').map(row => [...row.cells].map(cell => cell.textContent)), [
         ['PZ5DX','2','1'], ['PZ5DX/P','1','1'], ['PZ5TW','1','1']
       ]);
       one('.adv-dialog').close();
+      one('[data-country-view="0"]').focus();
       one('[data-country-view="0"]').click();
       await wait(() => rowFor('A', 'Suriname', true));
+      equal(frame.contentDocument.activeElement?.dataset.countryView, '0');
     }
     step = 'selected 20m band in B';
     one('.band-pill[data-band="20M"]').click();

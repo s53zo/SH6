@@ -84,14 +84,41 @@ export function createArchiveClient(deps = {}) {
 
   async function downloadArchiveShard(shardUrls,cacheKey) {
     const SQL = await loadArchiveSqlJs();
-    const fetchUrls = typeof buildFetchUrls === 'function' ? buildFetchUrls(shardUrls) : shardUrls;
+    // Keep the original URL as the cache key and immediate fallback on each host.
+    const candidates = shardUrls.flatMap(url => {
+      if (typeof DecompressionStream !== 'function') return [url];
+      const gzipUrl = url.replace(/(logs_[0-9a-f]{2}\.sqlite)(?=[?#]|$)/i, '$1.gz');
+      return gzipUrl === url ? [url] : [gzipUrl, url];
+    });
+    const fetchUrls = typeof buildFetchUrls === 'function' ? buildFetchUrls(candidates) : candidates;
     let lastErr = null;
     for (const url of fetchUrls) {
       try {
         const response = await withTimeoutPromise(fetch(url, { cache: 'no-store' }), 20000, 'Archive shard download');
         if (!response.ok) throw new Error(`Shard download failed: HTTP ${response.status}`);
         const buffer = await withTimeoutPromise(response.arrayBuffer(), 20000, 'Archive shard read');
-        const db = new SQL.Database(new Uint8Array(buffer));
+        let bytes = new Uint8Array(buffer);
+        // Some hosts apply HTTP Content-Encoding and fetch already decoded the body.
+        const compressed = /\.sqlite\.gz(?:[?#]|$)/i.test(url) ||
+          (bytes[0] === 0x1f && bytes[1] === 0x8b);
+        if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
+          const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+          bytes = new Uint8Array(await withTimeoutPromise(
+            new Response(stream).arrayBuffer(), 20000, 'Archive shard decompression'));
+        }
+        const db = new SQL.Database(bytes);
+        if (compressed) {
+          // SQL.js may accept a malformed file until its first query. Validate before caching.
+          try {
+            db.exec('SELECT path,callsign,contest,year,mode,season,subcontest,detail FROM logs LIMIT 0');
+            if (db.exec('PRAGMA quick_check(1)')[0]?.values[0][0] !== 'ok') {
+              throw new Error('Invalid compressed archive shard');
+            }
+          } catch (error) {
+            db.close();
+            throw error;
+          }
+        }
         archiveShardDbCache.set(cacheKey, db);
         return db;
       } catch (err) {

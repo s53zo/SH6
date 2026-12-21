@@ -5,13 +5,24 @@
 const frame = document.querySelector('iframe');
 const win = frame.contentWindow;
 const doc = () => frame.contentDocument;
+const statusNode = document.querySelector('#status');
+const stage = name => { statusNode.dataset.stage = name; };
+const ready = () => doc()?.querySelector('#viewContainer')?.getAttribute('aria-busy') !== 'true';
+const framePaint = () => new Promise(resolve => win.requestAnimationFrame(resolve));
 async function wait(read) {
   const deadline = Date.now() + 30000;
   while (Date.now() < deadline) {
-    const value = read();
-    if (value) return value;
+    // Titles and summary counts can change before virtual rows and handlers settle.
+    // Re-query after paint so callers never click a row replaced in that frame.
+    if (ready() && read()) {
+      await framePaint();
+      await framePaint();
+      const value = ready() && read();
+      if (value) return value;
+    }
     await new Promise(resolve => setTimeout(resolve, 50));
   }
+  statusNode.dataset.timeout = 'true';
   throw Error('Timed out waiting for ' + read);
 }
 async function report(title) {
@@ -51,9 +62,13 @@ async function checkPeak(times, expected) {
   if (found.join() !== expected.join()) throw Error('Wrong peak contacts ' + found);
 }
 try {
+  stage('startup');
   await wait(() => win.SH6 && doc().querySelector('#viewTitle')?.textContent.trim() === 'Start');
+  stage('peak-unsorted');
   await checkPeak(['0201', '0200', '0001', '0202'], [1, 2, 4]);
+  stage('peak-descending');
   await checkPeak(['0202', '0201', '0200', '0001'], [1, 2, 3]);
+  stage('country-band');
   await load('A');
   const selector = '.log-country-filter[data-country^="Surinam" i][data-band="15M"]';
   await report('Countries');
@@ -65,10 +80,12 @@ try {
   await wait(() => doc().querySelector('[data-virtual-body="log"]')?.textContent.includes('PZ5TW'));
   const rows = [...doc().querySelectorAll('[data-virtual-body="log"] tr')].map(tr => tr.innerText);
   if (rows.filter(row => /PZ5DX|PZ5TW/.test(row)).length !== 2 || !rows.some(row => row.includes('PZ5DX'))) throw Error('Incorrect Suriname contacts');
+  stage('continent-mode');
   await report('Continents');
   (await wait(() => doc().querySelector('.log-continent[data-continent="SA"][data-mode="CW"]'))).click();
   await wait(() => doc().querySelector('#viewContainer').innerText.includes('of 4 QSOs'));
   doc().querySelector('[name="analysisModeNav"][value="dxer"]').click();
+  stage('country-month');
   await report('Countries by month');
   (await wait(() => doc().querySelector('.log-country-filter[data-country^="Surinam" i][data-month-of-year="11"]'))).click();
   await wait(() => doc().querySelector('#viewContainer').innerText.includes('of 3 QSOs'));
@@ -76,27 +93,40 @@ try {
   await wait(() => doc().querySelector('#viewContainer').innerText.includes('of 4 QSOs'));
   await report('Countries');
   (await wait(() => doc().querySelector('.log-country-unique[data-country^="Surinam" i]'))).click();
+  stage('unique-call');
   const exactCall = await wait(() => [...doc().querySelectorAll('a.log-call[data-call="PZ5DX"]')].find(el => el.textContent === '2'));
   const calls = exactCall.closest('table');
   const total = calls.querySelector('[aria-label="Sort by All"]');
+  stage('virtual-sort');
   total.focus();
   total.click();
-  await wait(() => calls.querySelector('a.log-call')?.dataset.call !== 'PZ5DX');
+  await wait(() => {
+    const first = calls.querySelector('a.log-call');
+    return first && first.dataset.call !== 'PZ5DX';
+  });
   total.click();
   await wait(() => calls.querySelector('a.log-call')?.dataset.call === 'PZ5DX');
   if (doc().activeElement !== total || total.closest('th').getAttribute('aria-sort') !== 'descending') {
     throw Error('Virtual sort lost focus or did not announce the total order');
   }
+  stage('exact-call');
   calls.querySelector('a.log-call[data-call="PZ5DX"]').click();
   await wait(() => doc().querySelector('#viewContainer').innerText.includes('of 2 QSOs'));
-  if (doc().querySelector('[data-virtual-body="log"]').textContent.includes('PZ5DX/P')) throw Error('Exact call included portable station');
+  const exactRows = await wait(() => {
+    const body = doc().querySelector('[data-virtual-body="log"]');
+    return body?.textContent.includes('PZ5DX') && body;
+  });
+  if (exactRows.textContent.includes('PZ5DX/P')) throw Error('Exact call included portable station');
   doc().querySelector('[name="analysisModeNav"][value="contester"]').click();
   doc().querySelector('[name="compareCount"][value="2"]').click();
+  stage('upload-B');
   await load('B');
   await report('Countries');
   (await wait(() => doc().querySelector('[data-report-slot="B"] ' + selector))).click();
+  stage('compare-country');
   await wait(() => /Log A: 0 QSOs.*Log B: 2 QSOs/.test(doc().querySelector('#viewContainer').innerText));
   if (!doc().querySelector('#logSearchInput').labels.length) throw Error('Log search has no accessible label');
+  stage('band-filter');
   const ribbon = band => doc().querySelector(`.band-pill[data-band="${band}"]`).click();
   const view = () => doc().querySelector('#viewContainer').innerText;
   ribbon('20M');
@@ -105,11 +135,13 @@ try {
   await wait(() => /Log A: 4 QSOs.*Log B: 4 QSOs/.test(view()));
   ribbon('20M');
   await wait(() => /Log A: 2 QSOs.*Log B: 2 QSOs/.test(view()));
+  stage('hour-sheet');
   await report('Qs by hour sheet');
   const hourTotals = '[data-report-slot="B"] .log-hour';
   await wait(() => doc().querySelector(hourTotals));
   const count = [...doc().querySelectorAll(hourTotals)].reduce((sum, el) => sum + Number(el.textContent), 0);
   if (count !== 2) throw Error('The comparison hour sheet ignored the selected 20m band');
+  stage('hour-alignment');
   const finalHour = id => [...doc().querySelectorAll(`[data-report-slot="${id}"] .log-hour`)]
     .find(el => Number(el.dataset.hour) === Date.UTC(2026, 11, 6, 14) / 3600000);
   const finalKey = id => finalHour(id)?.closest('tr')?.dataset.compareRowKey;
@@ -117,6 +149,7 @@ try {
   doc().querySelector(hourTotals).click();
   await wait(() => /Log A: 0 QSOs.*Log B: 1 QSOs/.test(view()));
   await report('Qs per station');
+  stage('station-single');
   const stationQsos = n => doc().querySelector(`[data-report-slot="B"] td:nth-child(4) .log-station-qso[data-min="${n}"]`);
   const single = await wait(() => stationQsos(1));
   if (single.textContent !== '2') throw Error('Expected two single-contact stations on 20m');
@@ -126,6 +159,7 @@ try {
   await wait(() => /Log A: 4 QSOs.*Log B: 4 QSOs/.test(view()));
   await report('Qs per station');
   // The earlier filtered analysis must leave the original cross-band call counts intact.
+  stage('station-sort');
   const pair = await wait(() => stationQsos(2));
   const table = pair.closest('table');
   const sort = table.querySelector('.sort-link');
@@ -134,11 +168,13 @@ try {
   if (sort.closest('th').getAttribute('aria-sort') !== 'descending' || table.querySelector('.log-station-qso').dataset.min !== '2') {
     throw Error('Static table sort did not move the pair to the top and announce descending order');
   }
+  stage('station-pair');
   pair.click();
   await wait(() => /Log A: 0 QSOs.*Log B: 2 QSOs/.test(view()));
   if (view().includes('PZ5DX/P') || view().includes('PZ5TW')) throw Error('Wrong two-contact station');
   doc().querySelector('#logClearFilters').click();
   await wait(() => /Log A: 4 QSOs.*Log B: 4 QSOs/.test(view()));
+  stage('callsign-sort');
   await report('All callsigns');
   const panel = id => doc().querySelector(`[data-virtual-table="all_callsigns::${id}"]`);
   const firstCall = id => panel(id)?.querySelector('a.log-call')?.dataset.call;
@@ -150,7 +186,11 @@ try {
   await wait(() => firstCall('B') === 'PZ5DX');
   document.querySelector('#status').textContent = 'PASS';
 } catch (error) {
-  document.querySelector('#status').textContent = 'FAIL';
+  // Only expose source coordinates to CI, never the stack or fixture text.
+  const lines = [...String(error.stack).matchAll(/report-log-drilldown-smoke\.html:(\d+)/g)];
+  const location = lines[statusNode.dataset.timeout ? 1 : 0];
+  if (location) statusNode.dataset.line = location[1];
+  statusNode.textContent = 'FAIL';
   document.querySelector('#result').textContent = error.stack;
 }
 </script></html>

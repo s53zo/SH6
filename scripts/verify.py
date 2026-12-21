@@ -49,6 +49,11 @@ def run(label, *command, **environment):
     if label.startswith("browser"):
         entry["pages"] = [line for line in data.splitlines()
                           if line.startswith(("PASS ", "FAIL ", "INCOMPLETE ")) and "-smoke.html" in line]
+        # Surface the runner's sanitized status in CI without printing browser output.
+        for line in entry["pages"]:
+            if result.returncode and re.fullmatch(r"FAIL [a-z0-9-]+-smoke\.html \d+ms (?:assertion failed|page exception|timeout|browser error)"
+                            r"(?: at [a-zA-Z-]+)?(?: \(wait timed out\))?(?: line \d{1,5})?", line):
+                print(line, flush=True)
     if label == "performance" and not result.returncode:
         stats = json.loads(data)
         entry["milliseconds"] = {

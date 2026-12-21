@@ -86,6 +86,25 @@ async function checkStartupRecovery(page, base) {
   }
 }
 
+// Keep failure diagnostics free of fixture contents and personal paths.
+async function failureDetail(page, name) {
+  const data = await page.evaluate(() => ({ ...document.querySelector('#status')?.dataset })).catch(() => null);
+  if (!data) return '';
+  const stages = [
+    'startup', 'upload-A', 'upload-B', 'enrichment', 'open-log', 'loading',
+    'prediction', 'comparison', 'warning', 'hide', 'peak-unsorted', 'peak-descending',
+    'country-band', 'continent-mode', 'country-month', 'unique-call', 'virtual-sort',
+    'exact-call', 'compare-country', 'band-filter', 'hour-sheet', 'hour-alignment',
+    'station-single', 'station-sort', 'station-pair', 'callsign-sort'
+  ];
+  let detail = stages.includes(data.stage) ? ' at ' + data.stage : '';
+  if (name === 'report-log-drilldown-smoke.html') {
+    if (data.timeout === 'true') detail += ' (wait timed out)';
+    if (/^\d{1,5}$/.test(data.line)) detail += ' line ' + data.line;
+  }
+  return detail;
+}
+
 async function run(browser, name, fixtures, base) {
   const started = performance.now();
   const elapsed = () => Math.round(performance.now() - started) + 'ms';
@@ -173,29 +192,15 @@ async function run(browser, name, fixtures, base) {
       if (await search.inputValue()) throw Error('Escape did not clear search');
     }
     if (status !== 'PASS' || pageError) {
-      const stage = await page.locator('#status').getAttribute('data-stage');
-      // Keep results free of fixture contents and personal paths.
-      const detail = [
-        'startup',
-        'upload-A',
-        'upload-B',
-        'enrichment',
-        'open-log',
-        'loading',
-        'prediction',
-        'comparison',
-        'warning',
-        'hide'
-      ].includes(stage)
-        ? ' at ' + stage
-        : '';
+      const detail = await failureDetail(page, name);
       console.error('FAIL', name, elapsed(), (pageError ? 'page exception' : 'assertion failed') + detail);
       process.exitCode = 1;
     } else {
       console.log('PASS', name, elapsed());
     }
   } catch (error) {
-    console.error('FAIL', name, elapsed(), error.name === 'TimeoutError' ? 'timeout' : 'browser error');
+    const detail = await failureDetail(page, name);
+    console.error('FAIL', name, elapsed(), (error.name === 'TimeoutError' ? 'timeout' : 'browser error') + detail);
     process.exitCode = 1;
   } finally {
     await page.close();

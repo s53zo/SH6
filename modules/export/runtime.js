@@ -3,6 +3,7 @@ import { multiplierFocusedQsos, multiplierRadio } from '../multipliers/overview-
 export function createExportRuntime(deps = {}) {
   const {
     getState,
+    reconstructionWarning = () => '',
     getReports,
     navSections = [],
     navSectionByReport = {},
@@ -239,6 +240,7 @@ export function createExportRuntime(deps = {}) {
           <div class="export-title">${escapeHtml(r.title)}</div>
           <div class="export-page"></div>
         </div>
+        ${reconstructionWarning()}
         ${withBandContext(r.id, () => renderReportExport(r))}
       </section>
     `).join('');
@@ -273,6 +275,7 @@ export function createExportRuntime(deps = {}) {
     const pages = ordered.map(({ report, id, title }, i) => `<section id="${escapeAttr(id)}" class="export-section" tabindex="-1">
       <header><h1 class="view-title">${escapeHtml(title)}</h1><nav aria-label="Adjacent reports">${i ? `<a href="#${escapeAttr(ordered[i - 1].id)}">‹ Previous</a>` : ''}
       ${i + 1 < ordered.length ? `<a href="#${escapeAttr(ordered[i + 1].id)}">Next ›</a>` : ''}</nav></header>
+      ${reconstructionWarning()}
       ${withBandContext(report.id, () => renderReportExport(report, false))}
     </section>`).join('');
     const meta = getStateSafe().derived?.contestMeta || {};

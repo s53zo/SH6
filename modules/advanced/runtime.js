@@ -378,6 +378,7 @@ export function createAdvancedReports(api) {
     if (active?.reportId !== reportId || !active.logs) return [];
     return active.logs.map((log) => ({
       name: log.call,
+      logFile: log.slot.logFile,
       rows: log.rows,
       range: { minTs: log.start, maxTs: log.end }
     }));

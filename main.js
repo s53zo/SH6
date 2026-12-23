@@ -393,7 +393,32 @@
   const QRZ_MAX_CONCURRENCY = 3;
   const COMPARE_PROGRESS_THRESHOLD = 20000;
   const EDI_MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
-  const RECONSTRUCTED_NOTICE = 'THIS LOG IS RECONSTRUCTED. For contests where not all stations submitted logs, the repo can generate reconstructed mock logs. These are built by inferring QSOs for missing stations from logs that were submitted. They are not official submissions and are not complete logs.';
+  const RECONSTRUCTED_NOTICE = 'Reconstructed logs are unofficial and may be incomplete. QSOs are inferred from other stations’ submissions. Scores, rates and operating patterns are estimates.';
+
+  function reconstructionBadge(file) {
+    return file?.reconstructed
+      ? `<small class="recon-badge" title="${escapeAttr(RECONSTRUCTED_NOTICE)}">Reconstructed log</small>`
+      : '';
+  }
+
+  function reconstructionWarning() {
+    const affected = getLoadedCompareSlots().filter(({ slot }) => slot.logFile?.reconstructed);
+    if (!affected.length) return '';
+    const labels = affected.map(({ id, slot }) => {
+      const call = slot.derived?.contestMeta?.stationCallsign || slot.logFile.name;
+      return `<strong>Log ${id} · ${escapeHtml(call)} ${reconstructionBadge(slot.logFile)}</strong>`;
+    });
+    return `<div class="recon-note recon-warning">${labels.join(' ')}<span>${escapeHtml(RECONSTRUCTED_NOTICE)}</span></div>`;
+  }
+
+  function updateReconstructionNotice() {
+    const notice = document.getElementById('reconstructionNotice');
+    if (!notice) return;
+    const html = reconstructionWarning();
+    if (notice.innerHTML !== html) notice.innerHTML = html;
+    notice.hidden = !html;
+  }
+
   const DEMO_ARCHIVE_PATH = 'CQWW/cw/2025/tk0c.log';
   const DEMO_ARCHIVE_LABEL = 'TK0C CQWW CW 2025';
   const CORS_PROXIES = [
@@ -2076,6 +2101,7 @@
             throw new Error('compare workspace module unavailable');
           }
           compareWorkspaceRenderer = mod.createCompareWorkspaceRenderer({
+            reconstructionBadge,
             escapeHtml,
             escapeAttr,
             formatNumberSh6,
@@ -2335,6 +2361,7 @@
             throw new Error('archive search runtime module unavailable');
           }
           archiveSearchRuntime = mod.createArchiveSearchRuntime({
+            reconstructionBadge,
             getSlotElements: (slotId) => {
               const key = String(slotId || 'A').toUpperCase();
               const isA = key === 'A';
@@ -2379,6 +2406,7 @@
             throw new Error('load panel runtime module unavailable');
           }
           loadPanelRuntime = mod.createLoadPanelRuntime({
+            reconstructionBadge,
             getSlotPanel,
             getStatusElBySlot,
             getSlotStatusElBySlot,
@@ -3136,6 +3164,7 @@
             throw new Error('export runtime module unavailable');
           }
           exportRuntime = mod.createExportRuntime({
+            reconstructionWarning,
             logGeographyColumns,
             renderLogGeographyCell,
             navSections: NAV_SECTIONS,
@@ -3948,6 +3977,7 @@
 
   function updateLoadSummary() {
     updateSourceGuide();
+    updateReconstructionNotice();
     return getLoadPanelRuntime().updateLoadSummary();
   }
 
@@ -6896,7 +6926,11 @@
     const logFile = { name: filename, size: Number.isFinite(size) ? size : text.length, source: sourceLabel || '' };
     if (renderOptions.entryCategory) logFile.entryCategory = renderOptions.entryCategory;
     if (sourcePath) logFile.path = sourcePath;
-    if (sourcePath?.startsWith('RECONSTRUCTED_LOGS/')) logFile.reconstructed = true;
+    // Keep provenance when a downloaded archive log is reopened as a local file.
+    if (/^\/*RECONSTRUCTED_LOGS\//i.test(sourcePath || '') ||
+        /^(?:CREATED-BY:[ \t]*reconstructed-log-builder\b|SOAPBOX:[ \t]*RECONSTRUCTED MOCKUP LOG\b)/im.test(text.slice(0, 16384))) {
+      logFile.reconstructed = true;
+    }
     const analysisMode = renderOptions.analysisMode || state.analysisMode;
     const scoringRuleOverride = renderOptions.scoringRuleOverride === 'standard'
       ? 'standard' : normalizeScoringRuleOverride(renderOptions.scoringRuleOverride);
@@ -8828,11 +8862,8 @@
     const club = escapeHtml(state.derived.contestMeta?.club || 'N/A');
     const stationCall = stationCallRaw ? escapeHtml(stationCallRaw) : 'N/A';
 
-    const reconNote = (state.analysisMode === ANALYSIS_MODE_DXER || !state.logFile?.reconstructed)
-      ? ''
-      : `<div class="recon-note">${escapeHtml(RECONSTRUCTED_NOTICE)}</div>`;
     const rows = [
-      ['Callsign', `<strong>${stationCall}</strong>`],
+      ['Callsign', `<strong>${stationCall}</strong> ${reconstructionBadge(state.logFile)}`],
       ['Country', stationCountry],
       ['Locator', locator],
       ['Event', contest],
@@ -8886,7 +8917,6 @@
         <tr class="${idx % 2 === 0 ? 'td1' : 'td0'}"><td>${label}</td><td>${value}</td></tr>
       `).join('');
     return `
-      ${reconNote}
       ${scoringWarning}
       <table class="mtc" style="margin-top:5px;margin-bottom:10px;">
         <tr class="thc"><th>Parameter</th><th>Value</th></tr>
@@ -9833,6 +9863,7 @@
       }
       return [{
         name: snapshot.derived.contestMeta?.stationCallsign || label,
+        logFile: snapshot.logFile,
         rows,
         range: (snapshot.fullDerived || snapshot.derived).timeRange
       }];
@@ -16610,6 +16641,7 @@
   }
 
   function bindReportInteractions(reportId) {
+    updateReconstructionNotice();
     const countryHost = dom.viewContainer.querySelector('[data-country-calls]');
     if (countryHost) bindCountryComparison(countryHost);
     if (countryComparison.restoreFocus) {
@@ -17318,6 +17350,7 @@
         designPreview = createPreview({
           state,
           activityLogs: reportActivityLogs,
+          reconstructionBadge,
           concept: options.get('design'), escapeHtml, lookupPrefix, sortBands, setCompareCount, slot: getSlotById,
           currentReport: () => reports[state.activeIndex]?.id,
           openAll: () => openFilteredLog({}),

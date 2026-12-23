@@ -393,7 +393,7 @@ export function createPreview(api) {
       .join('');
     return `<div class="overview ${active.length > 1 ? 'multiple' : ''}">
       <div class="headline"><div><div class="kicker">Contest overview</div>
-      <h1>${active.map((d) => `<span style="--series:${d.color}">${d.call}</span>`).join('')}</h1>
+      <h1>${active.map((d) => `<span style="--series:${d.color}">${d.call}${api.reconstructionBadge?.(d.entry.snapshot.logFile) || ''}</span>`).join('')}</h1>
       <p>${icon('map-pin', 15)} ${stations} <em>·</em> ${dates}</p></div>
       <div class="comparison-actions">
         <button type="button" data-competitors>Select competitors</button>

@@ -123,7 +123,7 @@ export function createReportDesign(api) {
       <button class="activity-toggle no-print" type="button" aria-controls="activity-detail" aria-expanded="${!collapsed}">Activity</button>
       <div id="activity-detail" class="no-print"><div class="activity-inner">
         <div class="activity-stations">${entries
-          .map(({ rows }, i) => `<span><b>${names[i]}</b> ${format.format(rows.length)} ${rows.length === 1 ? 'QSO' : 'QSOs'}</span>`)
+          .map(({ rows }, i) => `<span><b>${names[i]}</b>${api.reconstructionBadge?.(entries[i].logFile) || ''} ${format.format(rows.length)} ${rows.length === 1 ? 'QSO' : 'QSOs'}</span>`)
           .join('')}</div>
         <div class="activity-plot"><canvas width="640" height="90"></canvas>
         <output>${label} · UTC</output></div>

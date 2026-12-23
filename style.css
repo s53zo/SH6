@@ -2384,6 +2384,54 @@ body.analysis-mode-dxer .load-tip-badge {
   font-style: italic;
 }
 
+#reconstructionNotice {
+  order: -3;
+  width: 100%;
+}
+#reconstructionNotice[hidden] {
+  display: none;
+}
+.recon-note.recon-warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 16px;
+  padding: 10px 14px;
+  border: 1px solid #e4a4a4;
+  border-left: 4px solid #b91c1c;
+  border-radius: 8px;
+  font: 14px/1.45 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  break-inside: avoid;
+}
+.recon-warning > span {
+  flex-basis: 100%;
+}
+small.recon-badge {
+  display: inline-block;
+  vertical-align: middle;
+  margin-inline-start: 0.4em;
+  padding: 3px 7px;
+  border: 1px solid #ab1919;
+  border-radius: 5px;
+  background: #b91c1c;
+  color: #fff;
+  font: 700 11px/1.25 system-ui, sans-serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.studio[data-shade='dark'] .recon-note.recon-warning {
+  background: #381a20;
+  color: #ffe4e4;
+  border-color: #e87979;
+}
+@media print {
+  small.recon-badge {
+    color: #841616;
+    background: white;
+  }
+}
 .recon-note {
   border: 2px solid #c62828;
   background: #fff4f4;

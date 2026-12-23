@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Reconstructed log labels</title>
+  <div id="status">RUNNING</div>
+  <pre id="result"></pre>
+  <iframe src="../index.html" style="width: 100%; height: 800px"></iframe>
+  <script type="module">
+    const frame = document.querySelector('iframe');
+    const win = frame.contentWindow;
+    const one = (selector) => frame.contentDocument.querySelector(selector);
+    const status = document.querySelector('#status');
+    const check = (condition, message) => {
+      if (!condition) throw Error(message);
+    };
+    async function wait(read) {
+      for (let i = 0; i < 350; i++) {
+        const value = read();
+        if (value) return value;
+        await new Promise((resolve) => setTimeout(resolve, 35));
+      }
+      throw Error('Timed out waiting for ' + read);
+    }
+    function upload(input, text, name) {
+      const files = new win.DataTransfer();
+      files.items.add(new win.File([text], name));
+      input.files = files.files;
+      input.dispatchEvent(new win.Event('change', { bubbles: true }));
+    }
+    async function report(title) {
+      const item = await wait(() =>
+        [...frame.contentDocument.querySelectorAll('#navList [data-index]')].find(
+          (el) => el.textContent.trim() === title
+        )
+      );
+      item.click();
+      await wait(
+        () => one('#viewTitle').textContent.trim() === title && one('#viewContainer[aria-busy="false"]')
+      );
+    }
+    async function exported(type) {
+      let html, blob;
+      const open = win.open;
+      const click = win.HTMLAnchorElement.prototype.click;
+      const create = win.URL.createObjectURL;
+      try {
+        win.open = () => ({
+          document: {
+            open() {},
+            write(content) {
+              html = content;
+            },
+            close() {}
+          },
+          addEventListener() {}
+        });
+        win.HTMLAnchorElement.prototype.click = function () {
+          if (!this.download) click.call(this);
+        };
+        win.URL.createObjectURL = (file) => {
+          if (file.type === 'text/html') blob = file;
+          return create.call(win.URL, file);
+        };
+        one('[data-export="' + type + '"]').click();
+        (await wait(() => one('#exportSelectNone'))).click();
+        for (const id of ['main', 'countries']) one('input[data-report-id="' + id + '"]').click();
+        one('#exportDoIt').click();
+        await wait(() => blob || html);
+        return new DOMParser().parseFromString(blob ? await blob.text() : html, 'text/html');
+      } finally {
+        win.open = open;
+        win.URL.createObjectURL = create;
+        win.HTMLAnchorElement.prototype.click = click;
+      }
+    }
+    try {
+      await wait(() => win.SH6 && one('#viewTitle')?.textContent.trim() === 'Start');
+      const raw = await (await fetch('./fixtures/radio-m2.log')).text();
+      const other = raw.replaceAll('TEST1', 'TEST2');
+      await report('Save&Load session');
+      upload(
+        one('#sessionFileInput'),
+        JSON.stringify({
+          version: 1,
+          compareCount: 2,
+          slots: [
+            { id: 'A', rawText: raw, file: { name: 'first.log' } },
+            {
+              id: 'B',
+              rawText: other,
+              file: { name: 'second.log' },
+              archivePath: 'RECONSTRUCTED_LOGS/IARU/2026/TEST2.log'
+            }
+          ]
+        }),
+        'restore.json'
+      );
+      const banner = () => one('#reconstructionNotice');
+      await wait(() => !banner().hidden);
+      check(
+        banner().textContent.includes('Log B · TEST2') && !banner().textContent.includes('TEST1'),
+        'Incorrect source in banner'
+      );
+      check(one('#slotStatusB .recon-badge') && !one('#slotStatusA .recon-badge'), 'Wrong loader badge');
+      await report('Main');
+      await wait(() => one('.headline .recon-badge'));
+      check(
+        one('.headline .recon-badge').parentElement.textContent.includes('TEST2'),
+        'Wrong dashboard label'
+      );
+      await report('Countries');
+      check(
+        one('[data-report-slot="B"] .compare-head .recon-badge')?.title.includes('inferred'),
+        'Missing comparison tooltip'
+      );
+      check(!one('[data-report-slot="A"] .recon-badge'), 'Normal log was labelled');
+      await report('EXPORT PDF, HTML, CBR');
+      for (const type of ['html', 'pdf']) {
+        const doc = await exported(type);
+        const warnings = [...doc.querySelectorAll('.export-section .recon-warning')];
+        check(
+          warnings.length === 2 &&
+            warnings.every((el) => el.textContent.includes('TEST2') && !el.textContent.includes('TEST1')),
+          type + ' provenance'
+        );
+      }
+      one('[name=compareCount][value="1"]').click();
+      await wait(() => banner().hidden);
+      one('[name=analysisModeNav][value="dxer"]').click();
+      upload(
+        one('#fileInput'),
+        other.replace('SH6 radio regression fixture', 'reconstructed-log-builder'),
+        'download.log'
+      );
+      await wait(() => win.SH6.getSlotById('A').logFile?.name === 'download.log' && !banner().hidden);
+      check(banner().textContent.includes('Log A · TEST2'), 'Missing DXer warning');
+      upload(one('#fileInput'), raw, 'replacement.log');
+      await wait(() => win.SH6.getSlotById('A').logFile?.name === 'replacement.log' && banner().hidden);
+      check(!one('#slotStatusA .recon-badge'), 'Stale badge after replacement');
+      status.textContent = 'PASS';
+    } catch (error) {
+      document.querySelector('#result').textContent = error.stack;
+      status.textContent = 'FAIL';
+    }
+  </script>
+</html>

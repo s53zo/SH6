@@ -59,6 +59,9 @@ export function createLoadPanelRuntime(deps = {}) {
     }
     if (statusEl instanceof HTMLElement) {
       statusEl.textContent = isSkipped ? 'Skipped' : isLoaded ? 'Loaded' : 'Empty';
+      if (isLoaded && !isSkipped && slot.logFile?.reconstructed) {
+        statusEl.insertAdjacentHTML('beforeend', deps.reconstructionBadge(slot.logFile));
+      }
       statusEl.className = ['slot-status', isSkipped ? 'status-skipped' : '', isLoaded ? 'status-loaded' : '', isEmpty ? 'status-empty' : '']
         .filter(Boolean)
         .join(' ');

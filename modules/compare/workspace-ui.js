@@ -55,7 +55,7 @@ export function createCompareWorkspaceRenderer(deps = {}) {
     return `
       <div class="compare-head-main">
         <span class="compare-slot-badge compare-slot-${String(slotId || '').toLowerCase()}">${slotLabel}</span>
-        <span class="compare-head-call">${call}</span>
+        <span class="compare-head-call">${call}</span>${deps.reconstructionBadge?.(slot?.logFile) || ''}
       </div>
       <div class="compare-head-meta">${contest} · ${year} · ${qsos} QSOs</div>
     `;

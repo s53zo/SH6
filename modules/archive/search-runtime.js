@@ -210,9 +210,9 @@ export function createArchiveSearchRuntime(deps = {}) {
     const makeLeafButton = (row) => {
       const path = row.path;
       const label = getArchiveLeafName(path);
-      const isReconstructed = path.startsWith('RECONSTRUCTED_LOGS/');
-      const suffix = isReconstructed ? ' (reconstructed log)' : '';
-      return `<button type="button" class="repo-leaf" data-path="${escapeAttrSafe(path)}">${escapeHtmlSafe((label || '') + suffix)}</button>`;
+      const isReconstructed = /^RECONSTRUCTED_LOGS\//i.test(path);
+      const suffix = isReconstructed ? deps.reconstructionBadge?.({ reconstructed: true }) || ' (reconstructed log)' : '';
+      return `<button type="button" class="repo-leaf" data-path="${escapeAttrSafe(path)}">${escapeHtmlSafe(label || '')}${suffix}</button>`;
     };
 
     archiveRows.forEach((row) => {

@@ -2,6 +2,12 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.12.2 (2026-12-23)
+
+- Identify reconstructed logs in archive results, the loader, report headers and comparison panels. Show a warning for each affected station in Contester and DXer modes, including restored sessions and shared archive links.
+- Include reconstruction warnings in HTML and PDF reports. The exported Log section identifies only the station whose contacts it contains. Raw log downloads remain unchanged.
+- Recognize downloaded Cabrillo logs by their generator metadata while ignoring marker text in ADIF comments.
+
 ## v6.12.1 (2026-12-20)
 
 - In Geography → Countries, All and Unique now appear beside the country name.

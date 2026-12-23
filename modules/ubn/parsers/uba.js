@@ -1,4 +1,4 @@
-import { field, count, band, add } from './common.js?v=6.12.1';
+import { field, count, band, add } from './common.js?v=6.12.2';
 function uba(r, s) {
   r.call = field(s, /Confirmed results for (\S+)/);
   r.finalscore = count(s, /Total score\s*=\s*(\d+)/);

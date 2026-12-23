@@ -1,4 +1,4 @@
-import { contact, field, count, add } from './common.js?v=6.12.1';
+import { contact, field, count, add } from './common.js?v=6.12.2';
 function uk(r, s) {
   r.call = field(s, /Callsign:\s*(\S+)/);
   r.rawqsos = count(s, /Total QSOs:\s*(\d+)/);

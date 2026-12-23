@@ -46,8 +46,8 @@ function prepareShards() {
     const file = directory + path;
     const db = new DatabaseSync(file);
     try {
-      db.exec('CREATE TABLE logs(callsign TEXT, path TEXT, contest TEXT, year INTEGER, mode TEXT, season TEXT)');
-      const insert = db.prepare("INSERT INTO logs VALUES (?, ?, 'CQWW', 2025, 'CW', 'fall')");
+      db.exec('CREATE TABLE logs(callsign TEXT, path TEXT, contest TEXT, year INTEGER, mode TEXT, season TEXT, subcontest TEXT, detail TEXT)');
+      const insert = db.prepare("INSERT INTO logs VALUES (?, ?, 'CQWW', 2025, 'CW', 'fall', '', '')");
       for (const name of names) insert.run(name, name + '.log');
     } finally { db.close(); }
     shards.set(path, readFileSync(file));
@@ -94,7 +94,9 @@ async function fixtureFetch(url, options = {}) {
     const body = fault === 'html' ? '<html>Unavailable</html>'
       : pathname === '/rbn' ? rbnPayload(searchParams)
       : pathname === '/2025/333.dat.gz' ? compressed
-      : pathname === '/K0TEST.log' ? log : shards.get(pathname);
+      : pathname === '/K0TEST.log' ? log
+      : pathname.endsWith('.sqlite.gz') ? gzipSync(shards.get(pathname.slice(0, -3)))
+      : shards.get(pathname);
     assert.ok(body, url);
     bytes += Buffer.byteLength(body);
     return new Response(body);
@@ -189,7 +191,9 @@ async function benchmark() {
   for (const failure of ['cut', 'offline']) {
     const retry = archive();
     const read = async () => (await retry.queryRowsByCallsigns([archiveCalls[0]])).get(archiveCalls[0]);
-    await measure('archive ' + failure, 1, async () => assert.equal((await read()).partial, true), failure);
+    // When gzip is supported, a failed read also tries the uncompressed shard.
+    const attempts = typeof DecompressionStream === 'function' ? 2 : 1;
+    await measure('archive ' + failure, attempts, async () => assert.equal((await read()).partial, true), failure);
     await measure('archive recovery ' + failure, 1, async () => assert.equal((await read()).rows.length, 1));
   }
 

@@ -401,12 +401,14 @@
       : '';
   }
 
-  function reconstructionWarning() {
-    const affected = getLoadedCompareSlots().filter(({ slot }) => slot.logFile?.reconstructed);
+  function reconstructionWarning(onlySlot) {
+    const affected = getLoadedCompareSlots().filter(({ id, slot }) =>
+      (!onlySlot || id === onlySlot) && slot.logFile?.reconstructed
+    );
     if (!affected.length) return '';
     const labels = affected.map(({ id, slot }) => {
-      const call = slot.derived?.contestMeta?.stationCallsign || slot.logFile.name;
-      return `<strong>Log ${id} · ${escapeHtml(call)} ${reconstructionBadge(slot.logFile)}</strong>`;
+      const call = slot.derived?.contestMeta?.stationCallsign;
+      return `<strong>Log ${id}${call ? ` · ${escapeHtml(call)}` : ''} ${reconstructionBadge(slot.logFile)}</strong>`;
     });
     return `<div class="recon-note recon-warning">${labels.join(' ')}<span>${escapeHtml(RECONSTRUCTED_NOTICE)}</span></div>`;
   }
@@ -6926,11 +6928,6 @@
     const logFile = { name: filename, size: Number.isFinite(size) ? size : text.length, source: sourceLabel || '' };
     if (renderOptions.entryCategory) logFile.entryCategory = renderOptions.entryCategory;
     if (sourcePath) logFile.path = sourcePath;
-    // Keep provenance when a downloaded archive log is reopened as a local file.
-    if (/^\/*RECONSTRUCTED_LOGS\//i.test(sourcePath || '') ||
-        /^(?:CREATED-BY:[ \t]*reconstructed-log-builder\b|SOAPBOX:[ \t]*RECONSTRUCTED MOCKUP LOG\b)/im.test(text.slice(0, 16384))) {
-      logFile.reconstructed = true;
-    }
     const analysisMode = renderOptions.analysisMode || state.analysisMode;
     const scoringRuleOverride = renderOptions.scoringRuleOverride === 'standard'
       ? 'standard' : normalizeScoringRuleOverride(renderOptions.scoringRuleOverride);
@@ -6945,6 +6942,12 @@
         : 'No QSOs parsed. Check that the file is a valid EDI, ADIF, CBF, or Cabrillo log.');
       error.name = 'InvalidLogError';
       throw error;
+    }
+    // Archive paths are authoritative. For local copies, only interpret
+    // generator markers in Cabrillo, never in free-form ADIF comments.
+    if (/^\/*RECONSTRUCTED_LOGS\//i.test(sourcePath || '') ||
+        (qsoData.type === 'CABRILLO' && qsoData.reconstructed)) {
+      logFile.reconstructed = true;
     }
     const bytes = renderOptions.rawBytes;
     const rawLogBytes = bytes instanceof ArrayBuffer ? new Uint8Array(bytes)
@@ -16322,7 +16325,8 @@
   const integrityResourceIds=new WeakMap();let integrityResourceSeq=0;
   const integrityResourceId=value=>{if(!value || typeof value!=='object')return '';if(!integrityResourceIds.has(value))integrityResourceIds.set(value,++integrityResourceSeq);return integrityResourceIds.get(value);};
   const integrityScoreKey=slot=>{const scoring=(slot?.fullDerived || slot?.derived)?.scoring;return JSON.stringify([slot?.logVersion,slot?.scoringRuleOverride || '',integrityResourceId(state.scoringSpec),integrityResourceId(state.ctyTable),state.scoringStatus,state.scoringSource,state.analysisMode,slot?.logFile?.path || '',scoring?.ruleId,scoring?.computedScore]);};
-  const integrityProvenance=slot=>integrityModules.isReconstructedSource(slot?.logFile?.path || '',slot?.rawLogText || '');
+  const integrityProvenance = slot => !!slot?.logFile?.reconstructed ||
+    (slot?.qsoData?.type === 'CABRILLO' && integrityModules.isReconstructedSource(slot.logFile?.path || '', slot.rawLogText || ''));
   const integrityModels=new Map();
   async function calculateIntegrityImpacts(id) {
     const slot=getSlotById(id),model=integrityModels.get(id);

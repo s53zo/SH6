@@ -2335,7 +2335,9 @@
         const lineB = Number.isFinite(b?.lineIndex) ? b.lineIndex : Number.MAX_SAFE_INTEGER;
         return lineA - lineB;
       });
-      return { type: 'CABRILLO', qsos, qtcs, events };
+      const reconstructed = /^reconstructed-log-builder\b/i.test(meta['CREATED-BY'] || '') ||
+        notes.some(line => /^RECONSTRUCTED MOCKUP LOG\b/i.test(line));
+      return { type: 'CABRILLO', qsos, qtcs, events, reconstructed };
     }
     if (lower.endsWith('.adi') || lower.endsWith('.adif') || /<eoh>/i.test(text) || /<eor>/i.test(text)) {
       const adifRecords = parseAdif(text);

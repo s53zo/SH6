@@ -63,7 +63,7 @@
         };
         one('[data-export="' + type + '"]').click();
         (await wait(() => one('#exportSelectNone'))).click();
-        for (const id of ['main', 'countries']) one('input[data-report-id="' + id + '"]').click();
+        for (const id of ['main', 'countries', 'log']) one('input[data-report-id="' + id + '"]').click();
         one('#exportDoIt').click();
         await wait(() => blob || html);
         return new DOMParser().parseFromString(blob ? await blob.text() : html, 'text/html');
@@ -113,10 +113,17 @@
         one('[data-report-slot="B"] .compare-head .recon-badge')?.title.includes('inferred'),
         'Missing comparison tooltip'
       );
+      const badge = one('.compare-head .recon-badge');
+      check(win.getComputedStyle(badge).color === 'rgb(255, 255, 255)', 'Badge text lost its contrast');
       check(!one('[data-report-slot="A"] .recon-badge'), 'Normal log was labelled');
       await report('EXPORT PDF, HTML, CBR');
       for (const type of ['html', 'pdf']) {
         const doc = await exported(type);
+        const logSection = doc.querySelector('.log-qso')?.closest('.export-section');
+        check(
+          logSection && !logSection.querySelector('.recon-warning'),
+          type + ' incorrectly labelled Log A'
+        );
         const warnings = [...doc.querySelectorAll('.export-section .recon-warning')];
         check(
           warnings.length === 2 &&
@@ -137,6 +144,17 @@
       upload(one('#fileInput'), raw, 'replacement.log');
       await wait(() => win.SH6.getSlotById('A').logFile?.name === 'replacement.log' && banner().hidden);
       check(!one('#slotStatusA .recon-badge'), 'Stale badge after replacement');
+      const comment = 'Example:\nCREATED-BY: reconstructed-log-builder\nEnd.';
+      const adi =
+        '<CALL:4>W1AW<BAND:3>20M<MODE:2>CW<QSO_DATE:8>20260711<TIME_ON:4>1400' +
+        '<COMMENT:' +
+        comment.length +
+        '>' +
+        comment +
+        '<EOR>';
+      upload(one('#fileInput'), adi, 'ordinary.adi');
+      await wait(() => win.SH6.getSlotById('A').logFile?.name === 'ordinary.adi');
+      check(banner().hidden && !one('#slotStatusA .recon-badge'), 'ADIF comment was treated as provenance');
       status.textContent = 'PASS';
     } catch (error) {
       document.querySelector('#result').textContent = error.stack;

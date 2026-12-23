@@ -213,6 +213,12 @@ export function createExportRuntime(deps = {}) {
   }
 
   function renderReportExport(report, expandDetails = true) {
+    // Static Log exports contain just the primary or focused station.
+    const slot = report.id === 'log' ? getStateSafe().multiplierLogFocus?.slotId || 'A' : undefined;
+    return reconstructionWarning(slot) + renderExportContent(report, expandDetails);
+  }
+
+  function renderExportContent(report, expandDetails) {
     if (report.id === 'log') return renderLogExport();
     if (report.id === 'multipliers' && renderMultiplierExport) return stripLinks(renderMultiplierExport(), true, expandDetails);
     if (report.id === 'map_view') {
@@ -240,7 +246,6 @@ export function createExportRuntime(deps = {}) {
           <div class="export-title">${escapeHtml(r.title)}</div>
           <div class="export-page"></div>
         </div>
-        ${reconstructionWarning()}
         ${withBandContext(r.id, () => renderReportExport(r))}
       </section>
     `).join('');
@@ -275,7 +280,6 @@ export function createExportRuntime(deps = {}) {
     const pages = ordered.map(({ report, id, title }, i) => `<section id="${escapeAttr(id)}" class="export-section" tabindex="-1">
       <header><h1 class="view-title">${escapeHtml(title)}</h1><nav aria-label="Adjacent reports">${i ? `<a href="#${escapeAttr(ordered[i - 1].id)}">‹ Previous</a>` : ''}
       ${i + 1 < ordered.length ? `<a href="#${escapeAttr(ordered[i + 1].id)}">Next ›</a>` : ''}</nav></header>
-      ${reconstructionWarning()}
       ${withBandContext(report.id, () => renderReportExport(report, false))}
     </section>`).join('');
     const meta = getStateSafe().derived?.contestMeta || {};

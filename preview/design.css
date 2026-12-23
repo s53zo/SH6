@@ -855,7 +855,7 @@ body.studio .app-layout-shell .content {
 }
 .studio
   #viewContainer
-  :is(.log-filter-note, .report-jumpbar a, .compare-head *, details.report-more summary) {
+  :is(.log-filter-note, .report-jumpbar a, .compare-head *:not(.recon-badge), details.report-more summary) {
   color: var(--muted);
 }
 .studio #viewContainer .report-jumpbar {

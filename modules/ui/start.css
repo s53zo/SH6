@@ -190,10 +190,16 @@ body.studio #loadPanel {
   text-transform: none;
   font-size: var(--group);
 }
+#loadPanel .load-summary-title {
+  color: var(--text);
+}
+#loadPanel .remote-label a {
+  color: var(--brand);
+}
 #loadPanel .load-panel-title {
   font-size: var(--heading);
 }
-#loadPanel :is(.load-panel-subtitle, .load-step-note, .slot-summary, .drop-hint, .slot-action-title) {
+#loadPanel :is(.load-panel-subtitle, .load-step-note, .slot-summary, .drop-hint, .slot-action-title, .load-summary-hint, .slot-note) {
   color: var(--secondary);
   font-size: var(--copy);
 }
@@ -224,9 +230,13 @@ body.studio #loadPanel {
   outline: solid var(--brand);
   outline-offset: var(--xs);
 }
-#loadPanel .drop-zone:not(:hover):not(.drag-over) {
+#loadPanel .drop-zone {
   background: var(--paper, #f4f6fa);
   border-color: var(--column, #c6d1e0);
+}
+#loadPanel .drop-zone:is(:hover, .drag-over) {
+  background: var(--tint, #eaf2ff);
+  border-color: var(--brand);
 }
 #loadPanel .guide-arrow {
   background: none;
@@ -259,12 +269,17 @@ body.studio #loadPanel {
   min-width: var(--target);
 }
 @container (max-width: 21rem) {
+  #loadPanel .guide-count .compare-options {
+    flex: none;
+    flex-wrap: nowrap;
+    gap: var(--xs);
+  }
   #loadPanel .guide-count .compare-option input + span {
     min-width: var(--panel);
     padding-inline: var(--xs);
   }
   #loadPanel .guide-count .guide-arrow {
-    flex-basis: auto;
+    flex: 0 1 7.5rem;
     min-width: 0;
     overflow-wrap: anywhere;
   }

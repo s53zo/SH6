@@ -67,6 +67,9 @@
         await guide('Start here');
         one('.landing-start-link').click();
         await guide('Choose number of logs');
+        const choices = [...doc().querySelectorAll('.guide-count .compare-option')];
+        if (new Set(choices.map(el => el.offsetTop)).size !== 1)
+          throw Error(design + ' splits the log count across rows');
         assertFits();
         if (count) one('[name=compareCount][value="' + count + '"]').click();
         else one('[name=analysisModeLoad][value=dxer]').click();

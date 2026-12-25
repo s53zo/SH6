@@ -9154,7 +9154,7 @@
         </section>
         <section class="station-note">
           <h2>Privacy and fair play</h2>
-          <p>Your local log file stays on your device. Large logs may take a moment to process.</p>
+          <p>Your log file stays on your device. SH6 may send station and contact callsigns to a lookup service to find missing grid locators. Large logs may take a moment to process.</p>
           <p>I support <a href="https://cqww.com/blog/statement-on-log-washing-in-the-cq-ww/" target="_blank" rel="noopener noreferrer">CQ WW’s statement on log washing</a>. Please submit callsigns and exchanges as you logged them during the contest. I built SH6 so we can study each other’s logs and become better operators.</p>
           <p>73, Simon · <a href="https://www.qrz.com/db/S53ZO" target="_blank" rel="noopener noreferrer">S53ZO</a></p>
         </section>
@@ -17093,6 +17093,8 @@
       requestAnimationFrame(() => {
         const arrow = panel.querySelector('.log-panel .guide-arrow:not([hidden])');
         if (!arrow?.getClientRects().length) return;
+        // Keyboard users may still be moving through the radio group.
+        if (panel.querySelector('input[name="compareCount"]:focus-visible')) return;
         const bounds = arrow.getBoundingClientRect();
         if (bounds.bottom > window.innerHeight || bounds.top < 0) {
           arrow.parentElement.scrollIntoView({ block: 'nearest', behavior: 'instant' });

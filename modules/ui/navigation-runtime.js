@@ -56,6 +56,13 @@ export function createNavigationRuntime(deps = {}) {
 
   function buildNavSearchText(report, title) {
     const parts = [String(title || '').trim()];
+    const synonyms = {
+      log: 'contacts qso grid', countries: 'dxcc entities geography', rates: 'peak speed qso per hour',
+      breaks: 'operating time off time', multipliers: 'mults worked credits',
+      multiplier_opportunities: 'missed mults', operators: 'ops activity', rbn_spots: 'reverse beacon network signals',
+      competitor_coach: 'rivals advice', spots: 'cluster', main: 'dashboard overview'
+    };
+    parts.push(report?.id?.replaceAll('_',' ') || '', synonyms[report?.id] || '');
     const recommendation = report?.menuRecommendation || null;
     if (recommendation?.label) parts.push(String(recommendation.label || '').trim());
     return parts.filter(Boolean).join(' ').trim().toLowerCase();
@@ -136,7 +143,7 @@ export function createNavigationRuntime(deps = {}) {
     const navNodes = Array.from(dom.navList.querySelectorAll('[data-index], [data-nav-action]'));
     navNodes.forEach((el) => {
       const text = String(el.dataset.searchText || el.textContent || '').trim().toLowerCase();
-      const visible = !term || text.includes(term);
+      const visible = !term || term.split(/\s+/).every(word => text.includes(word));
       el.classList.toggle('nav-hidden', !visible);
     });
 
@@ -178,6 +185,11 @@ export function createNavigationRuntime(deps = {}) {
       applyNavSearchFilter(dom.navSearchInput.value);
     });
     dom.navSearchInput.addEventListener('keydown', (evt) => {
+      if (evt.key === 'Enter' && !evt.isComposing && dom.navSearchInput.value.trim()) {
+        const first = dom.navList.querySelector('[data-index]:not(.nav-hidden)');
+        if (first) { evt.preventDefault(); first.click(); }
+        return;
+      }
       if (evt.key !== 'Escape') return;
       evt.preventDefault();
       dom.navSearchInput.value = '';

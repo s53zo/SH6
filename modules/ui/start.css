@@ -1,4 +1,5 @@
 /* Shared by Classic and the Studio themes. */
+body.studio,
 :is(.station-start, #loadPanel) {
   --xs: 0.25rem;
   --sm: 0.5rem;
@@ -25,6 +26,8 @@
   --reading-width: 82ch;
   --compact-map: 26rem;
   --toolbar-clearance: 7rem;
+}
+:is(.station-start, #loadPanel) {
   font-family: var(--face, inherit);
   color: var(--text);
 }

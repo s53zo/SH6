@@ -1,10 +1,11 @@
+import { createTools, countryExplorer, series, slotOf } from './tools.js?v=6.12.2';
 import { createReportDesign } from './reports.js?v=6.12.2';
 import { icon } from './icons.js?v=6.12.2';
 import { land } from '../modules/geography/land.js?v=6.12.2';
 
 const number = (value) => Math.round(value).toLocaleString('en-US');
 const hour = 3600000;
-const colors = ['#3368ed', '#e37d38', '#12a68b', '#a16ae1'];
+
 const select = (selector) => document.querySelector(selector);
 const navIcons = {
   'Load & Core': 'folder-open',
@@ -35,6 +36,12 @@ function model(entry, api, index) {
   }
   let peak = 0;
   for (const value of hourly.values()) peak = Math.max(peak, value);
+  const { minTs, maxTs } = derived.timeRange || {};
+  const minutes =
+    Number.isFinite(minTs) && Number.isFinite(maxTs)
+      ? Math.max(0, Math.round((maxTs - minTs) / 60000) - (derived.breakSummary?.totalBreakMin || 0))
+      : null;
+  const id = slotOf(entry.id, index);
   const call = api.escapeHtml(meta.stationCallsign || entry.label);
   return {
     entry,
@@ -50,7 +57,11 @@ function model(entry, api, index) {
     country: api.escapeHtml(api.lookupPrefix(meta.stationCallsign)?.country || ''),
     score: derived.scoring?.computedScore,
     bands: derived.bandSummary,
-    color: index ? colors[index] : 'var(--accent)'
+    id,
+    minutes,
+    color: series(id),
+    mult: derived.scoring?.computedMultiplierTotal,
+    credits: derived.scoring?.multiplierCredits || []
   };
 }
 
@@ -112,10 +123,10 @@ function chart(data, cumulative, editorial) {
       const line = values.map((v, i) => `${i ? 'L' : 'M'}${x(i)} ${y(v)}`).join('');
       plot += `<defs><linearGradient id="wash${j}" x2="0" y2="1"><stop stop-color="${color}" stop-opacity=".24"/><stop offset="1" stop-color="${color}" stop-opacity=".015"/></linearGradient></defs>
         <path d="${line} L${x(values.length - 1)} 184 L${x(0)} 184Z" fill="url(#wash${j})"/>
-        <path d="${line}" stroke="${color}" stroke-linejoin="round" stroke-width="2.4" fill="none" vector-effect="non-scaling-stroke"/>`;
-      if (j === 0 || n === 1) {
+        <path d="${line}" stroke="${color}" stroke-dasharray="${['none', '8 3', '3 3', '10 3 2 3'][j]}" stroke-linejoin="round" stroke-width="2.4" fill="none" vector-effect="non-scaling-stroke"/>`;
+      if (Math.max(...values) > 0) {
         const peak = values.indexOf(Math.max(...values));
-        plot += `<circle cx="${x(peak)}" cy="${y(values[peak])}" r="4" fill="${color}" stroke="var(--card)" stroke-width="2"/>`;
+        plot += `<circle cx="${x(peak)}" cy="${y(values[peak])}" r="4" fill="${color}" stroke="var(--card)" stroke-width="2"><title>${data[j].call} · Peak ${number(values[peak])}</title></circle>`;
       }
     }
   }
@@ -129,13 +140,26 @@ function chart(data, cumulative, editorial) {
     <div class="plot-labels">${labels}</div><div class="pointer" hidden></div>
     <div class="hit-area">${Array.from({ length: n }, (_, i) => {
       const time = new Date((data[0].start + i * data[0].interval) * hour);
-      const value = data.map((m, j) => m.call + ' ' + number(series[j][i] || 0)).join(' · ');
+      const value = data
+        .map((m, j) => {
+          const count = series[j][i] || 0;
+          const diff = count - (series[0][i] || 0);
+          return (
+            m.id +
+            ' · ' +
+            m.call +
+            ' ' +
+            number(count) +
+            (j ? ' (' + (diff > 0 ? '+' : '') + number(diff) + ' vs ' + data[0].id + ')' : '')
+          );
+        })
+        .join(' · ');
       const label = time.toISOString().slice(0, 16).replace('T', ' ') + ' UTC · ' + value;
-      return `<button data-index-hour="${i}" aria-label="${label}" title="${label}"></button>`;
+      return `<button data-index-hour="${i}" aria-label="${label}"></button>`;
     }).join('')}</div></div>`;
 }
 
-function map(m) {
+function map(m, esc) {
   const pt = ({ lat, lon }) => [(lon + 180) * 2, (85 - lat) * 2];
   const origin = m.station;
   const positioned = Number.isFinite(origin?.lat) && Number.isFinite(origin?.lon);
@@ -151,9 +175,12 @@ function map(m) {
       paths.push(
         `<path d="M${x} ${y}Q${(dx + x) / 2} ${(dy + y) / 2 - bend} ${dx} ${dy}" opacity="${c.qsos > 40 ? 0.58 : 0.25}"/>`
       );
-    dots.push(`<circle cx="${dx}" cy="${dy}" r="${c.qsos > 50 ? 3.5 : 2.1}"/>`);
+    const label = esc(c.country) + ' · ' + number(c.qsos) + ' QSOs';
+    dots.push(
+      `<g role="button" tabindex="0" aria-label="${label}" data-entity="${esc(c.country)}"><title>${label}</title><circle cx="${dx}" cy="${dy}" r="8" fill="transparent"/><circle cx="${dx}" cy="${dy}" r="${c.qsos > 50 ? 4 : 3}"/></g>`
+    );
   }
-  return `<svg class="reach" viewBox="0 0 720 290" aria-label="Worked countries at approximate DXCC coordinates" role="img">
+  return `<svg class="reach" viewBox="0 0 720 290" aria-label="Worked countries at approximate DXCC coordinates" role="group" style="--accent:${m.color}">
     <path d="${land}" fill="var(--land)"/>
     <g fill="none" stroke="var(--accent)" stroke-width="1">${paths.join('')}</g>
     <g fill="var(--accent)">${dots.join('')}</g>
@@ -164,6 +191,9 @@ function map(m) {
 export function createPreview(api) {
   const { state, escapeHtml: esc, setActiveReportById: go } = api;
   const reportDesign = createReportDesign(api);
+  const tools = createTools(api);
+  let mapSlot = 'A';
+  let restoreMapFocus = false;
   const requested = api.concept?.toLowerCase();
   let concept = ['current', 'classic'].includes(requested)
       ? 'classic'
@@ -224,6 +254,10 @@ export function createPreview(api) {
     body.classList.toggle('studio', styled);
     body.dataset.look = concept;
     body.dataset.shade = dark ? 'dark' : 'light';
+    const palette = getComputedStyle(body);
+    api.setStationColors(
+      Object.fromEntries([...'ABCD'].map((id) => [id, palette.getPropertyValue('--log-' + id).trim()]))
+    );
     const url = new URL(location.href);
     url.searchParams.set('design', concept);
     url.searchParams.set('theme', dark ? 'dark' : 'light');
@@ -306,7 +340,8 @@ export function createPreview(api) {
         })
     );
     side.addEventListener('click', (event) => {
-      if (event.target.closest('[data-index]') && body.classList.contains('drawer-open')) setDrawer(false, true);
+      if (event.target.closest('[data-index]') && body.classList.contains('drawer-open'))
+        setDrawer(false, true);
     });
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && body.classList.contains('drawer-open')) setDrawer(false, true);
@@ -344,7 +379,7 @@ export function createPreview(api) {
       .filter((entry) => entry.ready && entry.snapshot.derived)
       .map((entry, i) => model(entry, api, i));
     if (!active.length || !alignHours(active)) return api.renderOriginal();
-    const m = active[0];
+    const m = active.find((d) => d.id === mapSlot) || active[0];
     selection = { slot: m.entry.id, start: m.start, interval: m.interval };
     const bands = api.sortBands([...new Set(active.flatMap((d) => d.bands.map((b) => b.band)))]);
     const max = Math.max(1, ...active.flatMap((d) => d.bands.map((b) => b.qsos)));
@@ -368,7 +403,7 @@ export function createPreview(api) {
       ${active
         .map((d) => {
           const value = prop === 'countries' ? d.countries.length : d[prop];
-          return `<b style="--series:${d.color}">${Number.isFinite(value) ? number(value) : '—'}</b>`;
+          return `<b data-log="${d.id}" style="--series:${d.color}">${Number.isFinite(value) ? number(value) : '—'}</b>`;
         })
         .join('')}</button>`
       )
@@ -379,10 +414,56 @@ export function createPreview(api) {
           `<button data-pick="${esc(band)}" class="band-stat"><strong>${esc(band.toLowerCase())}</strong><div>${active
             .map((d) => {
               const v = d.bands.find((b) => b.band === band)?.qsos || 0;
-              return `<div class="bar-item"><div><i style="width:${(100 * v) / max}%;background:${d.color}"></i></div><b>${number(v)}</b></div>`;
+              return `<div class="bar-item" title="${d.id} · ${d.call} · ${number(v)} QSOs"><div><i style="width:${(100 * v) / max}%;background:${d.color}"></i></div><b>${number(v)}</b></div>`;
             })
             .join('')}</div></button>`
       )
+      .join('');
+    const progress = active
+      .map((d) => {
+        const bins = d.values.map(() => 0);
+        for (const credit of d.credits) {
+          if (!Number.isFinite(credit.timestamp)) continue;
+          const i = Math.floor((credit.timestamp / hour - d.start) / d.interval);
+          if (i >= 0 && i < bins.length) bins[i] += credit.weightedCredit ?? 1;
+        }
+        let total = 0;
+        const running = bins.map((v) => (total += v));
+        const points = running
+          .map((v, i) => ((i + 1) * 100) / bins.length + ',' + (22 - (v * 20) / Math.max(1, total)))
+          .join(' ');
+        const duration =
+          d.minutes == null
+            ? '—'
+            : Math.floor(d.minutes / 60) + 'h ' + String(d.minutes % 60).padStart(2, '0') + 'm';
+        const delta = d.score - active[0].score;
+        const gap =
+          d !== active[0] && Number.isFinite(d.score) && Number.isFinite(active[0].score)
+            ? '<span class="score-gap">' +
+              (delta > 0 ? '+' : '') +
+              number(delta) +
+              ' vs ' +
+              active[0].id +
+              '</span>'
+            : '';
+        return `<div class="station-row" style="--series:${d.color}"><strong>${d.id} · ${d.call}</strong>${gap}
+        <button data-report="breaks" title="Elapsed time less recorded breaks">Operating <b>${duration}</b></button>
+        <button data-report="multipliers" title="Cumulative credited multipliers by UTC interval">Multipliers <b>${Number.isFinite(d.mult) ? number(d.mult) : '—'}</b>
+        ${total > 0 ? `<svg aria-hidden="true" viewBox="0 0 100 24"><polyline points="0,22 ${points}" fill="none" stroke="currentColor" stroke-width="2"/></svg>` : ''}</button></div>`;
+      })
+      .join('');
+    const available = new Set(api.getReports().map((r) => r.id));
+    const links = [
+      ['compare_insights', 'Compare insights'],
+      ['rates', 'Peak rates'],
+      ['operators', 'Operators'],
+      ['multiplier_opportunities', 'Missed multipliers'],
+      ['competitor_coach', 'Competitor coach'],
+      ['spots', 'Spots'],
+      ['rbn_spots', 'RBN signals']
+    ]
+      .filter(([id]) => available.has(id))
+      .map(([id, label]) => `<button data-report="${id}">${label}</button>`)
       .join('');
     const top = m.countries
       .slice(0, 6)
@@ -400,6 +481,7 @@ export function createPreview(api) {
         <button id="compare-demo">${icon('columns-2')}${state.compareEnabled ? 'Single log' : 'Compare logs'}</button>
       </div></div>
       <div class="metrics">${kpis}</div>
+      <div class="station-progress">${progress}</div>
       <div class="dashboard">
         <section class="pane rate-pane"><div class="pane-head"><h2>QSO activity</h2><div class="switcher"><button data-chart="rate" aria-pressed="${!cumulative}">Rate</button><button data-chart="total" aria-pressed="${cumulative}">Cumulative</button></div></div>
           <div class="meta">${cumulative ? 'Running total' : m.interval === 1 ? 'QSOs per hour' : 'QSOs per ' + m.interval + ' hours'} · UTC</div>
@@ -407,16 +489,25 @@ export function createPreview(api) {
         <section class="pane band-pane"><div class="pane-head"><h2>QSOs by band</h2><button class="go" data-report="summary" aria-label="Band summary">${icon('arrow-up-right', 19)}</button></div>
           <div class="band-list">${bars}</div></section>
         <section class="pane map-pane"><div class="pane-head"><h2>Contact map</h2><button class="go" data-report="countries" aria-label="All worked countries">${icon('arrow-up-right', 19)}</button></div>
-          <div class="meta">${m.call} · ${m.countries.length} countries · Approximate locations</div>${map(m)}</section>
+          <div class="meta">${m.call} · ${m.countries.length} countries · Approximate locations</div>
+          ${active.length > 1 ? `<div class="switcher map-choices">${active.map((d) => `<button data-map-slot="${d.id}" aria-pressed="${d === m}">${d.id} · ${d.call}</button>`).join('')}</div>` : ''}
+          ${m.contacts.size ? map(m, esc) : '<p>Country coordinates are unavailable for this log.</p>'}</section>
         <section class="pane country-pane"><div class="pane-head"><h2>Top countries${active.length > 1 ? ` · ${m.call}` : ''}</h2><button class="go" data-report="countries" aria-label="Countries report">${icon('arrow-up-right', 19)}</button></div>
           <div class="ranked">${top}</div></section>
       </div>
+      <nav class="station-links no-print" aria-label="Related reports">${links}</nav>
       <details class="original"><summary>Full station report</summary>${api.renderOriginal()}</details>
     </div>`;
   }
 
   function bind(reportId) {
+    select('.country-explorer')?.remove();
     if (!usesDashboard()) return reportDesign.reset();
+    tools(reportId);
+    if (reportId === 'countries') {
+      const entries = api.filteredSlots(reportId).filter((e) => e.ready && e.snapshot.derived);
+      if (entries.length) select('#viewContainer').before(countryExplorer(api, entries));
+    }
     reportDesign.render(reportId, concept === 'analytics');
     body.dataset.page = reportId;
     const meta = state.derived?.contestMeta;
@@ -433,6 +524,27 @@ export function createPreview(api) {
     });
     const root = select('.overview');
     if (!root) return;
+    if (restoreMapFocus) {
+      root.querySelector('[data-map-slot="' + mapSlot + '"]')?.focus({ preventScroll: true });
+      restoreMapFocus = false;
+    }
+    root.querySelectorAll('[data-map-slot]').forEach(
+      (btn) =>
+        (btn.onclick = () => {
+          mapSlot = btn.dataset.mapSlot;
+          restoreMapFocus = true;
+          api.renderActiveReport();
+        })
+    );
+    root.querySelectorAll('.reach [data-entity]').forEach(
+      (el) =>
+        (el.onkeydown = (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            api.openCountry(el.dataset.entity, selection.slot);
+          }
+        })
+    );
     root.querySelectorAll('[data-report]').forEach(
       (btn) =>
         (btn.onclick = () => {

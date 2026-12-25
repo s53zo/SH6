@@ -429,26 +429,21 @@
           <span><b>${escapeHtml(fileListLabel)}</b>: ${dayList || 'N/A'}</span>
         </div>
         <div class="export-actions">
-          <span>${statusText}</span>
+          <span class="signal-status" role="status" aria-busy="${spotsState.status === 'loading'}">${statusText}</span>
         </div>
         ${truncatedNote ? `<div class="export-actions export-note">${escapeHtml(truncatedNote)}</div>` : ''}
         ${summaryNote ? `<div class="export-actions export-note">${escapeHtml(summaryNote)}</div>` : ''}
         ${errorSummary ? `<div class="export-actions export-note"><b>${escapeHtml(errorLabel)}</b>: ${errorSummary}</div>` : ''}
         ${stats ? `
+        <div class="signal-summary">
+          <div>Spots scanned<strong>${formatNumberSh6(stats.total)}</strong></div>
+          <div>Of your station<strong>${formatNumberSh6(totalOfUs)}</strong>${formatNumberSh6(stats.ofUsMatched)} matched</div>
+          <div>By your station<strong>${formatNumberSh6(totalByUs)}</strong>${formatNumberSh6(stats.byUsMatched)} matched</div>
+        </div>
         <div class="sh6-advanced-analysis">
           ${renderAnalysisStepHeading(2, 'Summary snapshot', 'Validate current conversion quality before deeper analysis.')}
           <div class="export-actions export-note"><b>Spots coach summary</b></div>
           ${spotsCoachCards}
-
-          <div class="export-actions export-note">
-            <span><b>Total spots scanned</b>: ${formatNumberSh6(stats.total)}</span>
-          </div>
-          <div class="export-actions export-note">
-            <span><b>Spots of you</b>: ${formatNumberSh6(totalOfUs)} (matched to QSOs: ${formatNumberSh6(stats.ofUsMatched)})</span>
-          </div>
-          <div class="export-actions export-note">
-            <span><b>Spots by you</b>: ${formatNumberSh6(totalByUs)} (matched to QSOs: ${formatNumberSh6(stats.byUsMatched)})</span>
-          </div>
 
           ${renderAnalysisStepHeading(3, 'Primary table and drill-down', 'Click band/hour values, then filter detail rows by continent and zones.')}
         </div>

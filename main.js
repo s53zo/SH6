@@ -454,10 +454,10 @@
     D: 'Log D'
   };
   const COMPARE_SLOT_COLORS = {
-    A: '#1e5bd6',
-    B: '#c62828',
-    C: '#2e7d32',
-    D: '#6a1b9a'
+    A: '#245ed5',
+    B: '#b64a07',
+    C: '#007968',
+    D: '#7846bc'
   };
   const SINGLE_INSTANCE_REPORT_IDS = new Set([
     'load_logs',
@@ -2785,7 +2785,10 @@
             normalizeCall,
             runEngineTask,
             updateDataStatus,
-            renderActiveReport,
+            renderActiveReport: () => {
+              // Station spots do not change the virtual callsign table or its sort.
+              if (reports[state.activeIndex]?.id !== 'all_callsigns') renderActiveReport();
+            },
             refreshOperatingStyleSpotAnchors,
             spotsBaseUrl: SPOTS_BASE_URL,
             rbnProxyUrl: RBN_PROXY_URL,
@@ -8948,7 +8951,8 @@
 
   function renderOperators() {
     if (!state.derived) return renderPlaceholder({ id: 'operators', title: 'Operators' });
-    if (!state.derived.operatorsSummary || state.derived.operatorsSummary.length === 0) return '<p>No operator data in log.</p>';
+    if (!state.derived.operatorsSummary?.length) return renderStateCard({ type: 'info', title: 'No operator data', message: 'Load a log with operator identifiers to compare contact counts.' });
+    const peakCount = state.derived.operatorsSummary.reduce((max, op) => Math.max(max, op.qsos || 0), 1);
     const cards = state.derived.operatorsSummary.map((o) => {
       const callRaw = o.op || '';
       const callKey = normalizeCall(callRaw) || callRaw;
@@ -8963,7 +8967,9 @@
           <div class="np op-photo op-photo-loading" data-qrz-call="${callAttr}">(Loading)</div>
           <br/><br/>
           <b><a rel="noopener noreferrer nofollow" title="${titleAttr}" target="_blank" href="https://www.qrz.com/db/${urlCall}">${call}</a></b>
-          <br/><span>QSOs: ${qsoLink}</span><br/>&nbsp;<br/><br/>
+          <br/><span>QSOs: ${qsoLink}</span>
+          <span class="operator-share"><meter aria-label="Contacts relative to highest operator count" min="0" max="${peakCount}" value="${qsoCount}"></meter>
+          ${Math.round(100 * qsoCount / peakCount)}% of top operator count</span>
         </div>
       `;
     }).join('');
@@ -9744,7 +9750,7 @@
           <tr class="thc">
             ${slotEntries.map((entry, index) => {
               const call = escapeHtml(entry.slot?.derived?.contestMeta?.stationCallsign || 'N/A');
-              return `<th colspan="${columnsBySlot[index].length}">${escapeHtml(entry.label)}: ${call}</th>`;
+              return `<th data-report-slot="${escapeAttr(entry.id)}" colspan="${columnsBySlot[index].length}">${escapeHtml(entry.label)}: ${call}</th>`;
             }).join('')}
           </tr>
           <tr class="thc">
@@ -9851,7 +9857,7 @@
     // The comparison worker already applied the Log filters to these source indices.
     if (compare && !state.compareLogData) return [];
     const entries = compare ? getActiveCompareSnapshots({ applyGlobalRadio: false }) : getFilteredCompareSnapshots(reportId);
-    return entries.flatMap(({ snapshot, ready, label }, index) => {
+    return entries.flatMap(({ snapshot, ready, label, id }, index) => {
       if (!ready || !snapshot.derived) return [];
       const source = snapshot.qsoData.qsos;
       let rows = source;
@@ -9866,6 +9872,7 @@
         rows = singleLogRows(source, getLogFilters());
       }
       return [{
+        id,
         name: snapshot.derived.contestMeta?.stationCallsign || label,
         logFile: snapshot.logFile,
         rows,
@@ -11755,8 +11762,10 @@
 
   function renderQsoRatesForData(qsos) {
     const windows = [10, 20, 30, 60, 120];
+    const peaks = windows.map(mins => computePeakWindow(qsos, mins));
+    const maxRate = Math.max(1, ...peaks.map((peak,i) => peak.count * 60 / windows[i]));
     const rows = windows.map((mins, idx) => {
-      const peak = computePeakWindow(qsos, mins);
+      const peak = peaks[idx];
       const perMin = peak.count ? (peak.count / mins).toFixed(1) : '0.0';
       const perHour = peak.count ? Math.round((peak.count * 60) / mins) : 0;
       const fromTime = peak.startTs ? formatDateSh6(peak.startTs) : 'N/A';
@@ -11769,7 +11778,7 @@
           <div class="rates-cell"><b>${mins}</b></div>
           <div class="rates-cell">${rangeLink}</div>
           <div class="rates-cell">${perMin}</div>
-          <div class="rates-cell">${formatNumberSh6(perHour)}</div>
+          <div class="rates-cell rate-peak" style="--pct:${Math.min(100, 100 * perHour / maxRate)}%">${formatNumberSh6(perHour)}</div>
           <div class="rates-cell">${fromTime}</div>
           <div class="rates-cell">${formatNumberSh6(peak.startQso ?? '')}</div>
           <div class="rates-cell">${toTime}</div>
@@ -17362,6 +17371,9 @@
         designPreview = createPreview({
           state,
           activityLogs: reportActivityLogs,
+          getReports: () => reports,
+          setStationColors: colors => Object.assign(COMPARE_SLOT_COLORS, colors),
+          filteredSlots: getFilteredCompareSnapshots,
           reconstructionBadge,
           concept: options.get('design'), escapeHtml, lookupPrefix, sortBands, setCompareCount, slot: getSlotById,
           currentReport: () => reports[state.activeIndex]?.id,

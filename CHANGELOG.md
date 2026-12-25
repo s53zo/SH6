@@ -2,6 +2,12 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.14.0 (2026-12-25)
+
+- Compare station activity, rates, multipliers and score differences on the dashboard. Switch stations on the map and explore countries.
+- Pin frequently used reports, search with alternate report names and press Enter to open the first match.
+- Preserve the Start accessibility fixes and GitHub-first archive downloads with jsDelivr fallback.
+
 ## v6.13.1 (2026-12-25)
 
 - Keep GitHub as the first source for archive indexes and logs, with jsDelivr as the backup for archive search, log selection and Demo.

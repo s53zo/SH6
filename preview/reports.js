@@ -1,3 +1,4 @@
+import { slotOf, series as slotColor } from './tools.js?v=6.13.1';
 import { animate, Ola } from '../vendor/report-motion.js?v=6.13.1';
 
 const hour = 3600000;
@@ -36,7 +37,7 @@ function timeline(entries) {
   return { start, step, hours, series };
 }
 
-function drawActivity(canvas, series, previous) {
+function drawActivity(canvas, series, previous, entries) {
   const ctx = canvas.getContext('2d');
   if (!ctx) {
     canvas.closest('.activity-plot').hidden = true;
@@ -47,9 +48,7 @@ function drawActivity(canvas, series, previous) {
   const width = canvas.width / series[0].length;
   const bar = Math.min(20, (width * 0.82) / series.length);
   const style = getComputedStyle(canvas);
-  const colors = ['--accent', '--series-orange', '--series-teal', '--series-purple'].map((name) =>
-    style.getPropertyValue(name).trim()
-  );
+  const colors = entries.map((entry, i) => style.getPropertyValue('--log-' + slotOf(entry.id, i)).trim());
   function draw(heights) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     series.forEach((row, j) => {
@@ -123,7 +122,10 @@ export function createReportDesign(api) {
       <button class="activity-toggle no-print" type="button" aria-controls="activity-detail" aria-expanded="${!collapsed}">Activity</button>
       <div id="activity-detail" class="no-print"><div class="activity-inner">
         <div class="activity-stations">${entries
-          .map(({ rows }, i) => `<span><b>${names[i]}</b>${api.reconstructionBadge?.(entries[i].logFile) || ''} ${format.format(rows.length)} ${rows.length === 1 ? 'QSO' : 'QSOs'}</span>`)
+          .map(
+            ({ rows }, i) =>
+              `<span style="--series:${slotColor(slotOf(entries[i].id, i))}"><b>${slotOf(entries[i].id, i)} · ${names[i]}</b>${api.reconstructionBadge?.(entries[i].logFile) || ''} ${format.format(rows.length)} ${rows.length === 1 ? 'QSO' : 'QSOs'}</span>`
+          )
           .join('')}</div>
         <div class="activity-plot"><canvas width="640" height="90"></canvas>
         <output>${label} · UTC</output></div>
@@ -156,7 +158,7 @@ export function createReportDesign(api) {
         ':00 UTC' +
         interval +
         ' · ' +
-        data.series.map((row) => format.format(row[index])).join(' / ') +
+        data.series.map((row, i) => slotOf(entries[i].id, i) + ' ' + format.format(row[index])).join(' / ') +
         ' QSOs';
       canvas.setAttribute('aria-valuetext', output.textContent);
       plot.style.setProperty('--cursor', ((index + 0.5) * 100) / count + '%');
@@ -194,7 +196,7 @@ export function createReportDesign(api) {
       detail.inert = collapsed;
       toggle.setAttribute('aria-expanded', String(!collapsed));
     };
-    previous = drawActivity(canvas, data.series, changed ? null : previous);
+    previous = drawActivity(canvas, data.series, changed ? null : previous, entries);
   }
   return { render, reset };
 }

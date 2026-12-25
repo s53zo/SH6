@@ -1,0 +1,580 @@
+.report-tools {
+  display: none;
+}
+:root {
+  --log-A: #245ed5;
+  --log-B: #b64a07;
+  --log-C: #007968;
+  --log-D: #7846bc;
+  --series-orange: var(--log-B);
+  --series-teal: var(--log-C);
+  --series-purple: var(--log-D);
+  --row-limit: 22rem;
+  --report-column: 16rem;
+  --tooltip-width: min(36vw, 22rem);
+  --spark-width: 6rem;
+  --hairline: 1px;
+  --station-rule: 3px;
+  --station-key-width: 24vw;
+  --report-shadow: 0 6px 24px #172f4708;
+}
+body.studio[data-shade='dark'] {
+  --log-A: #8cb7ff;
+  --log-B: #ffae70;
+  --log-C: #51d9c5;
+  --log-D: #c7a5ff;
+}
+.studio .report-tools {
+  display: grid;
+  grid-template-columns: var(--panel) minmax(0, 1fr) var(--panel);
+  gap: var(--xs);
+  margin-top: var(--sm);
+}
+.studio .report-tools :is(button, select),
+.studio .country-explorer :is(input, select, button) {
+  min-width: 0;
+  min-height: var(--panel);
+  padding: var(--xs) var(--sm);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--control);
+  color: var(--ink);
+  background: var(--card);
+  font: 600 var(--label) var(--face);
+  cursor: pointer;
+}
+.studio .report-tools button {
+  font-size: var(--group);
+  padding: 0;
+}
+.studio .report-tools button[aria-pressed='true'],
+.studio .report-tools button:hover {
+  color: var(--accent);
+  background: var(--tint);
+}
+.studio .nav-tools .nav-buttons button {
+  color: var(--secondary);
+  background: var(--surface);
+  border-color: var(--edge);
+  font-size: var(--label);
+  min-height: var(--panel);
+}
+.studio .studio-bar .event-label {
+  min-width: 0;
+}
+.studio #contest-name,
+.studio .station-key span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.studio .station-key {
+  display: flex;
+  gap: var(--sm);
+  max-width: var(--station-key-width);
+  font-size: var(--label);
+  font-weight: 700;
+}
+.studio .station-key span,
+.studio .station-row strong {
+  color: var(--series);
+}
+.studio .station-progress,
+.studio .country-explorer {
+  background: var(--card);
+  color: var(--ink);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--sm) var(--group);
+  margin-bottom: var(--group);
+  font: 500 var(--copy)/1.45 var(--face);
+}
+.studio .station-row {
+  display: flex;
+  align-items: center;
+  gap: var(--group);
+  flex-wrap: wrap;
+  padding-block: var(--xs);
+}
+.studio .station-row + .station-row {
+  border-top: var(--hairline) solid var(--line);
+}
+.studio .station-row strong {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+.studio .station-row button {
+  display: flex;
+  align-items: center;
+  gap: var(--sm);
+  background: none;
+  color: var(--secondary);
+  font-size: var(--copy);
+  min-height: var(--panel);
+  padding: var(--xs);
+  border-radius: var(--control);
+}
+.studio .station-row button:hover {
+  background: var(--soft);
+}
+.studio .station-row b {
+  color: var(--ink);
+}
+.studio .station-row svg {
+  width: var(--spark-width);
+  color: var(--series);
+}
+.studio .score-gap {
+  font-variant-numeric: tabular-nums;
+  color: var(--secondary);
+}
+.studio .multiple .metric b::before {
+  content: attr(data-log) ' ';
+  font: 700 var(--label) var(--face);
+  color: var(--series);
+}
+.studio .overview .map-choices {
+  display: flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  margin-top: var(--sm);
+}
+.studio .reach [data-entity] {
+  cursor: pointer;
+}
+.studio .reach [data-entity]:is(:focus, :hover) circle:last-child {
+  stroke: var(--ink);
+  stroke-width: var(--station-rule);
+  fill: var(--card);
+}
+body.studio .activity-stations span[style]::before,
+body.studio .activity-stations span[style] b {
+  color: var(--series);
+}
+.studio [data-report-slot='A'] {
+  --series: var(--log-A);
+}
+.studio [data-report-slot='B'] {
+  --series: var(--log-B);
+}
+.studio [data-report-slot='C'] {
+  --series: var(--log-C);
+}
+.studio [data-report-slot='D'] {
+  --series: var(--log-D);
+}
+.studio #viewContainer .compare-panel .compare-head {
+  border-top: var(--station-rule) solid var(--series, var(--line));
+  background: var(--card);
+  color: var(--ink);
+}
+.studio .country-explorer summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding-block: var(--xs);
+}
+.studio .explore-fields,
+.studio .explore-list > div {
+  display: flex;
+  align-items: center;
+  gap: var(--sm);
+  flex-wrap: wrap;
+  padding-block: var(--sm);
+}
+.studio .explore-fields input,
+.studio .explore-list strong {
+  flex: 1;
+}
+.studio .explore-list {
+  max-height: var(--row-limit);
+  overflow: auto;
+}
+.studio .explore-list > div {
+  border-top: var(--hairline) solid var(--line);
+}
+.studio .explore-list button {
+  color: var(--series);
+  font-variant-numeric: tabular-nums;
+}
+.studio .explore-list button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.studio .explore-list button:hover {
+  background: var(--soft);
+}
+.studio
+  #viewContainer
+  :is(
+    .operator-card,
+    .coach-priority-card,
+    .spots-coach-card,
+    .state-card,
+    .multiplier-overview-panel,
+    .report-intro-card,
+    .compare-workspace,
+    .report-card
+  ) {
+  background: var(--card);
+  color: var(--ink);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--report-shadow);
+  padding: var(--group);
+}
+.studio #viewContainer :is(.rates-grid, .table-wrap) {
+  max-width: 100%;
+  overflow: auto;
+}
+.studio #viewContainer :is(.rates-row, .rates-header) {
+  background: var(--card);
+  color: var(--ink);
+}
+.studio #viewContainer .rates-row:hover,
+.studio #viewContainer table.mtc tr:is(.td0, .td1):hover td:not([style*='background']) {
+  background: var(--tint);
+}
+.studio #viewContainer :is(.rates-header, .log-table .thc th) {
+  background: var(--soft);
+  color: var(--secondary);
+}
+.studio #viewContainer :is(.log-table, .rates-grid, .operator-grid) {
+  font-variant-numeric: tabular-nums;
+}
+.studio #viewContainer .log-table td {
+  font-size: var(--label);
+  white-space: nowrap;
+}
+.studio #viewContainer :is(.op-photo-loading, [aria-busy='true']) {
+  color: var(--secondary);
+  background: var(--soft);
+}
+.studio #viewContainer .operator-card meter {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.studio .operator-share {
+  display: block;
+  margin: var(--sm) 0;
+  color: var(--secondary);
+  font-size: var(--copy);
+}
+@media (max-width: 1000px) {
+  .studio .studio-bar .event-label:has(.station-key span) #contest-name {
+    display: none;
+  }
+  .studio .station-key {
+    max-width: 32vw;
+  }
+}
+@media (max-width: 760px) {
+  .studio .station-row {
+    gap: var(--xs) var(--sm);
+  }
+  .studio .station-row strong {
+    flex-basis: 100%;
+  }
+  .studio .station-row button {
+    min-height: var(--target);
+  }
+  .studio .report-tools :is(select, button) {
+    min-height: var(--target);
+  }
+  .studio .station-key {
+    max-width: 46vw;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--xs);
+  }
+  .studio .station-key span:only-child {
+    grid-column: 1/-1;
+  }
+}
+.studio .multiple .metric b::before {
+  width: auto;
+  height: auto;
+  background: none;
+  border-radius: 0;
+  margin: 0 var(--xs) 0 0;
+  letter-spacing: normal;
+}
+.studio .multiple .metrics .metric:first-child b {
+  color: var(--series);
+}
+.studio .multiple .headline h1 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sm) var(--group);
+}
+.studio .multiple .headline h1 span {
+  margin: 0;
+  white-space: nowrap;
+}
+.studio .station-row {
+  font-variant-numeric: tabular-nums;
+}
+.studio #viewContainer .rates-cell.rate-peak {
+  background: linear-gradient(to right, var(--series, var(--accent)) var(--pct), var(--line) var(--pct)) left
+    bottom / 100% var(--station-rule) no-repeat;
+  font-weight: 700;
+}
+.studio #viewContainer :is(.coach-card, .spots-panel, .coach-ranked-card, .spots-drill-panel) {
+  color: var(--ink);
+  background: var(--card);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius);
+}
+.studio #viewContainer :is(.coach-priority-head, .coach-ranked-head, .spots-coach-head) h4,
+.studio
+  #viewContainer
+  :is(
+    .coach-controls,
+    .spots-coach-note,
+    .coach-ranked-card p,
+    .coach-priority-card p,
+    .coach-controls label,
+    .spots-controls label
+  ) {
+  color: var(--secondary);
+}
+.studio #viewContainer :is(.coach-ranked-grid, .coach-priority-grid, .spots-coach-grid, .signal-summary) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--report-column)), 1fr));
+  gap: var(--md);
+  margin-block: var(--group);
+}
+.studio #viewContainer .coach-ranked-card {
+  padding: var(--group);
+}
+.studio
+  #viewContainer
+  :is(.coach-ranked-card, .coach-priority-card, .spots-coach-card):is(
+    .coach-ranked-critical,
+    .coach-priority-critical,
+    .coach-ranked-high,
+    .coach-priority-high,
+    :has(.coach-severity-high)
+  ) {
+  border-left: var(--station-rule) solid var(--warm);
+}
+.studio #viewContainer .signal-summary > div {
+  padding: var(--md);
+  background: var(--soft);
+  border-radius: var(--control);
+  font-size: var(--copy);
+  color: var(--secondary);
+}
+.studio .signal-summary strong {
+  display: block;
+  font: 700 var(--heading) var(--face);
+  color: var(--ink);
+}
+.studio #viewContainer [role='status'][aria-busy='true'] {
+  display: flex;
+  align-items: center;
+  gap: var(--sm);
+  padding: var(--sm);
+  border-radius: var(--control);
+}
+.studio #viewContainer [role='status'][aria-busy='true']::before {
+  content: '';
+  width: var(--group);
+  height: var(--group);
+  border: var(--station-rule) solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio #viewContainer [role='status'][aria-busy='true']::before {
+    animation: station-wait 0.8s linear infinite;
+  }
+}
+@keyframes station-wait {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.studio .operator-card .operator-share {
+  padding-inline: var(--sm);
+}
+@media (max-width: 760px) {
+  .studio .multiple .headline h1 span {
+    font-size: var(--heading);
+    letter-spacing: normal;
+  }
+  .studio .multiple .metrics {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sm);
+    padding: var(--md);
+  }
+  .studio .multiple .metrics .metric {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--xs);
+    border: 0;
+  }
+  .studio .multiple .metrics .metric span {
+    grid-column: 1/-1;
+  }
+  .studio .multiple .metrics .metric b {
+    font-size: var(--copy);
+    letter-spacing: normal;
+    overflow-wrap: anywhere;
+  }
+  .studio .multiple .metrics .metric b::before {
+    display: block;
+  }
+  .studio .multiple .metrics .metric:first-child {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .studio .multiple .metrics .metric:first-child b {
+    font-size: var(--group);
+  }
+}
+.studio #viewContainer .compare-panel[data-report-slot] :is(.compare-head-call, .compare-slot-badge),
+.studio #viewContainer .compare-log-table th[data-report-slot] {
+  color: var(--series);
+}
+.studio #viewContainer .compare-panel[data-report-slot] .compare-slot-badge,
+.studio #viewContainer .compare-log-table th[data-report-slot] {
+  background: color-mix(in srgb, var(--series) 10%, var(--card));
+  border-color: color-mix(in srgb, var(--series) 45%, var(--card));
+}
+.studio .overview .pointer::before {
+  width: max-content;
+  max-width: var(--tooltip-width);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border-radius: var(--control);
+  font: 500 var(--label)/1.45 var(--face);
+  padding: var(--sm) var(--md);
+}
+.studio .overview .reach [role='button']:focus-visible {
+  outline: none;
+}
+.studio .loading-state {
+  background: var(--card);
+  color: var(--secondary);
+  border-color: var(--line);
+}
+.studio .loading-spinner {
+  border-color: var(--line);
+  border-top-color: var(--accent);
+}
+.studio #viewContainer .log-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sm);
+}
+.studio #viewContainer .log-search :is(input, button) {
+  color: var(--ink);
+  background: var(--card);
+  border: var(--hairline) solid var(--column);
+  border-radius: var(--control);
+  min-height: var(--panel);
+  padding-inline: var(--sm);
+  max-width: 100%;
+}
+.studio #viewContainer .log-search input[type='submit'] {
+  background: var(--accent);
+  color: var(--card);
+  border-color: var(--accent);
+}
+.studio #viewContainer .log-table :is(a, button):focus-visible {
+  outline: solid var(--accent);
+}
+.studio #viewContainer .log-table tr:focus-within td {
+  background: var(--tint);
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio .loading-spinner {
+    animation: none;
+  }
+}
+.studio .station-links {
+  display: flex;
+  gap: var(--sm);
+  flex-wrap: wrap;
+  margin-block: var(--group);
+}
+.studio .overview .station-links button {
+  min-height: var(--target);
+  padding: var(--sm) var(--md);
+  background: var(--card);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--control);
+  color: var(--ink);
+  font-weight: 600;
+}
+.studio .overview .station-links button:is(:hover, :focus-visible) {
+  background: var(--tint);
+  color: var(--accent);
+}
+.studio .compare-insights-cockpit {
+  --surface-raised: var(--card);
+  --surface-muted: var(--soft);
+  --text-muted: var(--secondary);
+  --border: var(--line);
+  --border-strong: var(--column);
+  --accent-strong: var(--accent);
+  --radius-lg: var(--radius);
+  --radius-md: var(--control);
+  color: var(--ink);
+}
+.studio .compare-insights-slot.compare-a {
+  --series: var(--log-A);
+}
+.studio .compare-insights-slot.compare-b {
+  --series: var(--log-B);
+}
+.studio .compare-insights-slot.compare-c {
+  --series: var(--log-C);
+}
+.studio .compare-insights-slot.compare-d {
+  --series: var(--log-D);
+}
+.studio #viewContainer .compare-insights-slot .compare-slot-badge {
+  color: var(--series);
+  background: var(--soft);
+  border-color: var(--series);
+}
+.studio
+  #viewContainer
+  :is(
+    .coach-control-group,
+    .coach-choice-btn,
+    .map-all-row td,
+    .compare-window-controls,
+    .compare-bucket td
+  ) {
+  background: var(--soft);
+  border-color: var(--line);
+  color: var(--secondary);
+}
+.studio #viewContainer .coach-choice-btn.active {
+  background: var(--accent);
+  color: var(--card);
+}
+.studio #viewContainer .compare-window-btn {
+  background: var(--card);
+  border-color: var(--column);
+  color: var(--ink);
+}
+.studio #viewContainer .compare-window-btn:disabled {
+  color: var(--muted);
+}
+.studio #viewContainer .compare-insights-slot dd {
+  color: var(--ink);
+}
+.studio #viewContainer .compare-insights-cockpit :is(h2, h3, h4) {
+  color: var(--ink);
+}
+.studio #viewContainer :is(.analysis-step-title, .report-chip, .compare-workspace-slot, .utility-callout) {
+  background: var(--soft);
+  border-color: var(--line);
+  color: var(--ink);
+}
+.studio #viewContainer :is(.analysis-step-name, .analysis-step-note, .coach-control-label) {
+  color: var(--secondary);
+}

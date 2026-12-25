@@ -771,7 +771,7 @@ export function createInvestigationWorkspaceRenderer(deps = {}) {
             <tr class="td0"><td>Cohort size</td><td>${formatCqApiNumber(coach.totalRows)} matched (from ${sourceRowsText} source rows)</td></tr>
           </table>
           ${coach.statusMessage ? `<p class="cqapi-msg">Data message: ${escapeHtml(coach.statusMessage)}</p>` : ''}
-          ${statusText}
+          <div role="status" aria-busy="${coach.status === 'loading'}">${statusText}</div>
           ${rankedActionBlock}
           ${renderAnalysisStepHeading(3, 'Primary cohort table', 'Load one or more rivals directly into compare slots.')}
           ${tableBlock}

@@ -542,6 +542,13 @@ export function createCoachRuntime(deps = {}) {
     }, Math.max(1000, Number(delayMs) || 15000));
   }
 
+  // The status bar updates independently. Replacing unrelated reports here
+  // would discard keyboard focus and the user's active virtual table.
+  function refreshEnrichmentReport() {
+    const id = getActiveReportIdSafe();
+    if (!id || id === 'main' || id === 'competitor_coach') renderActiveReportSafe();
+  }
+
   async function triggerCqApiEnrichmentForSlot(slot, slotId = 'A') {
     if (!slot || !slot.qsoData || !slot.derived) return;
 
@@ -549,7 +556,7 @@ export function createCoachRuntime(deps = {}) {
     const recovering = slot.apiEnrichment?.status === 'error' || Boolean(slot.apiEnrichment?.warning || slot.apiEnrichment?.recovering);
     slot.apiEnrichment = { ...createApiState(), status: 'loading', recovering, requestKey: token };
     setCqApiStatus('loading', cqApiProxyBase, null);
-    renderActiveReportSafe();
+    refreshEnrichmentReport();
 
     let client = null;
     try {
@@ -563,7 +570,7 @@ export function createCoachRuntime(deps = {}) {
         error: err && err.message ? err.message : 'CQ API module load failed'
       };
       setCqApiStatus('error', cqApiProxyBase, slot.apiEnrichment.error);
-      renderActiveReportSafe();
+      refreshEnrichmentReport();
       return;
     }
 
@@ -580,7 +587,7 @@ export function createCoachRuntime(deps = {}) {
       if (String(slotId).toUpperCase() === 'A') {
         setCqApiStatus('pending', cqApiProxyBase, null);
       }
-      renderActiveReportSafe();
+      refreshEnrichmentReport();
       return;
     }
 
@@ -652,7 +659,7 @@ export function createCoachRuntime(deps = {}) {
         setCqApiStatus('error', cqApiProxyBase, slot.apiEnrichment.error);
       }
     }
-    renderActiveReportSafe();
+    refreshEnrichmentReport();
   }
 
   function buildCompetitorCoachContext(client) {

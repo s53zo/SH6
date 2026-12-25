@@ -421,6 +421,12 @@
           JSON.stringify({ loadCalls, createClientCalls: createClientCalls.length })
         );
 
+        state.activeReportId = 'all_callsigns';
+        const beforeEnrichment = renderCalls.length;
+        await runtime.triggerCqApiEnrichmentForSlot(state, 'A');
+        add('CQ enrichment preserves the sorted callsign table', renderCalls.length === beforeEnrichment);
+        state.activeReportId = 'competitor_coach';
+
         await runtime.triggerCqApiEnrichmentForSlot(state, 'A');
         add(
           'triggerCqApiEnrichmentForSlot stores ready enrichment and CQ API status',

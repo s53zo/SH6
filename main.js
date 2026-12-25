@@ -9117,45 +9117,46 @@
 
   function renderLoadLogs() {
     return `
-      <div class="landing-page">
+      <div class="landing-page station-start">
         <section class="landing-hero">
-          <div class="landing-brand">
-            <img class="landing-logo" src="SH6_logo.png" alt="SH6" decoding="async">
-            <span class="landing-brand-text">SH6</span>
+          <div class="station-intro">
+            <div class="station-label">SH6 &nbsp; / &nbsp; Amateur radio</div>
+            <h1>Log analyzer</h1>
+            <p>Map your contacts, track hourly rates and compare up to four logs side by side.</p>
+            <div class="guide-row">
+              <button type="button" class="landing-start-link" data-action="start-load">Load logs <span aria-hidden="true">→</span></button>
+              ${showLogGuide ? '<span class="guide-arrow" aria-hidden="true">Start here</span>' : ''}
+            </div>
           </div>
-          <h1>SH6 — Hamradio log analyzer</h1>
-          <p>Analyze hamradio logs in your browser: countries, rates, operators, maps, and side-by-side comparisons.</p>
-          <div class="guide-row">
-            <a href="#" class="landing-start-link" data-action="start-load">Start log selection →</a>
-            ${showLogGuide ? '<span class="guide-arrow" aria-hidden="true">Start here</span>' : ''}
-          </div>
+          <svg class="station-map" viewBox="0 0 720 342" aria-hidden="true">
+            <defs>
+              <pattern id="station-grid" width="60" height="60" patternUnits="userSpaceOnUse">
+                <path d="M60 0H0V60" fill="none" stroke="currentColor" opacity=".22"/>
+              </pattern>
+            </defs>
+            <path class="station-land"/>
+            <rect width="720" height="342" fill="url(#station-grid)"/>
+            <g stroke="currentColor" fill="none" stroke-width="2">
+              <path d="M388 78 Q270 -25 212 89 M388 78 Q220 60 266 216 M388 78 Q442 137 396 238 M388 78 Q569 -14 640 99 M388 78 Q620 40 662 238"/>
+              <circle cx="388" cy="78" r="15"/>
+            </g>
+            <g fill="currentColor">
+              <circle cx="388" cy="78" r="7"/><circle cx="212" cy="89" r="5"/>
+              <circle cx="266" cy="216" r="5"/><circle cx="396" cy="238" r="5"/>
+              <circle cx="640" cy="99" r="5"/><circle cx="662" cy="238" r="5"/>
+            </g>
+          </svg>
         </section>
-        <section class="landing-section landing-panel">
-          <h3>What you can explore</h3>
-          <ul class="landing-bullets">
-            <li>Summary totals and band breakdowns.</li>
-            <li>Countries, zones, and continent analysis.</li>
-            <li>Rates, graphs, beam headings, and maps.</li>
-          </ul>
+        <section class="station-sources" aria-label="Log sources">
+          <div><h2>Local file</h2><p>Choose a Cabrillo, ADIF, EDI or CBF file. SH6 reads it in your browser.</p></div>
+          <div><h2>Public archive</h2><p>Search by callsign or find other stations in your contest category.</p></div>
+          <div><h2>Demo log</h2><p>Choose Demo in the log selector to explore the reports with a sample log.</p></div>
         </section>
-        <section class="landing-section landing-card">
-          <h3>Quick start</h3>
-          <ol class="landing-steps">
-            <li>Load Log A (upload or pick from the archive).</li>
-            <li>Optional: enable Compare logs mode and load Log B.</li>
-            <li>Open a report from the menu to explore results.</li>
-          </ol>
-        </section>
-        <section class="landing-section landing-panel">
-          <h3>Privacy and Fair play</h3>
-          <p>Your log is processed locally in your browser. Files are not uploaded to a server.</p>
-          <p>Large logs may take a moment to render.</p>
-          <p>As the author of SH6, I fully support <a href="https://cqww.com/blog/statement-on-log-washing-in-the-cq-ww/" target="_blank" rel="noopener noreferrer">CQ WW</a>’s statement on log washing and the work of contest organizers everywhere to keep competition fair. Please submit callsigns and exchanges as you logged them during the contest. I built SH6 so we can study our own logs and those of other contesters, learn from each other, and become better operators.</p>
-          <p>73,<br>Simon, S53ZO</p>
-        </section>
-        <section class="landing-section landing-panel">
-          <h3>Author</h3>
-          <p>Made by Simon, <a href="https://www.qrz.com/db/S53ZO" target="_blank" rel="noopener noreferrer">S53ZO</a> based on a popular solution that is no longer available. Feedback and comments are welcome.</p>
+        <section class="station-note">
+          <h2>Privacy and fair play</h2>
+          <p>Your local log file stays on your device. Large logs may take a moment to process.</p>
+          <p>I support <a href="https://cqww.com/blog/statement-on-log-washing-in-the-cq-ww/" target="_blank" rel="noopener noreferrer">CQ WW’s statement on log washing</a>. Please submit callsigns and exchanges as you logged them during the contest. I built SH6 so we can study each other’s logs and become better operators.</p>
+          <p>73, Simon · <a href="https://www.qrz.com/db/S53ZO" target="_blank" rel="noopener noreferrer">S53ZO</a></p>
         </section>
       </div>
     `;
@@ -16641,6 +16642,7 @@
     if (dom.loadPanel) dom.loadPanel.style.display = 'block';
     dom.viewContainer.querySelector('.landing-page')?.classList.add('is-hidden');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    dom.loadPanel?.querySelector('.load-panel-title')?.focus({ preventScroll: true });
     dom.loadPanel?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -16829,6 +16831,12 @@
     if (reportId === 'load_logs') {
       // The primary action must work even when optional shortcut scripts fail.
       dom.viewContainer.querySelector('.landing-start-link')?.addEventListener('click', startLogSelection);
+      const map = dom.viewContainer.querySelector('.station-map');
+      if (map) {
+        import('./modules/geography/land.js?v=6.12.2')
+          .then(({ land }) => map.querySelector('.station-land').setAttribute('d', land))
+          .catch(() => map.remove());
+      }
       if (dom.viewContainer.querySelector('.report-shortcut')) {
         invokeOptionalRuntime('bindLoad', () => reportFeatures.bindLoad(reportId, {
           state, dom, renderMapView, bindReportInteractions, setActiveReportById

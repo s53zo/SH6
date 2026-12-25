@@ -56,10 +56,18 @@
         ['classic', '4', 'archive'],
         ['minimalistic', null, 'demo']
       ]) {
+        frame.style.width = '375px';
         await visit(design);
+        const assertFits = () => {
+          const root = doc().documentElement;
+          if (root.scrollWidth > root.clientWidth + 1)
+            throw Error(design + ' exceeds the mobile viewport by ' + (root.scrollWidth - root.clientWidth));
+        };
+        assertFits();
         await guide('Start here');
         one('.landing-start-link').click();
         await guide('Choose number of logs');
+        assertFits();
         if (count) one('[name=compareCount][value="' + count + '"]').click();
         else one('[name=analysisModeLoad][value=dxer]').click();
         await guide('Choose log source', 'A');
@@ -98,6 +106,7 @@
         await guide('');
       }
       if (localStorage.getItem(key) !== '10') throw Error('Expected three counted visits');
+      frame.style.width = '100%';
       await visit('analytics');
       await guide('');
       one('.landing-start-link').click();

@@ -20,6 +20,7 @@
   <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="modules/ubn/style.css?v=6.12.2">
+  <link rel="stylesheet" href="modules/ui/start.css?v=6.12.2">
 </head>
 <body class="ui-theme-nt">
   <table class="app-topbar-shell" cellpadding="0" cellspacing="0" border="0" style="border-bottom:1px dotted #cccccc;" width="100%">
@@ -98,7 +99,7 @@
           <div id="loadPanel">
             <div class="load-panel-head">
               <div class="load-panel-head-main">
-                <div class="load-panel-title">Start log selection</div>
+                <div class="load-panel-title" role="heading" aria-level="1" tabindex="-1">Start log selection</div>
                 <div class="load-panel-subtitle" id="loadPanelSubtitle">Choose analysis mode first, then load one or more logs.</div>
               </div>
               <button type="button" class="button load-panel-reset-btn" id="resetSelectionsBtn">Reset selections</button>
@@ -159,7 +160,7 @@
             <div class="load-step">
               <div class="load-step-title" id="loadStepLoadTitle">Step 3 · Load logs</div>
               <div class="load-step-note">Choose a source per slot: upload, archive search, or demo log.
-                <span class="load-tip-badge" id="loadTipBadge"><span class="load-tip-title">Author recommends</span> try archive search! Great for log comparison.</span>
+                <span class="load-tip-badge" id="loadTipBadge"><span class="load-tip-title">Author recommends</span> Use the archive to compare stations.</span>
               </div>
             <div class="log-panel log-a" data-slot="A">
               <div class="log-panel-header">

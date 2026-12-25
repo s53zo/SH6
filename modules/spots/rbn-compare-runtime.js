@@ -1,4 +1,4 @@
-import { receiverKey } from './receiver.js?v=6.13.0';
+import { receiverKey } from './receiver.js?v=6.13.1';
 export function createRbnCompareRuntime(deps = {}) {
   const {
     getDom,

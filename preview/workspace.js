@@ -1,6 +1,6 @@
-import { createReportDesign } from './reports.js?v=6.13.0';
-import { icon } from './icons.js?v=6.13.0';
-import { land } from '../modules/geography/land.js?v=6.13.0';
+import { createReportDesign } from './reports.js?v=6.13.1';
+import { icon } from './icons.js?v=6.13.1';
+import { land } from '../modules/geography/land.js?v=6.13.1';
 
 const number = (value) => Math.round(value).toLocaleString('en-US');
 const hour = 3600000;

@@ -1,4 +1,4 @@
-import { receiverKey } from './receiver.js?v=6.13.0';
+import { receiverKey } from './receiver.js?v=6.13.1';
 const defaultHtml2CanvasUrl = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
 
 export function createRbnSignalExportRuntime(deps = {}) {

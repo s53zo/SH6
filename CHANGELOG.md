@@ -2,6 +2,11 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.13.1 (2026-12-25)
+
+- Keep GitHub as the first source for archive indexes and logs, with jsDelivr as the backup for archive search, log selection and Demo.
+- Limit the wait for log response headers to six seconds per host and allow 30 seconds for the body. Avoid repeating exhausted worker downloads on the main thread.
+
 ## v6.13.0 (2026-12-25)
 
 - Redesign Start and log selection in Classic, Analytics and Minimalistic. The new welcome page introduces local files, public archives and demo logs.

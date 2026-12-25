@@ -1,4 +1,4 @@
-import { fetchArchiveText } from './fetch-text.js?v=6.13.0';
+import { fetchArchiveText, looksLikeLog } from './fetch-text.js?v=6.13.0';
 export function createArchiveClient(deps = {}) {
   const {
     sqlJsBaseUrls,
@@ -269,12 +269,6 @@ export function createArchiveClient(deps = {}) {
   const archiveCacheVersion = 2;
   const archiveMaxAgeMs = 24 * 60 * 60 * 1000;
 
-  function looksLikeLog(path, text) {
-    if (typeof text !== 'string' || !text.trim() || /^\s*<(?:!doctype\s+html|html\b)/i.test(text)) return false;
-    return /^(?:[ \t]*(?:X-)?QSO\s*:|[ \t]*\[QSORecords[ \t]*[;\]])/im.test(text)
-      || /<eor>/i.test(text) || /\.cbf$/i.test(path);
-  }
-
   async function fetchArchiveLogText(path, { refresh = false } = {}) {
     if (!path) return null;
     const storage = await ensureDurableStorageReady().catch(() => null);
@@ -298,8 +292,11 @@ export function createArchiveClient(deps = {}) {
       if (!urls.includes(fallbackUrl)) urls.push(fallbackUrl);
     });
     const fetchUrls = typeof buildFetchUrls === 'function' ? buildFetchUrls(urls) : urls;
+    const fallback = trusted && !refresh ? { text: cached.text, source: 'Browser cache (refresh failed)' } : null;
     try {
-      const workerResult = await runEngineTask('archiveText', { urls: fetchUrls });
+      const workerResult = await runEngineTask('archiveText', { urls: fetchUrls, path });
+      // Only retry on the page if the worker itself was unavailable.
+      if (workerResult?.exhausted) return fallback;
       if (looksLikeLog(path, workerResult?.text)) {
         return remember(workerResult.text, workerResult.url || primary);
       }
@@ -308,7 +305,7 @@ export function createArchiveClient(deps = {}) {
     }
     const fetched = await fetchArchiveText(fetchUrls, text => looksLikeLog(path, text)).catch(() => null);
     if (fetched) return remember(fetched.text, fetched.url);
-    return trusted && !refresh ? { text: cached.text, source: 'Browser cache (refresh failed)' } : null;
+    return fallback;
   }
 
   return {

@@ -9,7 +9,7 @@ SH6 is a static HTML/JS app that parses contest logs in your browser, fetches `c
 - On **START**, choose compare mode (1-4 logs)
 - Load logs by:
   - Upload / drag-and-drop
-  - Public archive search (GitHub raw access)
+  - Public archive search (GitHub raw access with jsDelivr fallback for indexes and logs)
   - Demo log
 - Open reports from the left menu
 

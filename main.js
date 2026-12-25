@@ -342,9 +342,10 @@
     'https://unpkg.com/sql.js@1.8.0/dist/'
   ];
   const ARCHIVE_BASE_URL = 'https://raw.githubusercontent.com/s53zo/Hamradio-Contest-logs-Archives/main';
-  const ARCHIVE_FALLBACK_BASE_URLS = [];
+  const ARCHIVE_FALLBACK_BASE_URLS = ['https://cdn.jsdelivr.net/gh/s53zo/Hamradio-Contest-logs-Archives@main'];
   const ARCHIVE_SHARD_BASES = [
-    `${ARCHIVE_BASE_URL}/SH6`
+    `${ARCHIVE_BASE_URL}/SH6`,
+    ...ARCHIVE_FALLBACK_BASE_URLS.map(base => `${base}/SH6`)
   ];
   const PERMALINK_BASE_URL = 'https://s53m.com/SH6/';
   const RBN_RECOMMENDATION_URL = 'https://s53m.com/RBN';
@@ -2340,7 +2341,6 @@
             sqlJsBaseUrls: SQLJS_BASE_URLS,
             archiveBaseUrl: ARCHIVE_BASE_URL,
             archiveFallbackBaseUrls: ARCHIVE_FALLBACK_BASE_URLS,
-            buildFetchUrls,
             normalizeCall,
             normalizeArchiveContestToken,
             normalizeArchiveModeToken,

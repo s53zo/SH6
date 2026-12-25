@@ -2,6 +2,12 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.13.0 (2026-12-25)
+
+- Redesign Start and log selection in Classic, Analytics and Minimalistic. The new welcome page introduces local files, public archives and demo logs.
+- Keep the four log choices together on phones, improve dark-mode contrast and keep keyboard focus visible when the guide advances.
+- Explain that SH6 processes log files locally and may send callsigns to look up missing grid locators.
+
 ## v6.12.2 (2026-12-23)
 
 - Identify reconstructed logs in archive results, the loader, report headers and comparison panels. Show a warning for each affected station in Contester and DXer modes, including restored sessions and shared archive links.

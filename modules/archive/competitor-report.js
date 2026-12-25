@@ -4,7 +4,7 @@ import {
   fetchEdition,
   editionModel,
   filterEdition
-} from './edition-model.js?v=6.12.2';
+} from './edition-model.js?v=6.13.0';
 
 // The same report can be rendered repeatedly as unrelated data sources finish.
 // Share in-flight reads between slots and keep at most four editions.

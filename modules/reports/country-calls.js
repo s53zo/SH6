@@ -1,4 +1,4 @@
-import { createDisplay, escape, number, select } from '../advanced/display.js?v=6.12.2';
+import { createDisplay, escape, number, select } from '../advanced/display.js?v=6.13.0';
 
 // Use the same projected QSOs and exact logged calls as the Countries report.
 // Index only the two selected logs. A repeat adds a QSO, never another station.

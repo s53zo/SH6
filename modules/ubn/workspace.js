@@ -1,7 +1,7 @@
-import { parseReport } from './parser.js?v=6.12.2';
-import { analyse, publicReportQuery } from './model.js?v=6.12.2';
+import { parseReport } from './parser.js?v=6.13.0';
+import { analyse, publicReportQuery } from './model.js?v=6.13.0';
 
-import { createDisplay } from '../advanced/display.js?v=6.12.2';
+import { createDisplay } from '../advanced/display.js?v=6.13.0';
 
 // Reattach the same form on navigation to preserve private files in this tab.
 let workspace;

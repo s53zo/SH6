@@ -69,6 +69,11 @@ try {
   await wait(() => find('.metric[data-report="log"] b')?.textContent === '4');
   await wait(() => find('.metric[data-report="multipliers"] b')?.textContent === '2');
   if (find('.metric[data-report="countries"] b')?.textContent !== '1') throw Error('Expected one DXCC entity across two bands');
+  const bands = win.SH6.getSlotById('A').derived.bandModeSummary;
+  for (const {band, points} of bands) {
+    const cell = find(`.band-stat[data-pick="${band}"] .band-points`);
+    if (cell?.textContent !== points.toLocaleString('en-US')) throw Error('Wrong QSO points for ' + band);
+  }
   find('[data-index-hour="0"]').click();
   await wait(() => find('[data-virtual-body="log"]')?.textContent.includes('PZ5DX'));
   if (!find('.activity-stations')?.textContent.includes('1 QSO')) throw Error('Activity ignored hour filter');

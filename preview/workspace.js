@@ -58,6 +58,9 @@ function model(entry, api, index) {
     country: api.escapeHtml(api.lookupPrefix(meta.stationCallsign)?.country || ''),
     score: derived.scoring?.computedScore,
     bands: derived.bandSummary,
+    bandPoints: ['computed', 'logged'].includes(derived.scoring?.effectivePointsSource)
+      ? new Map(derived.bandModeSummary.map(row => [row.band, row.points]))
+      : null,
     id,
     minutes,
     color: series(id),
@@ -418,7 +421,12 @@ export function createPreview(api) {
           `<button data-pick="${esc(band)}" class="band-stat"><strong>${esc(band.toLowerCase())}</strong><div>${active
             .map((d) => {
               const v = d.bands.find((b) => b.band === band)?.qsos || 0;
-              return `<div class="bar-item" title="${d.id} · ${d.call} · ${number(v)} QSOs"><div><i style="width:${(100 * v) / max}%;background:${d.color}"></i></div><b>${number(v)}</b></div>`;
+              const points = d.bandPoints?.get(band);
+              const value = Number.isFinite(points) ? number(points) : !v && d.bandPoints ? '0' : '—';
+              const station = active.length > 1 ? `<span style="color:${d.color}">${d.id}</span>` : '';
+              return `<div class="bar-item" title="${d.id} · ${d.call} · ${number(v)} QSOs · ${value} QSO points">
+                ${station}<div><i style="width:${(100 * v) / max}%;background:${d.color}"></i></div>
+                <b>${number(v)}</b><b class="band-points">${value}</b></div>`;
             })
             .join('')}</div></button>`
       )
@@ -491,7 +499,7 @@ export function createPreview(api) {
           <div class="meta">${cumulative ? 'Running total' : m.interval === 1 ? 'QSOs per hour' : 'QSOs per ' + m.interval + ' hours'} · UTC</div>
           ${chart(active, cumulative, concept === 'minimalistic')}</section>
         <section class="pane band-pane"><div class="pane-head"><h2>QSOs by band</h2><button class="go" data-report="summary" aria-label="Band summary">${icon('arrow-up-right', 19)}</button></div>
-          <div class="band-list">${bars}</div></section>
+          <div class="band-list"><div class="band-head"><span>Band</span><span>QSOs</span><span title="QSO points before multipliers">Points</span></div>${bars}</div></section>
         <section class="pane map-pane"><div class="pane-head"><h2>Contact map</h2><button class="go" data-report="countries" aria-label="All worked countries">${icon('arrow-up-right', 19)}</button></div>
           <div class="meta">${m.call} · ${m.countries.length} countries · Approximate locations</div>
           ${active.length > 1 ? `<div class="switcher map-choices">${active.map((d) => `<button data-map-slot="${d.id}" aria-pressed="${d === m}">${d.id} · ${d.call}</button>`).join('')}</div>` : ''}

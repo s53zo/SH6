@@ -595,3 +595,33 @@ body.studio .activity-stations span[style] b {
     grid-column: span 2;
   }
 }
+
+/* The bars encode contacts. Both numeric columns share the same right edges. */
+.studio .band-list {
+  --band-values: 6ch 7ch;
+}
+.studio .band-head,
+.studio .band-list .bar-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--band-values);
+  gap: var(--sm);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.studio .multiple .band-list .bar-item {
+  grid-template-columns: 1.25ch minmax(0, 1fr) var(--band-values);
+}
+.studio .band-head {
+  color: var(--muted);
+  font-weight: 600;
+  align-self: end;
+  padding-bottom: var(--xs);
+}
+.studio .band-head span:first-child,
+.studio .band-list .bar-item span {
+  text-align: left;
+}
+.studio .band-list .bar-item span {
+  font-weight: 700;
+}

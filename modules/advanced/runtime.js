@@ -143,7 +143,7 @@ export function createAdvancedReports(api) {
       });
     const settings = options.get(key);
     const ui = createDisplay(key === 'overlap' ? 1000 : undefined);
-    const ctx = { key, settings, ui, geo, predictions, reportId };
+    const ctx = { key, settings, ui, geo, predictions, reportId, sortBands: api.sortBands };
     active = ctx;
     const wrap = (html) => `<section class="advanced-report" data-advanced="${key}">${html}</section>`;
     if (!available.length)

@@ -80,14 +80,20 @@ export function createDisplay(rowsPerPage = pageSize) {
   function count(rows, title) {
     return rows.length ? link(rows.length, rows, title) : 0;
   }
-  function table(headers, rows, cells, empty = 'No matching observations.') {
+  function table(headers, rows, cells, empty = 'No matching observations.', initialSort) {
     if (!rows.length) return note(empty);
-    const id = tables.push({ headers, rows, cells, page: 0 }) - 1;
+    const id =
+      tables.push({ headers, rows, cells, page: 0, initialSort, column: initialSort?.column, direction: 1 }) -
+      1;
     return `<div class="adv-table" data-adv-table="${id}"></div>`;
   }
   function reorder(model) {
+    const key =
+      model.initialSort && model.column === model.initialSort.column
+        ? model.initialSort.key
+        : (row) => sortValue(model.cells(row)[model.column]);
     model.ordered = model.rows
-      .map((row) => ({ row, value: sortValue(model.cells(row)[model.column]) }))
+      .map((row) => ({ row, value: key(row) }))
       .sort((a, b) => {
         if (a.value == null || b.value == null) return Number(a.value == null) - Number(b.value == null);
         const cmp =
@@ -169,7 +175,8 @@ export function createDisplay(rowsPerPage = pageSize) {
     draw(dialog.querySelector('.adv-table'), { ...model, page: 0 });
   }
   function mount(root, page = 0) {
-    if (tables.length === 1) tables[0].page = Math.min(page, Math.ceil(tables[0].rows.length / rowsPerPage) - 1);
+    if (tables.length === 1)
+      tables[0].page = Math.min(page, Math.ceil(tables[0].rows.length / rowsPerPage) - 1);
     refreshTables(root);
   }
   function visibleRows() {

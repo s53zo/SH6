@@ -104,6 +104,15 @@
                 ts,
                 spotter: 'JA1RX',
                 dxCall: call,
+                freqKHz: 21025,
+                snr: call === 'S53M' ? 15 : 11,
+                txMode: 'CW',
+                mode: 'CQ'
+              },
+              {
+                ts,
+                spotter: 'JA1RX',
+                dxCall: call,
                 freqKHz: 14025,
                 snr: call === 'S53M' ? 15 : 11,
                 txMode: 'CW',
@@ -198,12 +207,18 @@
       await show('signal');
       await wait(
         () =>
-          view()?.innerText.includes('Archive unavailable') && view().innerText.includes('S53M · 1 report')
+          view()?.innerText.includes('Archive unavailable') && view().innerText.includes('S53M · 2 reports')
       );
       check(sawRbnLoading && sourceShown('rbn', 'partial'), 'Sidebar missed RBN loading or partial coverage');
       check(!view().querySelector('.adv-metrics'), 'Missing history displayed as zero pairs');
       view().querySelector('[data-adv-action="rbn"]').click();
       await wait(() => view()?.innerText.includes('+4 dB'));
+      await wait(() => view()?.querySelectorAll('.adv-scroll tbody tr').length === 2);
+      const order = () =>
+        [...view().querySelectorAll('.adv-scroll tbody tr')].map((r) => r.cells[0].textContent).join();
+      check(order() === '20M,15M', 'Expected lower frequency first');
+      view().querySelector('[data-sort="0"]').click();
+      check(order() === '15M,20M', 'Expected reversed band sort');
       check(!view().querySelector('[data-adv-action="rbn"]'), 'Retry stayed after recovery');
       check(
         historyCalls.slice().sort().join() === 'S51A,S51A,S53M' && !clusterFiles.length,

@@ -310,7 +310,7 @@ function openings(ctx) {
   );
 }
 
-function signal({ a, b, ui, geo, settings }) {
+function signal({ a, b, ui, geo, settings, sortBands }) {
   const origin = geo.origin(a);
   const matches = matchSignals(
     a.rbn,
@@ -324,6 +324,8 @@ function signal({ a, b, ui, geo, settings }) {
     settings.minutes
   );
   const bins = signalsByDirection(matches);
+  // RBN can include bands absent from the submitted logs.
+  const bands = sortBands([...new Set(bins.map((row) => row.band))]);
   return (
     note(
       'Chronological one-to-one observations from the same receiver ID, band and mode. Positive dB favours the primary. Each receiver has equal weight in the sector median. Direction uses approximate locations from the primary station. Power, paths and antennas all affect reception.'
@@ -368,7 +370,8 @@ function signal({ a, b, ui, geo, settings }) {
         signed(r.delta),
         r.receivers < 3 || r.pairs.length < 10 ? 'Sparse' : 'Multiple receivers'
       ],
-      'No matched RBN reports for this selection. Check the station statuses or try a wider time window.'
+      'No matched RBN reports for this selection. Check the station statuses or try a wider time window.',
+      { column: 0, key: (row) => bands.indexOf(row.band) }
     )
   );
 }

@@ -368,7 +368,7 @@ function signal({ a, b, ui, geo, settings }) {
         signed(r.delta),
         r.receivers < 3 || r.pairs.length < 10 ? 'Sparse' : 'Multiple receivers'
       ],
-      'Load RBN history for both stations to find matched reports. Try a wider time window if there are no pairs.'
+      'No matched RBN reports for this selection. Check the station statuses or try a wider time window.'
     )
   );
 }
@@ -656,7 +656,7 @@ function impact({ a, ui }) {
         signed(r.control),
         r.partial ? 'Partial' : 'Full'
       ],
-      'Load cluster history to analyze spots of this station.'
+      'No cluster spots for this station in the current selection.'
     )
   );
 }

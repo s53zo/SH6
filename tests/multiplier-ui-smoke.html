@@ -90,6 +90,8 @@
       await view('breakdown');
       doc.querySelector(selector).click();
       await waitFor(() => doc.getElementById('viewTitle').textContent.trim() === 'Multiplier Opportunities' && doc.getElementById('viewContainer').getAttribute('aria-busy') === 'false');
+      check('RBN candidate checks started automatically for ' + slotId,
+        ['loading', 'ready', 'error'].includes(state.multiplierOpportunitiesRbnStatus));
       const filters = state.multiplierOpportunitiesFilters;
       check(`Opportunity handoff references ${slotId} and carries current filters`, state.multiplierOpportunitiesReferenceSlotId === slotId && filters.band === '20M' && filters.mode === 'CW' && filters.group === state.multiplierOverview.group);
       check(`Opportunity handoff ${slotId} clears stale destination selection`, ['search', 'comparison', 'confidence', 'evidence', 'status'].every((key) => filters[key] === '') && state.multiplierOpportunitiesSelectedKey === '');

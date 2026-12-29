@@ -86,9 +86,7 @@ export function createSpotsActionsRuntime(deps = {}) {
     return state.compareEnabled ? getLoadedCompareSlotsSafe() : [{ id: 'A', slot: state }];
   }
 
-  function bindSpotControls(source) {
-    const state = getStateSafe();
-    const loadTargets = getLoadTargets();
+  function ensureSpotHistory(source, loadTargets) {
     loadTargets.forEach((entry) => {
       if (!entry.slot?.derived || !entry.slot?.qsoData) return;
       const spotState = getSpotStateBySourceSafe(entry.slot, source);
@@ -102,6 +100,9 @@ export function createSpotsActionsRuntime(deps = {}) {
       const requestKey = source === 'rbn'
         ? `${call}|${windowKey}|${daysKey}`
         : `${call}|${windowKey}`;
+      // Cluster requests also include the multiplier candidate list in their key.
+      const sameRequest = key => key === requestKey ||
+        (source === 'spots' && String(key || '').startsWith(requestKey + '|'));
       let needs = spotState.status === 'idle';
       if (!needs && call && windowKey) {
         const readyCurrent = spotState.status === 'ready'
@@ -110,21 +111,26 @@ export function createSpotsActionsRuntime(deps = {}) {
           && (source !== 'rbn' || String(spotState.lastDaysKey || '') === daysKey);
         const loadingCurrent = spotState.status === 'loading'
           && Boolean(spotState.inflightPromise)
-          && String(spotState.inflightKey || '') === requestKey;
+          && sameRequest(spotState.inflightKey);
         const qrxCurrent = spotState.status === 'qrx'
-          && String(spotState.lastErrorKey || '') === requestKey;
+          && sameRequest(spotState.lastErrorKey);
         needs = !(readyCurrent || loadingCurrent || qrxCurrent);
       }
       if (needs && spotState.status === 'error' && call && windowKey) {
         const now = Date.now();
         const lastKey = String(spotState.lastErrorKey || '');
         const lastAt = Number(spotState.lastErrorAt || 0);
-        if (lastKey === requestKey && (now - lastAt) < 60000) {
+        if (sameRequest(lastKey) && (now - lastAt) < 60000) {
           needs = false;
         }
       }
       if (needs) loadSpotsForSourceSafe(entry.slot, source);
     });
+  }
+
+  function bindSpotControls(source) {
+    const state = getStateSafe();
+    ensureSpotHistory(source, getLoadTargets());
 
     document.querySelectorAll(`.spots-window[data-source="${source}"]:not([data-shared="1"])`).forEach((input) => {
       input.addEventListener('input', () => {
@@ -318,6 +324,7 @@ export function createSpotsActionsRuntime(deps = {}) {
   }
 
   return {
+    ensureSpotHistory,
     bindSpotControls,
     bindSpotReport
   };

@@ -15286,8 +15286,9 @@
     let referenceSlotId = String(state.multiplierOpportunitiesReferenceSlotId || 'A').toUpperCase();
     if (!loadedIds.has(referenceSlotId)) referenceSlotId = slots[0]?.id || 'A';
     state.multiplierOpportunitiesReferenceSlotId = referenceSlotId;
-    if (state.multiplierOpportunitiesRbnReference !== referenceSlotId) {
-      state.multiplierOpportunitiesRbnReference = referenceSlotId;
+    const rbnScope = JSON.stringify([referenceSlotId, slots.map(slot => [slot.id, getSlotById(slot.id)?.logVersion])]);
+    if (state.multiplierOpportunitiesRbnReference !== rbnScope) {
+      state.multiplierOpportunitiesRbnReference = rbnScope;
       clearOpportunityRbn();
     }
     const referenceSlot = getSlotById(referenceSlotId);
@@ -15404,8 +15405,8 @@
       dataNotice += ` RBN checked ${formatNumberSh6(state.multiplierOpportunitiesRbnCalls.size)} candidate callsigns.`;
       if (state.multiplierOpportunitiesRbnSkipped) dataNotice += ' Unsupported RBN callsigns: ' + state.multiplierOpportunitiesRbnSkipped + '.';
     }
-    else if (state.multiplierOpportunitiesRbnStatus === 'error') dataNotice += ` RBN checks are incomplete. ${state.multiplierOpportunitiesRbnError} Select Add RBN checks to retry.`;
-    else if (state.multiplierOpportunitiesRbnStatus !== 'loading') dataNotice += ' Select Add RBN checks to check every candidate callsign against the Reverse Beacon Network archive.';
+    else if (state.multiplierOpportunitiesRbnStatus === 'error') dataNotice += ` RBN checks are incomplete. ${state.multiplierOpportunitiesRbnError} Select Retry RBN to try again.`;
+    else if (state.multiplierOpportunitiesRbnStatus !== 'loading') dataNotice += ' RBN checks start automatically for candidate callsigns.';
     dataNotice += ' Opportunities examines full-log, station-wide evidence; overview time and radio selections do not constrain this report.';
     return multiplierOpportunitiesView.render(model, {
       slots,
@@ -16520,6 +16521,7 @@
           advancedRuntime = module.createAdvancedReports({
             refresh: renderActiveReport, lookupPrefix, deriveStation, deriveRemoteLatLon,
             gridToLatLon, bearingDeg, sortBands, getCallsignGrid, getSpotStateBySource, loadRbnForCurrentLog, loadSpotsForCurrentLog,
+            ensureSpotHistory: (source, logs) => getSpotsActionsRuntime().ensureSpotHistory(source, logs),
             openStart: () => {
               state.showLoadPanel = true;
               setActiveReportById('load_logs');

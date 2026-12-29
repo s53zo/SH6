@@ -57,6 +57,8 @@
       const errors = [];
       w.addEventListener('error', (event) => errors.push(event.message));
       const requests = [];
+      const historyCalls = [];
+      const clusterFiles = [];
       const baseFetch = w.fetch.bind(w);
       const ts = Date.UTC(2025, 10, 29, 12, 3);
       w.fetch = async (url, opts) => {
@@ -74,6 +76,16 @@
         }
         if (address.pathname.endsWith('/cors/rbn')) {
           const call = address.searchParams.get('call');
+          historyCalls.push(call);
+          if (call === 'S51A' && historyCalls.filter((c) => c === call).length === 1) {
+            return w.Response.json({
+              call,
+              days: ['20251129'],
+              errors: [{ day: '20251129', error: 'Archive unavailable' }],
+              ofUsSpots: [],
+              byUsSpots: []
+            });
+          }
           return w.Response.json({
             call,
             days: ['20251129'],
@@ -92,6 +104,7 @@
             ]
           });
         }
+        if (address.pathname.includes('/spots/')) clusterFiles.push(address.pathname);
         if (address.pathname.includes('/spots/'))
           return new w.Response('14025^S53M^' + ts / 1000 + '^CQ^JA1RX^x');
         return baseFetch(url, opts);
@@ -165,6 +178,20 @@
       await wait(filtered);
       one('.band-pill[data-band=""]').click();
       await wait(() => !filtered());
+      check(!historyCalls.length && !clusterFiles.length, 'Unrelated reports loaded spot history');
+      await show('signal');
+      await wait(
+        () =>
+          view()?.innerText.includes('Archive unavailable') && view().innerText.includes('S53M · 1 report')
+      );
+      check(!view().querySelector('.adv-metrics'), 'Missing history displayed as zero pairs');
+      view().querySelector('[data-adv-action="rbn"]').click();
+      await wait(() => view()?.innerText.includes('+4 dB'));
+      check(!view().querySelector('[data-adv-action="rbn"]'), 'Retry stayed after recovery');
+      check(
+        historyCalls.slice().sort().join() === 'S51A,S51A,S53M' && !clusterFiles.length,
+        'Signal must fetch only RBN for the pair'
+      );
       for (const key of keys) {
         await show(key);
         check(view().innerText.length > 20, 'Empty report ' + key);
@@ -201,6 +228,8 @@
           one('.adv-dialog').close();
         }
         if (key === 'openings') {
+          await wait(() => view()?.innerText.includes('Cluster') && !view().innerText.includes('loading…'));
+          check(clusterFiles.length === 1, 'Opening detector did not load cluster history');
           check(requests.length === 0, 'Prediction ran without user action');
           view().querySelector('[data-adv-action="predict"]').click();
           await wait(() => view()?.innerText.includes('73%'));
@@ -210,6 +239,9 @@
           );
         }
         if (key === 'map') {
+          await wait(
+            () => view()?.querySelector('[data-replay-time]') && !view().innerText.includes('loading…')
+          );
           const slider = view().querySelector('[data-replay-time]');
           slider.value = '1';
           slider.dispatchEvent(new w.Event('input'));
@@ -217,21 +249,31 @@
             view().querySelector('[data-replay] strong').textContent.includes('12:05'),
             'Timeline did not advance'
           );
-          for (const [band, count] of [['15M', 3], ['20M', 2], ['', 5]]) {
-            const filter = view().querySelector('[data-replay-play]').parentElement.querySelector('[data-adv-setting="band"]');
+          for (const [band, count] of [
+            ['15M', 3],
+            ['20M', 2],
+            ['', 5]
+          ]) {
+            const filter = view()
+              .querySelector('[data-replay-play]')
+              .parentElement.querySelector('[data-adv-setting="band"]');
             filter.value = band;
             filter.dispatchEvent(new w.Event('change', { bubbles: true }));
-            await wait(() => view()?.querySelector('.adv-legend')?.textContent.includes('/' + count + ' QSOs mapped'));
+            await wait(() =>
+              view()
+                ?.querySelector('.adv-legend')
+                ?.textContent.includes('/' + count + ' QSOs mapped')
+            );
             check(view().querySelector('[data-replay-time]').value === '1', 'Band change moved replay time');
           }
         }
         if (key === 'signal') {
-          view().querySelector('[data-adv-action="rbn"]').click();
+          check(historyCalls.length === 3, 'Repeated RBN requests');
           await wait(() => view()?.innerText.includes('+4 dB'));
         }
         if (key === 'changes') check(view().innerText.includes('20M → 15M'), 'Missing band change');
         if (key === 'impact') {
-          view().querySelector('[data-adv-action="spots"]').click();
+          check(clusterFiles.length === 1, 'Repeated cluster download');
           await wait(() => view()?.innerText.includes('JA1RX'));
         }
       }

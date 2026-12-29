@@ -15,15 +15,7 @@ const sources = {
   impact: ['spots']
 };
 const windows = { gap: [15, 30, 60], map: [5, 15, 30, 60], signal: [1, 2, 5, 10], changes: [5, 10, 15, 30] };
-const bandReports = new Set([
-  'overlap',
-  'openings',
-  'signal',
-  'runs',
-  'operators',
-  'survival',
-  'impact'
-]);
+const bandReports = new Set(['overlap', 'openings', 'signal', 'runs', 'operators', 'survival', 'impact']);
 
 export function createAdvancedReports(api) {
   const cache = new WeakMap();
@@ -82,28 +74,34 @@ export function createAdvancedReports(api) {
     };
   }
 
+  function needsRetry(s) {
+    return (
+      s.status === 'error' || (s.status === 'ready' && (s.errors?.length || s.truncatedOfUs || s.notFound))
+    );
+  }
+
+  function historyStatus(s, log, type) {
+    if (s.status === 'idle' || s.status === 'loading') return 'loading…';
+    if (s.status === 'qrx') return 'waiting to retry';
+    if (s.status !== 'ready') return s.error || s.status || 'unavailable';
+    if (s.notFound) return 'no archive';
+    const count = (type === 'rbn' ? log.rbn : log.cluster).length;
+    const days = type === 'rbn' && s.selectedDays?.length ? ' · ' + s.selectedDays.join(', ') : '';
+    const error = s.errors?.[0]?.error;
+    const partial = needsRetry(s)
+      ? ' (' + (count ? 'partial' : 'unavailable') + (error ? ' · ' + error : '') + ')'
+      : '';
+    return count + (count === 1 ? ' report' : ' reports') + partial + days;
+  }
+
   function evidenceControls(key, logs) {
     return (sources[key] || [])
       .map((type) => {
-        const name = type === 'rbn' ? 'RBN' : 'cluster';
+        const name = type === 'rbn' ? 'RBN' : 'Cluster';
         const states = logs.map((log) => api.getSpotStateBySource(log.slot, type));
-        const info = states.map((s, i) => {
-          const partial = s.errors?.length || s.truncatedOfUs || s.notFound;
-          const days = type === 'rbn' && s.selectedDays?.length ? ' · ' + s.selectedDays.join(', ') : '';
-          const status =
-            s.status === 'ready'
-              ? s.notFound
-                ? 'no archive'
-                : (type === 'rbn' ? logs[i].rbn : logs[i].cluster).length +
-                  ' reports' +
-                  (partial ? ' (partial)' : '') +
-                  days
-              : s.status === 'qrx'
-                ? 'waiting to retry'
-                : s.error || s.status || 'idle';
-          return logs[i].call + ' · ' + status;
-        });
-        return `<div class="adv-controls">${action(type, 'Load ' + name + ' history')}<span>${escape(info.join(' / '))}</span></div>`;
+        const info = states.map((s, i) => logs[i].call + ' · ' + historyStatus(s, logs[i], type));
+        const retry = states.some(needsRetry) ? action(type, 'Retry ' + name) : '';
+        return `<div class="adv-controls"><strong>${name}</strong><span role="status">${escape(info.join(' / '))}</span>${retry}</div>`;
       })
       .join('');
   }
@@ -236,7 +234,21 @@ export function createAdvancedReports(api) {
               .join(' · ')
         )
       : '';
-    return wrap(controls() + evidenceControls(key, ctx.evidenceLogs) + help + scoreHelp + reports[key](ctx));
+    const required = key === 'signal' || key === 'impact' ? sources[key][0] : null;
+    const history = required
+      ? ctx.evidenceLogs.map((log) => api.getSpotStateBySource(log.slot, required))
+      : [];
+    let content;
+    if (history.some((s) => ['idle', 'loading', 'qrx'].includes(s.status))) {
+      content = note(
+        key === 'signal' ? 'Loading RBN observations for both stations…' : 'Loading cluster spots…'
+      );
+    } else if (history.some((s) => s.status === 'error' || (needsRetry(s) && !s.raw?.ofUsSpots?.length))) {
+      content = note('History unavailable. Retry the failed source to calculate this report.');
+    } else {
+      content = reports[key](ctx);
+    }
+    return wrap(controls() + evidenceControls(key, ctx.evidenceLogs) + help + scoreHelp + content);
   }
 
   async function predict(ctx, root, button) {
@@ -303,6 +315,13 @@ export function createAdvancedReports(api) {
     const ctx = active;
     const settings = ctx.settings;
     ctx.ui.mount(root);
+    // Start only after a valid report is mounted. Exports and incomplete comparisons never fetch.
+    if (ctx.evidenceLogs && sources[ctx.key]) {
+      queueMicrotask(() => {
+        if (active !== ctx || !root.isConnected) return;
+        for (const source of sources[ctx.key]) api.ensureSpotHistory?.(source, ctx.evidenceLogs);
+      });
+    }
     if (focus?.reportId === reportId && root.ownerDocument.activeElement === root.ownerDocument.body) {
       const control =
         focus.name === 'callSide'
@@ -368,7 +387,11 @@ export function createAdvancedReports(api) {
       if (name === 'rbn' || name === 'spots') {
         button.disabled = true;
         const load = name === 'rbn' ? api.loadRbnForCurrentLog : api.loadSpotsForCurrentLog;
-        Promise.allSettled(ctx.evidenceLogs.map((l) => load(l.slot, true))).then(() => {
+        Promise.allSettled(
+          ctx.evidenceLogs
+            .filter((l) => needsRetry(api.getSpotStateBySource(l.slot, name)))
+            .map((l) => load(l.slot, true))
+        ).then(() => {
           if (active === ctx) api.refresh();
         });
       }

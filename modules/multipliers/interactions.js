@@ -148,19 +148,24 @@
       dom.viewContainer.querySelectorAll('[data-mult-op-export]').forEach((button) => button.addEventListener('click', () => {
         exportMultiplierOpportunities(button.dataset.multOpExport || 'candidates');
       }));
-      dom.viewContainer.querySelector('[data-mult-op-rbn]')?.addEventListener('click', () => {
+      const checkRbn = () => {
         loadMultiplierOpportunityRbnEvidence().catch((err) => {
           state.multiplierOpportunitiesRbnStatus = 'error';
           state.multiplierOpportunitiesRbnError = err?.message || String(err);
           renderReportWithLoading(deps.reports[state.activeIndex]);
         });
-      });
+      };
+      dom.viewContainer.querySelector('[data-mult-op-rbn]')?.addEventListener('click', checkRbn);
       const referenceSlot = getSlotById(state.multiplierOpportunitiesReferenceSlotId);
       if (propagationModel.supported && referenceSlot?.qsoData && referenceSlot.spotsState?.status !== 'loading') {
         const expectedKey = Array.from(getMultiplierCandidateCalls()).sort().join(',');
         if (referenceSlot.spotsState?.status !== 'ready' || referenceSlot.spotsState.lastCandidateKey !== expectedKey) {
           getSpotsDataRuntime().loadSpotsForCurrentLog(referenceSlot);
         }
+      }
+      // The batch loader awaits the cluster request before planning candidate calls.
+      if (propagationModel.supported && referenceSlot?.qsoData && state.multiplierOpportunitiesRbnStatus === 'idle') {
+        checkRbn();
       }
     }
   };

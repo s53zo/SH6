@@ -204,7 +204,7 @@ export function createMultiplierOpportunitiesView(deps = {}) {
         <div class="mult-op-controls">
           <label>Reference log<select id="mult-op-reference">${slots.map((slot) => option(slot.id, `${slot.id}: ${slot.callsign || slot.label}`, model.referenceSlotId)).join('')}</select></label>
           <label>Activity window<select id="mult-op-window">${[5, 10, 15, 30, 60].map((value) => option(String(value), `${value} minutes`, String(model.windowMinutes))).join('')}</select></label>
-          <button type="button" data-mult-op-rbn${options.rbnStatus === 'loading' ? ' disabled' : ''}>Add RBN checks</button>
+          <button type="button" data-mult-op-rbn${options.rbnStatus === 'loading' ? ' disabled' : ''}>${options.rbnStatus === 'error' ? 'Retry RBN' : 'Check RBN'}</button>
           ${options.rbnStatus === 'loading' ? `<span role="status" data-mult-op-rbn-progress>${escapeHtml(options.rbnProgress || 'Checking RBN…')}</span>` : ''}
           ${options.staticExport || !model.candidates.length ? '' : renderPropagationControls(options.propagation)}
         </div>

@@ -389,8 +389,6 @@
   const CANVAS_ZOOM_MIN_DRAG_PX = 8;
   const CANVAS_ZOOM_MIN_SPAN_MS = 5 * 60 * 1000;
   const QSL_LABEL_TOOL_URL = 'https://s53zo.github.io/ADIF-to-QSL-label/make_qsl_labels.html';
-  const QRZ_URLS = ['https://azure.s53m.com/cors/qrz', 'https://www.qrz.com/db'];
-  const QRZ_CACHE_TTL = 1000 * 60 * 60 * 24 * 7;
   const QRZ_MAX_CONCURRENCY = 3;
   const COMPARE_PROGRESS_THRESHOLD = 20000;
   const EDI_MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -8272,111 +8270,73 @@
   }
 
 
-  function getQrzPhotoCache(call) {
-    if (!call) return { hit: false, url: null };
-    try {
-      const raw = localStorage.getItem(`qrz_photo_${call}`);
-      if (!raw) return { hit: false, url: null };
-      const data = JSON.parse(raw);
-      if (!data || !data.updatedAt) return { hit: false, url: null };
-      if (Date.now() - data.updatedAt > QRZ_CACHE_TTL) return { hit: false, url: null };
-      return { hit: true, url: data.url || null };
-    } catch (err) {
-      return { hit: false, url: null };
-    }
-  }
-
-  function setQrzPhotoCache(call, url) {
-    if (!call) return;
-    try {
-      const payload = { updatedAt: Date.now(), url: url || null };
-      localStorage.setItem(`qrz_photo_${call}`, JSON.stringify(payload));
-    } catch (err) {
-      // ignore cache failures
-    }
-  }
-
-  function parseQrzPhotoUrl(html) {
-    const text = String(html || '');
-    const match = text.match(/<meta\s+property=["']og:image["']\s+content=["']([^"']+)["']/i);
-    if (match) return match[1];
-    const secure = text.match(/<meta\s+property=["']og:image:secure_url["']\s+content=["']([^"']+)["']/i);
-    return secure ? secure[1] : null;
-  }
-
-  async function fetchQrzPhoto(call) {
-    const cached = getQrzPhotoCache(call);
-    if (cached.hit) return cached.url;
+  // Only concurrent cards share a request. Discard its result on completion.
+  function fetchQrzPhoto(call) {
     if (qrzPhotoInFlight.has(call)) return qrzPhotoInFlight.get(call);
-    const task = (async () => {
-      const urls = QRZ_URLS.map((base) => `${base}/${encodeURIComponent(call)}`);
-      const res = await fetchWithFallback(buildFetchUrls(urls), () => {});
-      if (res && res.error) {
-        setQrzPhotoCache(call, null);
-        return null;
+    const url = new URL(CALLSIGN_LOOKUP_URLS[0]);
+    url.searchParams.set('photo', call);
+    const request = fetch(url.href, {
+      cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer',
+      redirect: 'error', signal: AbortSignal.timeout(25000)
+    }).then(response => {
+      if (response.status === 404) return null;
+      if (!response.ok || !/^image\/(jpeg|png|gif|webp)$/i.test(response.headers.get('Content-Type') || '')) {
+        throw new Error('Photo unavailable');
       }
-      const photoUrl = parseQrzPhotoUrl(res.text || '');
-      setQrzPhotoCache(call, photoUrl);
-      return photoUrl;
-    })();
-    qrzPhotoInFlight.set(call, task);
-    try {
-      return await task;
-    } finally {
-      qrzPhotoInFlight.delete(call);
-    }
+      return response.blob();
+    }).finally(() => qrzPhotoInFlight.delete(call));
+    qrzPhotoInFlight.set(call, request);
+    return request;
   }
 
-  function updateOperatorPhoto(call, url) {
-    const items = document.querySelectorAll('.op-photo[data-qrz-call]');
-    items.forEach((el) => {
-      if (el.dataset.qrzCall !== call) return;
-      el.classList.remove('op-photo-loading');
-      el.classList.toggle('op-photo-missing', !url);
-      el.textContent = '';
-      if (url) {
-        const img = document.createElement('img');
-        img.src = url;
-        img.alt = `${call} photo`;
-        img.loading = 'lazy';
-        img.decoding = 'async';
-        img.referrerPolicy = 'no-referrer';
-        img.addEventListener('error', () => {
-          el.textContent = '(No photo)';
-          el.classList.add('op-photo-missing');
-        }, { once: true });
-        el.appendChild(img);
-      } else {
-        el.textContent = '(No photo)';
-      }
-    });
+  function showOperatorPhoto(el, call, photo) {
+    el.classList.remove('op-photo-loading');
+    if (!photo) {
+      el.classList.add('op-photo-missing');
+      el.textContent = photo === null ? '(No photo)' : '(Photo unavailable)';
+      return;
+    }
+    const img = document.createElement('img');
+    img.alt = call + ' photo';
+    img.decoding = 'async';
+    const url = URL.createObjectURL(photo);
+    img.onload = () => URL.revokeObjectURL(url);
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      if (el.contains(img)) showOperatorPhoto(el, call, undefined);
+    };
+    img.src = url;
+    el.replaceChildren(img);
   }
 
   async function loadOperatorPhotos(root) {
-    const scope = root || document;
-    const elements = Array.from(scope.querySelectorAll('.op-photo[data-qrz-call]'));
-    const calls = Array.from(new Set(elements.map((el) => (el.dataset.qrzCall || '').trim()).filter(Boolean)));
-    if (!calls.length) return;
-    const tasks = calls.map((call) => async () => {
-      const cached = getQrzPhotoCache(call);
-      if (cached.hit) {
-        updateOperatorPhoto(call, cached.url);
-        return;
+    // Remove legacy profile URLs and failed lookups, leaving all other settings intact.
+    try {
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const key = localStorage.key(i);
+        if (key?.startsWith('qrz_photo_')) localStorage.removeItem(key);
       }
-      const url = await fetchQrzPhoto(call);
-      updateOperatorPhoto(call, url);
-    });
-    const executing = new Set();
-    for (const task of tasks) {
-      const promise = Promise.resolve().then(task);
-      executing.add(promise);
-      const cleanup = () => executing.delete(promise);
-      promise.then(cleanup, cleanup);
-      if (executing.size >= QRZ_MAX_CONCURRENCY) {
-        await Promise.race(executing);
+    } catch { /* Browser storage is optional. */ }
+    const cards = new Map();
+    for (const el of (root || document).querySelectorAll('.op-photo[data-qrz-call]')) {
+      const call = el.dataset.qrzCall.trim();
+      if (!cards.has(call)) cards.set(call, []);
+      cards.get(call).push(el);
+    }
+    const pending = cards.entries();
+    async function loadNext() {
+      for (const [call, elements] of pending) {
+        if (!elements.some(el => el.isConnected)) continue;
+        let photo;
+        try {
+          photo = await fetchQrzPhoto(call);
+        } catch { /* A transient failure is different from a missing photo. */ }
+        for (const el of elements) {
+          if (el.isConnected) showOperatorPhoto(el, call, photo);
+        }
       }
     }
-    await Promise.allSettled(executing);
+    await Promise.all(Array.from({ length: Math.min(cards.size, QRZ_MAX_CONCURRENCY) }, loadNext));
   }
 
   function isLocalHost() {

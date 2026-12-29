@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Operator photo lookup</title>
+  <div id="status">RUNNING</div>
+  <pre id="result"></pre>
+  <iframe src="../index.html" style="width: 100%; height: 800px"></iframe>
+  <script type="module">
+    const win = document.querySelector('iframe').contentWindow;
+    const one = (selector) => win.document.querySelector(selector);
+    const check = (v, msg) => {
+      if (!v) throw Error(msg);
+    };
+    async function wait(read) {
+      for (let i = 0; i < 350; i++) {
+        if (read()) return;
+        await new Promise((resolve) => setTimeout(resolve, 35));
+      }
+      throw Error('Timed out waiting for ' + read);
+    }
+    async function report(title) {
+      [...win.document.querySelectorAll('#navList [data-index]')]
+        .find((el) => el.textContent.trim() === title)
+        .click();
+      await wait(
+        () => one('#viewTitle').textContent.trim() === title && one('#viewContainer[aria-busy="false"]')
+      );
+    }
+    try {
+      await wait(() => win.SH6 && one('.landing-start-link'));
+      const original = win.fetch.bind(win);
+      const placeholder = await (await fetch('../favicon-32x32.png')).blob();
+      const requests = [];
+      win.fetch = async (url, options) => {
+        const target = new URL(url, win.location.href);
+        if (!target.searchParams.has('photo')) return original(url, options);
+        const call = target.searchParams.get('photo');
+        requests.push({ target, options });
+        if (call === 'T2B') return new win.Response(null, { status: 404 });
+        if (call === 'T3C') return new win.Response(null, { status: 502 });
+        return new win.Response(placeholder, { headers: { 'Content-Type': 'image/png' } });
+      };
+      const log = (await (await fetch('./fixtures/radio-m2.log')).text()).replace(
+        'START-OF-LOG: 3.0',
+        'START-OF-LOG: 3.0\nOPERATORS: FR/G3TXF T2B T3C'
+      );
+      const files = new win.DataTransfer();
+      files.items.add(new win.File([log], 'operators.log'));
+      const input = one('#fileInput');
+      input.files = files.files;
+      input.dispatchEvent(new win.Event('change', { bubbles: true }));
+      await wait(() => win.SH6.getSlotById('A').derived?.countrySummary?.length);
+      for (const n of [1, 2]) {
+        await report('Operators');
+        await wait(() => one('.op-photo img')?.naturalWidth && !one('.op-photo-loading'));
+        check(one('[data-qrz-call="T2B"]').textContent === '(No photo)', 'Missing photo');
+        check(one('[data-qrz-call="T3C"]').textContent === '(Photo unavailable)', 'Transient error');
+        check(
+          requests.filter((r) => r.target.searchParams.get('photo') === 'FR/G3TXF').length === n,
+          'Portable call or cache'
+        );
+        check(
+          requests.every(
+            ({ target, options }) =>
+              target.pathname === '/sh6/lookup' &&
+              target.searchParams.size === 1 &&
+              options.cache === 'no-store' &&
+              options.credentials === 'omit' &&
+              options.referrerPolicy === 'no-referrer'
+          ),
+          'Photo request privacy'
+        );
+        check(win.localStorage.getItem('qrz_photo_T2B') === null, 'Stored photo result');
+        await report('Countries');
+      }
+      document.querySelector('#status').textContent = 'PASS';
+    } catch (error) {
+      document.querySelector('#result').textContent = error.stack;
+      document.querySelector('#status').textContent = 'FAIL';
+    }
+  </script>
+</html>

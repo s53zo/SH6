@@ -109,6 +109,7 @@ The [engineering review](docs/engineering/README.md) includes the component inve
 ## Privacy / network
 - The log selection guide appears on the first ten page loads. SH6 stores only a count for this guide in browser local storage. If storage is blocked, the guide stays hidden.
 - Log parsing happens locally in your browser (files are not uploaded by default)
+- Opening Operators sends operator callsigns to the same SH6 lookup service for QRZ XML photos. Grid lookups use POST and photo lookups use GET with a single photo parameter. SH6 requests the images without caching and releases temporary browser object URLs after loading. Credentials and the XML session stay on the server.
 - Loading a log can queue callsigns missing grid information, including the station call, for the configured grid lookup service. External services can see the identifiers sent to them.
 - HTTP(S) pages load the Google tag. SH6 limits event parameters to categories and counts and strips the query and referrer from page configuration. Session JSON can include raw logs and original bytes. Treat these downloads as copies of your logs.
 - Other network requests include

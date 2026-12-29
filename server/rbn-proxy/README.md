@@ -83,3 +83,24 @@ The listener admits up to 64 ordinary connection handlers. Two extra slots accep
 ## Live scan limits
 
 Full live-day history reads check the request budget on buffer refills. A snapshot over 512 MiB reports a day error to avoid presenting a partial scan as complete. The separate `/rbn/live` polling endpoint scans up to 4 MiB or one second per page, finishing the current record before stopping. A page may be empty with `hasMore: true` when few spots match. Continue with the returned cursor until `hasMore` is false. Treat the cursor as opaque. The original `YYYYMMDD:offset` form remains valid. A lookback crossing multiple pages can now return `YYYYMMDD:offset:cutoffMs` so later pages still exclude old records.
+
+## Persistent storage for the systemd deployment
+
+The [storage drop-in](systemd/20-storage.conf) matches the configuration verified on 2026-12-29. It requires a base unit with the following settings and a systemd version supporting TemporaryFileSystem.
+
+```ini
+[Service]
+StateDirectory=sh6-rbn
+CacheDirectory=sh6-rbn
+BindPaths=/var/lib/sh6-rbn:/tmp/rbn_live_rs /var/cache/sh6-rbn:/tmp/rbn_cache_rs
+```
+
+The service gets isolated temporary filesystems, with the two RBN directories mounted from persistent storage. Startup checks reject missing mounts. Without those mounts, an empty temporary filesystem smaller than the space reserve can block every archive download, even after cache eviction.
+
+Before restarting an existing service, preserve live records from its current mount namespace and reconcile any overlapping dates with the disk copies. Install the drop-in at `/etc/systemd/system/rbn-proxy.service.d/20-storage.conf` and verify the unit before reloading systemd and restarting the proxy. Check the actual filesystems as root with the following command.
+
+```sh
+nsenter -t "$(systemctl show -p MainPID --value rbn-proxy)" -m -- df -h /tmp/rbn_cache_rs /tmp/rbn_live_rs
+```
+
+Both paths should show their intended persistent devices. Verify recent feed ingestion and inspect the errors array in a historical response, even when HTTP status is 200. Publishing the static site does not install or restart this service.

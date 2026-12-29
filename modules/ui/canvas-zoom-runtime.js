@@ -1,4 +1,4 @@
-import { receiverKey } from '../spots/receiver.js?v=6.14.1';
+import { receiverKey } from '../spots/receiver.js?v=6.14.2';
 export function createCanvasZoomRuntime(deps = {}) {
   const {
     getState,

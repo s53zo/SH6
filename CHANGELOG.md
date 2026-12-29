@@ -2,6 +2,11 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.14.2 (2026-12-29)
+
+- Load QRZ operator photos through the same ZRS lookup API used for grid locators. Remove legacy photo cache entries and request fresh images when Operators opens.
+- Distinguish missing photos from temporary service failures.
+
 ## v6.14.1 (2026-12-29)
 
 - Show Unique DXCC separately from country multipliers in the dashboard and station report when the scorer provides country credits.

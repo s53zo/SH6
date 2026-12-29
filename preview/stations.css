@@ -578,3 +578,20 @@ body.studio .activity-stations span[style] b {
 .studio #viewContainer :is(.analysis-step-name, .analysis-step-note, .coach-control-label) {
   color: var(--secondary);
 }
+
+@media (min-width: 761px) {
+  .studio .metrics:has(> .metric:nth-child(6)) {
+    grid-template-columns: 1.65fr repeat(5, 1fr);
+  }
+  .studio .metrics:has(> .metric:nth-child(6)) .metric {
+    padding-inline: var(--md);
+  }
+  .studio .metrics:has(> .metric:nth-child(6)) .metric > b:first-of-type {
+    margin-top: auto;
+  }
+}
+@media (max-width: 760px) {
+  .studio .overview:not(.multiple) .metrics:has(> .metric:nth-child(6)) .metric:last-child {
+    grid-column: span 2;
+  }
+}

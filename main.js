@@ -8801,6 +8801,16 @@
     `;
   }
 
+  // Read awarded credits from the active scoring projection, including its
+  // eligibility and duplicate rules. Geographic coverage is a separate count.
+  function countryMultiplierCount(scoring) {
+    const groups = scoring?.multiplierPerspective?.groups;
+    if (!scoring?.multiplierModelSupported || !Array.isArray(groups)) return null;
+    const countryGroups = ['country', 'dxcc_country', 'dxcc_country_excluding_iaru_hq'];
+    if (!groups.some(group => countryGroups.includes(group))) return null;
+    return scoring.multiplierCredits.filter(credit => countryGroups.includes(credit.group)).length;
+  }
+
   function renderMain() {
     if (!state.qsoData || !state.derived) return renderPlaceholder({ id: 'main', title: 'Main' });
     const totalQsos = state.qsoData.qsos.length;
@@ -8818,6 +8828,7 @@
     const qsosPerStation = uniques ? (totalQsos / uniques).toFixed(2) : 'N/A';
     const kmPerQso = state.derived.distanceSummary?.avg ? `${state.derived.distanceSummary.avg.toFixed(0)} km` : 'N/A';
     const countries = state.derived.countrySummary?.length || 0;
+    const countryMults = countryMultiplierCount(state.derived.scoring);
     const fields = state.derived.fieldsSummary?.length || 0;
     const notInMaster = state.derived.notInMasterList?.length || 0;
     const notInMasterPct = uniques ? ((notInMaster / uniques) * 100).toFixed(2) : '0.00';
@@ -8890,7 +8901,8 @@
       ['Unique callsigns', formatNumberSh6(uniques)],
       ['QSOs per station', qsosPerStation],
       ['Kilometers per QSO', kmPerQso],
-      ['Countries', formatNumberSh6(countries)],
+      ['Unique DXCC', formatNumberSh6(countries)],
+      ...(countryMults == null ? [] : [['Country multipliers', formatNumberSh6(countryMults)]]),
       ['Fields', formatNumberSh6(fields)],
       ['Moves', 'N/A'],
       ...(Number.isSafeInteger(state.derived.contestMeta?.publishedScore)
@@ -16665,6 +16677,10 @@
         dom.viewContainer.querySelector('[data-country-view][aria-pressed="true"]')?.focus({ preventScroll: true });
       }
     }
+    if (reportId === 'rbn_compare_signal') {
+      const retry = dom.viewContainer.querySelector('[data-retry-rbn-compare]');
+      if (retry) retry.onclick = () => retryDataSource('rbn');
+    }
     if (reportId === 'ubn') mountUbnReport(dom.viewContainer.querySelector('[data-ubn-report]'));
     if (reportId !== 'competitor_coach') state.competitorTarget = null;
     advancedRuntime?.bind(dom.viewContainer, reportId);
@@ -17373,6 +17389,7 @@
         designPreview = createPreview({
           state,
           activityLogs: reportActivityLogs,
+          countryMultiplierCount,
           getReports: () => reports,
           setStationColors: colors => Object.assign(COMPARE_SLOT_COLORS, colors),
           filteredSlots: getFilteredCompareSnapshots,

@@ -67,6 +67,8 @@ try {
   await wait(() => slotButtons.every(el => !el.hidden));
   await report('Main');
   await wait(() => find('.metric[data-report="log"] b')?.textContent === '4');
+  await wait(() => find('.metric[data-report="multipliers"] b')?.textContent === '2');
+  if (find('.metric[data-report="countries"] b')?.textContent !== '1') throw Error('Expected one DXCC entity across two bands');
   find('[data-index-hour="0"]').click();
   await wait(() => find('[data-virtual-body="log"]')?.textContent.includes('PZ5DX'));
   if (!find('.activity-stations')?.textContent.includes('1 QSO')) throw Error('Activity ignored hour filter');

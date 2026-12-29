@@ -47,6 +47,7 @@ function model(entry, api, index) {
     entry,
     call,
     countries,
+    countryMults: api.countryMultiplierCount(derived.scoring),
     contacts,
     hourly,
     peak,
@@ -394,12 +395,15 @@ export function createPreview(api) {
       ['Computed score', 'score', 'summary'],
       ['QSOs', 'total', 'log'],
       ['Unique calls', 'unique', 'all_callsigns'],
-      ['Countries', 'countries', 'countries'],
+      ['Unique DXCC', 'countries', 'countries', 'Distinct DXCC entities worked across all selected bands'],
+      ...(active.some(d => d.countryMults != null)
+        ? [['Country multipliers', 'countryMults', 'multipliers', 'Country credits awarded by the contest rules. CQ WW counts each country once per band.']]
+        : []),
       ['Peak QSOs / UTC hour', 'peak', 'qs_by_hour_sheet']
     ];
     const kpis = items
       .map(
-        ([label, prop, report]) => `<button class="metric" data-report="${report}"><span>${label}</span>
+        ([label, prop, report, hint]) => `<button class="metric" data-report="${report}"${hint ? ` title="${hint}"` : ''}><span>${label}</span>
       ${active
         .map((d) => {
           const value = prop === 'countries' ? d.countries.length : d[prop];

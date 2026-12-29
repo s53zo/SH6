@@ -180,7 +180,7 @@
           formatBandLabel: (value) => String(value || '').trim().toUpperCase(),
           escapeAttr,
           escapeHtml,
-          mapSpotStatus: (value) => String(value || '').trim().toLowerCase(),
+          mapSpotStatus: (value) => value === 'ready' ? 'ok' : value,
           buildRbnDayList: () => ['20251115', '20251116', '20251117'],
           getRbnCompareRankingCached: (slotId, slot, bandKey) => (slotId === 'A' && slot === baseSlot && bandKey === '20M' ? ranking : null),
           continentLabel: (continent) => ({
@@ -213,6 +213,11 @@
           })
         );
 
+        baseSlot.rbnState.errors = [{day: '20261128', error: 'Insufficient free space for RBN archive'}];
+        const unavailable = runtime.renderRbnCompareSignal();
+        add('Failed RBN days show a warning and retry action', unavailable.includes('Log A RBN: unavailable') &&
+          unavailable.includes('Insufficient free space') && unavailable.includes('data-retry-rbn-compare'));
+        baseSlot.rbnState.errors = [];
         const html = runtime.renderRbnCompareSignal();
         const rendered = document.createElement('div');
         state.comparisonChartLayout = 'separate';

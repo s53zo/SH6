@@ -264,11 +264,23 @@ export function createRbnCompareViewRuntime(deps = {}) {
       `;
     })();
 
-    const rbnControls = loaded.map((entry) => {
-      const status = mapSpotStatusSafe(entry.slot?.rbnState?.status || 'idle');
-      const statusText = status === 'ready' ? 'ready' : (status === 'loading' ? 'loading' : (status === 'error' ? 'error' : 'idle'));
-      return `<span class="cqapi-muted">${escapeHtmlSafe(entry.label)} RBN: ${escapeHtmlSafe(statusText)}</span>`;
-    }).join(' · ');
+    let retryable = false;
+    const rbnControls = loaded.map(({ slot, label }) => {
+      const data = slot.rbnState || {};
+      const status = mapSpotStatusSafe(data.status || 'idle');
+      const failures = data.errors || [];
+      const incomplete = failures.length || data.truncatedOfUs || data.truncatedByUs;
+      const ready = status === 'ready' || status === 'ok';
+      const failed = status === 'error' || (ready && incomplete);
+      retryable ||= !!failed;
+      const reason = data.error || failures[0]?.error || (incomplete ? 'Incomplete data' : '');
+      const stateLabel = failed ? (data.raw?.ofUsSpots?.length ? 'partial' : 'unavailable')
+        : ready ? 'ready' : status === 'loading' ? 'loading' : status === 'qrx' ? 'retrying' : 'idle';
+      const text = label + ' RBN: ' + stateLabel + (failed && reason ? ' — ' + reason : '');
+      return `<span class="${failed ? 'recon-note' : 'cqapi-muted'}">${escapeHtmlSafe(text)}</span>`;
+    }).join(' ');
+    const noCoverage = retryable && !loaded.some(({ slot }) => slot.rbnState?.raw?.ofUsSpots?.length);
+    const retry = retryable ? '<button class="button no-print" type="button" data-retry-rbn-compare>Retry RBN</button>' : '';
 
     const warning = (() => {
       const minTs = state.derived?.timeRange?.minTs;
@@ -352,9 +364,9 @@ export function createRbnCompareViewRuntime(deps = {}) {
       ${intro}
       ${renderRbnRecommendationCalloutSafe()}
       ${warning}
-      <div class="export-actions">${rbnControls || '<span class="cqapi-muted">Load at least one log to enable RBN charts.</span>'}</div>
+      <div class="export-actions">${rbnControls || '<span class="cqapi-muted">Load at least one log to enable RBN charts.</span>'} ${retry}</div>
       ${compareOffer}
-      <div class="rbn-signal-grid">${cards}</div>
+      ${noCoverage ? '<p>Signal comparison is unavailable until RBN reports load.</p>' : `<div class="rbn-signal-grid">${cards}</div>`}
     `;
   }
 

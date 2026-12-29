@@ -58,6 +58,13 @@
       w.addEventListener('error', (event) => errors.push(event.message));
       const requests = [];
       const historyCalls = [];
+      const sourceShown = (source, status) =>
+        !one('#' + source + 'StatusRow').classList.contains('hidden') &&
+        one('#' + source + 'Status')
+          .textContent.toLowerCase()
+          .includes(status);
+      let sawRbnLoading = false;
+      let sawClusterLoading = false;
       const clusterFiles = [];
       const baseFetch = w.fetch.bind(w);
       const ts = Date.UTC(2025, 10, 29, 12, 3);
@@ -76,6 +83,7 @@
         }
         if (address.pathname.endsWith('/cors/rbn')) {
           const call = address.searchParams.get('call');
+          sawRbnLoading ||= sourceShown('rbn', 'loading');
           historyCalls.push(call);
           if (call === 'S51A' && historyCalls.filter((c) => c === call).length === 1) {
             return w.Response.json({
@@ -104,7 +112,10 @@
             ]
           });
         }
-        if (address.pathname.includes('/spots/')) clusterFiles.push(address.pathname);
+        if (address.pathname.includes('/spots/')) {
+          sawClusterLoading ||= sourceShown('spots', 'loading');
+          clusterFiles.push(address.pathname);
+        }
         if (address.pathname.includes('/spots/'))
           return new w.Response('14025^S53M^' + ts / 1000 + '^CQ^JA1RX^x');
         return baseFetch(url, opts);
@@ -179,11 +190,17 @@
       one('.band-pill[data-band=""]').click();
       await wait(() => !filtered());
       check(!historyCalls.length && !clusterFiles.length, 'Unrelated reports loaded spot history');
+      check(
+        one('#spotsStatusRow').classList.contains('hidden') &&
+          one('#rbnStatusRow').classList.contains('hidden'),
+        'Unused sources visible'
+      );
       await show('signal');
       await wait(
         () =>
           view()?.innerText.includes('Archive unavailable') && view().innerText.includes('S53M · 1 report')
       );
+      check(sawRbnLoading && sourceShown('rbn', 'partial'), 'Sidebar missed RBN loading or partial coverage');
       check(!view().querySelector('.adv-metrics'), 'Missing history displayed as zero pairs');
       view().querySelector('[data-adv-action="rbn"]').click();
       await wait(() => view()?.innerText.includes('+4 dB'));
@@ -230,6 +247,13 @@
         if (key === 'openings') {
           await wait(() => view()?.innerText.includes('Cluster') && !view().innerText.includes('loading…'));
           check(clusterFiles.length === 1, 'Opening detector did not load cluster history');
+          check(sawClusterLoading, 'Sidebar missed cluster loading');
+          for (const source of ['rbn', 'spots']) {
+            check(
+              sourceShown(source, 'ok') && one('#' + source + 'SourceLabel').textContent === '✓',
+              'Missing sidebar success for ' + source
+            );
+          }
           check(requests.length === 0, 'Prediction ran without user action');
           view().querySelector('[data-adv-action="predict"]').click();
           await wait(() => view()?.innerText.includes('73%'));

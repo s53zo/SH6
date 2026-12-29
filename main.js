@@ -6684,7 +6684,8 @@
       const label = dom[source + 'SourceLabel'];
       const row = dom[source + 'StatusRow'];
       setSourceIndicator(label, url, status);
-      if (isCq) row?.classList.toggle('hidden', status === 'pending');
+      // Advanced reports load history without opening the dedicated Spots pages.
+      row?.classList.toggle('hidden', status === 'pending');
       const failures = failedDataSlots(source);
       if (!failures.length) continue;
       const partial = failures.every(({slot}) => source === 'cqApi'

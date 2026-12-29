@@ -2,6 +2,12 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.14.1 (2026-12-29)
+
+- Show Unique DXCC separately from country multipliers in the dashboard and station report when the scorer provides country credits.
+- Correct the RBN comparison status and show a retry action when archive requests fail or return incomplete data.
+- Document the deployed RBN storage fix and include its systemd configuration.
+
 ## v6.14.0 (2026-12-25)
 
 - Compare station activity, rates, multipliers and score differences on the dashboard. Switch stations on the map and explore countries.

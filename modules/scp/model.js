@@ -1,4 +1,4 @@
-import { getQsoRadioId } from '../radio/runtime.js?v=6.15.0';
+import { getQsoRadioId } from '../radio/runtime.js?v=6.15.1';
 const modes = ['CW', 'Phone', 'FM', 'RTTY', 'Digital'];
 const families =
   'CQ-WW CQ-WPX CQ-160 ARRL-DX ARRL-SS ARRL-10 ARRL-160 ARRL-RTTY ARRL-FIELD-DAY ARRL-VHF NAQP IARU-HF DARC-WAEDC RSGB CW-OPS RDXC SAC NA-SPRINT STEW-PERRY WW-DIGI PACC WAG HA-DX LZ-DX SP-DX OK-OM-DX EUDXC'.split(
@@ -76,8 +76,13 @@ export const buckets = [
 ];
 export function lookup(db, call, baseCall) {
   const exact = db?.calls.get(call);
-  const base =
-    !exact && call?.includes('/') && db?.calls.get(baseCall(call.replace(/\/(P|M|MM|AM|QRP)$/, '')));
+  let base;
+  if (db && !exact && call?.includes('/')) {
+    const portable = call.replace(/\/(P|M|MM|AM|QRP)$/, '');
+    const candidates = portable.split('/').filter((part) => /[0-9][A-Z]+$/.test(part));
+    const key = candidates.length === 1 ? candidates[0] : baseCall(portable);
+    base = db.calls.get(key);
+  }
   const row = exact || base;
   const rate = exact?.[1];
   return {
@@ -88,9 +93,18 @@ export function lookup(db, call, baseCall) {
     row
   };
 }
+export const activityHelp =
+  'Yearly appearances estimate how often each exact callsign appears in contest logs submitted to Super Check Partial. QSO totals come from your own log.';
+export function matchLabel(info) {
+  return info.match === 'Base only' ? 'Base only · ' + info.key : info.match;
+}
+export function modeLabel(info) {
+  return info.rate == null ? '—' : flags(info.row[2], modes);
+}
 export function describe(info) {
-  if (!info.row) return 'Unknown';
-  return info.rate == null ? 'Base only · ' + info.key : info.rate.toLocaleString('en-US') + ' / yr';
+  if (info.rate == null) return matchLabel(info);
+  const noun = info.rate === 1 ? 'appearance' : 'appearances';
+  return 'About ' + info.rate.toLocaleString('en-US') + ' ' + noun + ' per year in submitted contest logs';
 }
 export function review(info, qsos, contest) {
   const [, rate, m, c, v] = info.row || [];

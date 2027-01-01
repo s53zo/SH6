@@ -101,7 +101,6 @@ const options = parseArgs(process.argv.slice(2));
 const resourceStartedAt = performance.now();
 const resources = {
   ctyTable: core.parseCtyDat(fs.readFileSync(path.join(rootDir, 'cty.dat'), 'utf8')),
-  masterCalls: Array.from(core.parseMasterDta(fs.readFileSync(path.join(rootDir, 'MASTER.DTA'), 'utf8'))),
   scoringSpec: JSON.parse(fs.readFileSync(path.join(rootDir, 'data/contest_scoring_spec.json'), 'utf8')),
   scoringStatus: 'ok',
   scoringSource: 'benchmark',
@@ -121,7 +120,6 @@ const output = {
   resourceParseMs: round(performance.now() - resourceStartedAt),
   resourceCounts: {
     cty: resources.ctyTable.length,
-    master: resources.masterCalls.length
   },
   workerResourceConfigureClone: measureTiming(
     () => structuredClone({ type: 'configureAnalysis', analysis: resources }),

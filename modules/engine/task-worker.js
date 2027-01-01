@@ -1,7 +1,7 @@
-import { fetchArchiveText, looksLikeLog } from '../archive/fetch-text.js?v=6.15.0';
-import './compare-log.js?v=6.15.0';
-import '../analysis/core.js?v=6.15.0';
-import '../compare/compare-core.js?v=6.15.0';
+import { fetchArchiveText, looksLikeLog } from '../archive/fetch-text.js?v=6.15.1';
+import './compare-log.js?v=6.15.1';
+import '../analysis/core.js?v=6.15.1';
+import '../compare/compare-core.js?v=6.15.1';
 
 let analysisResources = {};
 const compareLogsBySlot = new Map();
@@ -124,7 +124,7 @@ function buildSpotIndexes(qsos) {
 function sendLargeSeries(key, derived) {
   const size = 20000;
   for (const field of ['hourSeries', 'minuteSeries', 'activityMinuteSeries', 'hourPointSeries',
-    'minutePointSeries', 'tenMinuteSeries', 'notInMasterList', 'allCallsList']) {
+    'minutePointSeries', 'tenMinuteSeries', 'allCallsList']) {
     const values = derived[field];
     if (!Array.isArray(values) || values.length < size) continue;
     for (let offset = 0; offset < values.length; offset += size) {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../modules/analysis/core.js';
-import { parse, lookup, rank, distribution, review, dimensions } from '../modules/scp/model.js';
+import { parse, lookup, describe, rank, distribution, review, dimensions } from '../modules/scp/model.js';
 import { analyse } from '../modules/ubn/model.js';
 const snapshot = {
   generated: '2027-01-01T00:03:48Z',
@@ -10,6 +10,7 @@ const snapshot = {
     ['FR/G3TXF', 69, 0, 0, 64],
     ['G3TXF', 4521, 1, 1, 1],
     ['S53F', 9979, 1, 1, 15],
+    ['C4A', 1, 1, 1, 1],
     ['S53M', 29154, 1, 1, 12],
     ['K1ABC', 0, 2, 2, 0]
   ]
@@ -25,6 +26,10 @@ test('SCP preserves exact portable identity, distinguishes suffix, prefix, neste
     assert.equal(info.rate, undefined);
     assert.equal(info.key, 'S53F');
   }
+  assert.equal(find('EA8/C4A').key, 'C4A');
+  assert.equal(describe(find('EA8/C4A')), 'Base only · C4A');
+  assert.equal(describe(find('C4A')), 'About 1 appearance per year in submitted contest logs');
+  assert.equal(describe(find('K1ABC')), 'About 0 appearances per year in submitted contest logs');
   assert.equal(find('G3TKX').match, 'Unknown');
   assert.equal(lookup(null, 'S53F/P').match, 'Unknown');
 });

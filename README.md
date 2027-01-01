@@ -2,7 +2,7 @@
 
 Use online: https://s53m.com/SH6/
 
-SH6 is a static HTML/JS app that parses contest logs in your browser, fetches `cty.dat` and `MASTER.DTA`, and renders SH-style analysis reports. There is no required app backend for core reporting.
+SH6 is a static HTML/JS app that parses contest logs in your browser, fetches `cty.dat` and `SCP.DB`, and renders SH-style analysis reports. There is no required app backend for core reporting.
 
 ## Quick start
 - Open https://s53m.com/SH6/
@@ -114,7 +114,7 @@ The [engineering review](docs/engineering/README.md) includes the component inve
 - HTTP(S) pages load the Google tag. SH6 limits event parameters to categories and counts and strips the query and referrer from page configuration. Session JSON can include raw logs and original bytes. Treat these downloads as copies of your logs.
 - Other network requests include
   - `cty.dat`
-  - `MASTER.DTA`
+  - `SCP.DB`
   - archive search/load
   - CQ API enrichment
   - Opening a report that uses spotting history automatically requests the necessary cluster files or RBN callsign/day lookups. Multiplier Opportunities checks candidate callsigns in batches. Available data is reused, and failed requests can be retried.

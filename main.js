@@ -68,7 +68,7 @@
     { id: 'zones_cq_by_year', title: 'CQ zones by year' },
     { id: 'zones_itu_by_month', title: 'ITU zones by month' },
     { id: 'zones_itu_by_year', title: 'ITU zones by year' },
-    { id: 'not_in_master', title: 'Not in master' },
+    { id: 'not_in_master', title: 'Not in SCP.DB' },
     { id: 'possible_errors', title: 'Possible errors' },
     { id: 'cqww_ms_audit', title: 'Operating rules audit' },
     { id: 'log_integrity_review', title: 'Log integrity review' },
@@ -203,7 +203,7 @@
 
   let reports = [];
 
-  const APP_VERSION = 'v6.15.0';
+  const APP_VERSION = 'v6.15.1';
   const EMPTY_ANALYSIS_RESOURCE_LIST = Object.freeze([]);
   const performanceTimeline = {
     events: [],
@@ -307,40 +307,40 @@
   ]);
   const COMPARE_PERSPECTIVE_STORAGE_KEY = 'sh6_compare_perspectives_v1';
   const COMPARE_PERSPECTIVE_LIMIT = 12;
-  const COMPARE_WORKSPACE_MODULE_URL = './modules/compare/workspace-ui.js?v=6.15.0';
-  const COMPARE_CONTROLLER_RUNTIME_MODULE_URL = './modules/compare/controller-runtime.js?v=6.15.0';
-  const COMPARE_INSIGHTS_MODEL_MODULE_URL = './modules/compare/insights-model.js?v=6.15.0';
-  const COMPARE_INSIGHTS_UI_MODULE_URL = './modules/compare/insights-ui.js?v=6.15.0';
-  const RETAINED_RUNTIME_MODULE_URL = './modules/reports/retained-runtime.js?v=6.15.0';
-  const NAVIGATION_RUNTIME_MODULE_URL = './modules/ui/navigation-runtime.js?v=6.15.0';
-  const STORAGE_RUNTIME_MODULE_URL = './modules/storage/runtime.js?v=6.15.0';
-  const ARCHIVE_CLIENT_MODULE_URL = './modules/archive/client.js?v=6.15.0';
-  const ARCHIVE_SEARCH_RUNTIME_MODULE_URL = './modules/archive/search-runtime.js?v=6.15.0';
-  const LOAD_PANEL_RUNTIME_MODULE_URL = './modules/ui/load-panel-runtime.js?v=6.15.0';
-  const ANALYSIS_CONTROLS_RUNTIME_MODULE_URL = './modules/ui/analysis-controls-runtime.js?v=6.15.0';
-  const COACH_RUNTIME_MODULE_URL = './modules/coach/runtime.js?v=6.15.0';
-  const CANVAS_ZOOM_RUNTIME_MODULE_URL = './modules/ui/canvas-zoom-runtime.js?v=6.15.0';
-  const RBN_SIGNAL_EXPORT_RUNTIME_MODULE_URL = './modules/spots/signal-export-runtime.js?v=6.15.0';
-  const SPOTS_COMPARE_RUNTIME_MODULE_URL = './modules/spots/compare-runtime.js?v=6.15.0';
-  const SPOTS_DRILLDOWN_RUNTIME_MODULE_URL = './modules/spots/drilldown-runtime.js?v=6.15.0';
-  const SPOTS_COACH_SUMMARY_RUNTIME_MODULE_URL = './modules/spots/coach-summary-runtime.js?v=6.15.0';
-  const SPOTS_DIAGNOSTICS_RUNTIME_MODULE_URL = './modules/spots/diagnostics-runtime.js?v=6.15.0';
-  const SPOTS_CHARTS_RUNTIME_MODULE_URL = './modules/spots/charts-runtime.js?v=6.15.0';
-  const SPOTS_DATA_RUNTIME_MODULE_URL = './modules/spots/data-runtime.js?v=6.15.0';
-  const SPOTS_ACTIONS_RUNTIME_MODULE_URL = './modules/spots/actions-runtime.js?v=6.15.0';
-  const RBN_COMPARE_CHART_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-chart-runtime.js?v=6.15.0';
-  const RBN_COMPARE_VIEW_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-view-runtime.js?v=6.15.0';
-  const RBN_COMPARE_MODEL_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-model-runtime.js?v=6.15.0';
-  const RBN_COMPARE_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-runtime.js?v=6.15.0';
-  const INVESTIGATION_ACTIONS_RUNTIME_MODULE_URL = './modules/ui/investigation-actions-runtime.js?v=6.15.0';
-  const INVESTIGATION_WORKSPACE_MODULE_URL = './modules/reports/investigation-workspace.js?v=6.15.0';
-  const SESSION_CODEC_MODULE_URL = './modules/session/codec.js?v=6.15.0';
-  const SESSION_PERSPECTIVES_MODULE_URL = './modules/session/perspectives.js?v=6.15.0';
-  const EXPORT_RUNTIME_MODULE_URL = './modules/export/runtime.js?v=6.15.0';
-  const QTC_RUNTIME_MODULE_URL = './modules/qtc/runtime.js?v=6.15.0';
-  const MULTIPLIER_OPPORTUNITIES_MODEL_MODULE_URL = './modules/multipliers/opportunities-model.js?v=6.15.0';
-  const MULTIPLIER_OPPORTUNITIES_VIEW_MODULE_URL = './modules/multipliers/opportunities-view.js?v=6.15.0';
-  const RADIO_RUNTIME_MODULE_URL = './modules/radio/runtime.js?v=6.15.0';
+  const COMPARE_WORKSPACE_MODULE_URL = './modules/compare/workspace-ui.js?v=6.15.1';
+  const COMPARE_CONTROLLER_RUNTIME_MODULE_URL = './modules/compare/controller-runtime.js?v=6.15.1';
+  const COMPARE_INSIGHTS_MODEL_MODULE_URL = './modules/compare/insights-model.js?v=6.15.1';
+  const COMPARE_INSIGHTS_UI_MODULE_URL = './modules/compare/insights-ui.js?v=6.15.1';
+  const RETAINED_RUNTIME_MODULE_URL = './modules/reports/retained-runtime.js?v=6.15.1';
+  const NAVIGATION_RUNTIME_MODULE_URL = './modules/ui/navigation-runtime.js?v=6.15.1';
+  const STORAGE_RUNTIME_MODULE_URL = './modules/storage/runtime.js?v=6.15.1';
+  const ARCHIVE_CLIENT_MODULE_URL = './modules/archive/client.js?v=6.15.1';
+  const ARCHIVE_SEARCH_RUNTIME_MODULE_URL = './modules/archive/search-runtime.js?v=6.15.1';
+  const LOAD_PANEL_RUNTIME_MODULE_URL = './modules/ui/load-panel-runtime.js?v=6.15.1';
+  const ANALYSIS_CONTROLS_RUNTIME_MODULE_URL = './modules/ui/analysis-controls-runtime.js?v=6.15.1';
+  const COACH_RUNTIME_MODULE_URL = './modules/coach/runtime.js?v=6.15.1';
+  const CANVAS_ZOOM_RUNTIME_MODULE_URL = './modules/ui/canvas-zoom-runtime.js?v=6.15.1';
+  const RBN_SIGNAL_EXPORT_RUNTIME_MODULE_URL = './modules/spots/signal-export-runtime.js?v=6.15.1';
+  const SPOTS_COMPARE_RUNTIME_MODULE_URL = './modules/spots/compare-runtime.js?v=6.15.1';
+  const SPOTS_DRILLDOWN_RUNTIME_MODULE_URL = './modules/spots/drilldown-runtime.js?v=6.15.1';
+  const SPOTS_COACH_SUMMARY_RUNTIME_MODULE_URL = './modules/spots/coach-summary-runtime.js?v=6.15.1';
+  const SPOTS_DIAGNOSTICS_RUNTIME_MODULE_URL = './modules/spots/diagnostics-runtime.js?v=6.15.1';
+  const SPOTS_CHARTS_RUNTIME_MODULE_URL = './modules/spots/charts-runtime.js?v=6.15.1';
+  const SPOTS_DATA_RUNTIME_MODULE_URL = './modules/spots/data-runtime.js?v=6.15.1';
+  const SPOTS_ACTIONS_RUNTIME_MODULE_URL = './modules/spots/actions-runtime.js?v=6.15.1';
+  const RBN_COMPARE_CHART_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-chart-runtime.js?v=6.15.1';
+  const RBN_COMPARE_VIEW_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-view-runtime.js?v=6.15.1';
+  const RBN_COMPARE_MODEL_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-model-runtime.js?v=6.15.1';
+  const RBN_COMPARE_RUNTIME_MODULE_URL = './modules/spots/rbn-compare-runtime.js?v=6.15.1';
+  const INVESTIGATION_ACTIONS_RUNTIME_MODULE_URL = './modules/ui/investigation-actions-runtime.js?v=6.15.1';
+  const INVESTIGATION_WORKSPACE_MODULE_URL = './modules/reports/investigation-workspace.js?v=6.15.1';
+  const SESSION_CODEC_MODULE_URL = './modules/session/codec.js?v=6.15.1';
+  const SESSION_PERSPECTIVES_MODULE_URL = './modules/session/perspectives.js?v=6.15.1';
+  const EXPORT_RUNTIME_MODULE_URL = './modules/export/runtime.js?v=6.15.1';
+  const QTC_RUNTIME_MODULE_URL = './modules/qtc/runtime.js?v=6.15.1';
+  const MULTIPLIER_OPPORTUNITIES_MODEL_MODULE_URL = './modules/multipliers/opportunities-model.js?v=6.15.1';
+  const MULTIPLIER_OPPORTUNITIES_VIEW_MODULE_URL = './modules/multipliers/opportunities-view.js?v=6.15.1';
+  const RADIO_RUNTIME_MODULE_URL = './modules/radio/runtime.js?v=6.15.1';
   const SQLJS_BASE_URLS = [
     'https://cdn.jsdelivr.net/npm/sql.js@1.8.0/dist/',
     'https://unpkg.com/sql.js@1.8.0/dist/'
@@ -441,13 +441,6 @@
     'CTY.DAT',
     './CTY.DAT',
     '/CTY.DAT'
-  ];
-  const MASTER_URLS = [
-    'https://azure.s53m.com/cors/MASTER.DTA',
-    'https://www.supercheckpartial.com/MASTER.DTA',
-    'MASTER.DTA',
-    './MASTER.DTA',
-    '/MASTER.DTA'
   ];
   const LOG_EXTENSIONS = new Set(['adi', 'adif', 'edi', 'cbf', 'cbr', 'log']);
   const LOG_EXTENSIONS_LABEL = '.edi, .adi, .adif, .cbf, .cbr, .log';
@@ -1017,7 +1010,7 @@
       },
       effectivePointsTotal: Number(slot.derived.effectivePointsTotal || 0),
       dupeCount: Array.isArray(slot.derived.dupes) ? slot.derived.dupes.length : 0,
-      notInMasterCount: Array.isArray(slot.derived.notInMasterList) ? slot.derived.notInMasterList.length : 0,
+      missingScpCount: scpDb ? missingScpCalls(slot.derived).length : null,
       possibleErrors: Array.isArray(slot.derived.possibleErrors)
         ? slot.derived.possibleErrors.slice(0, 25).map((entry) => ({
           reason: String(entry?.reason || ''),
@@ -1053,7 +1046,7 @@
       compareSlots,
       dataStatus: {
         ctyStatus: state.ctyStatus || 'pending',
-        masterStatus: state.masterStatus || 'pending',
+        scpStatus: state.scpStatus || 'pending',
         scoringStatus: state.scoringStatus || 'pending',
         qthStatus: state.qthStatus || 'pending',
         cqApiStatus: state.cqApiStatus || 'pending',
@@ -1629,16 +1622,12 @@
     rawLogText: '',
     scoringRuleOverride: '',
     ctyDat: null,
-    masterDta: null,
     ctyTable: null,
-    masterSet: null,
     prefixCache: new Map(),
     callsignGridCache: new Map(),
     derived: null,
     logPage: 0,
     logPageSize: 1000,
-    notInMasterPage: 0,
-    notInMasterPageSize: 500,
     logSearch: '',
     logFieldFilter: '',
     logBandFilter: '',
@@ -1676,19 +1665,18 @@
     mapContext: null,
     kmzUrls: {},
     ctyStatus: 'pending',
-    masterStatus: 'pending',
+    scpStatus: 'pending',
     scoringStatus: 'pending',
     qthStatus: 'pending',
     cqApiStatus: 'pending',
     spotHunterStatus: 'pending',
     ctyError: null,
-    masterError: null,
     scoringError: null,
     qthError: null,
     cqApiError: null,
     spotHunterError: null,
     ctySource: null,
-    masterSource: null,
+    scpSource: null,
     scoringSource: null,
     scoringSpec: null,
     scoringRuleMap: new Map(),
@@ -1905,7 +1893,6 @@
     fileInputC: document.getElementById('fileInputC'),
     fileInputD: document.getElementById('fileInputD'),
     ctyInput: document.getElementById('ctyInput'),
-    masterInput: document.getElementById('masterInput'),
     slotStatusA: document.getElementById('slotStatusA'),
     slotStatusB: document.getElementById('slotStatusB'),
     slotStatusC: document.getElementById('slotStatusC'),
@@ -1920,8 +1907,8 @@
     nextBtn: document.getElementById('nextBtn'),
     ctyStatus: document.getElementById('ctyStatus'),
     ctySourceLabel: document.getElementById('ctySourceLabel'),
-    masterStatus: document.getElementById('masterStatus'),
-    masterSourceLabel: document.getElementById('masterSourceLabel'),
+    scpStatus: document.getElementById('scpStatus'),
+    scpSourceLabel: document.getElementById('scpSourceLabel'),
     qthStatus: document.getElementById('qthStatus'),
     qthStatusRow: document.getElementById('qthStatusRow'),
     qthSourceLabel: document.getElementById('qthSourceLabel'),
@@ -1998,7 +1985,7 @@
 
   function loadAgentRuntimeModule() {
     if (!agentRuntimeModulePromise) {
-      agentRuntimeModulePromise = import('./modules/agents/runtime.js?v=6.15.0')
+      agentRuntimeModulePromise = import('./modules/agents/runtime.js?v=6.15.1')
         .catch(() => null);
     }
     return agentRuntimeModulePromise;
@@ -2094,7 +2081,7 @@
 
   function loadDurableStorageModule() {
     if (!durableStorageModulePromise) {
-      durableStorageModulePromise = import('./modules/storage/persistence.js?v=6.15.0')
+      durableStorageModulePromise = import('./modules/storage/persistence.js?v=6.15.1')
         .catch(() => null);
     }
     return durableStorageModulePromise;
@@ -2233,7 +2220,7 @@
         planOpportunityRbnRequests = modelModule.planOpportunityRbnRequests;
         multiplierOpportunitiesCsvBuilder = modelModule.rowsToSafeCsv;
         multiplierOpportunitiesView = viewModule.createMultiplierOpportunitiesView({
-          scpText,
+          scpActivity,
           escapeHtml,
           escapeAttr,
           formatNumber: formatNumberSh6,
@@ -2247,8 +2234,8 @@
 
   async function loadMultiplierOverviewModule() {
     const [model, view] = await Promise.all([
-      import('./modules/multipliers/overview-model.js?v=6.15.0'),
-      import('./modules/multipliers/overview-view.js?v=6.15.0')
+      import('./modules/multipliers/overview-model.js?v=6.15.1'),
+      import('./modules/multipliers/overview-view.js?v=6.15.1')
     ]);
     multiplierOverviewRuntime = { ...model, ...view };
   }
@@ -3175,6 +3162,7 @@
           }
           exportRuntime = mod.createExportRuntime({
             reconstructionWarning,
+            scpFlag,
             logGeographyColumns,
             renderLogGeographyCell,
             navSections: NAV_SECTIONS,
@@ -3358,7 +3346,6 @@
     'deriveLog',
     'parseLogFile',
     'parseCtyDat',
-    'parseMasterDta',
     'parseCabrillo',
     'parseCabrilloFreqToken',
     'parseEdi',
@@ -3444,7 +3431,6 @@
   function buildAnalysisResourcesPayload(options = {}) {
     const anchorSlot = options?.operatingStyleSpotAnchorSlot || null;
     const ctyTable = Array.isArray(state.ctyTable) ? state.ctyTable : EMPTY_ANALYSIS_RESOURCE_LIST;
-    const masterSet = state.masterSet instanceof Set ? state.masterSet : null;
     const scoringSpec = state.scoringSpec || null;
     const scoringSource = state.scoringSource || '';
     const scoringStatus = state.scoringStatus || 'pending';
@@ -3454,7 +3440,6 @@
     const cached = analysisResourcesCache;
     if (!cached
       || cached.ctyTable !== ctyTable
-      || cached.masterSet !== masterSet
       || cached.scoringSpec !== scoringSpec
       || cached.scoringSource !== scoringSource
       || cached.scoringStatus !== scoringStatus
@@ -3465,7 +3450,6 @@
       analysisResourcesVersion += 1;
       const payload = {
         ctyTable,
-        masterCalls: masterSet ? Array.from(masterSet.values()) : [],
         scoringSpec,
         scoringSource,
         scoringStatus,
@@ -3476,7 +3460,6 @@
       payload.__analysisResourceVersion = analysisResourcesVersion;
       analysisResourcesCache = {
         ctyTable,
-        masterSet,
         scoringSpec,
         scoringSource,
         scoringStatus,
@@ -3596,7 +3579,7 @@
       case 'all_callsigns':
         return renderAllCallsignsReportContent();
       case 'not_in_master':
-        return renderNotInMasterReportContent();
+        return renderMissingScpReportContent();
       case 'session':
         return renderSessionPageContent();
       case 'competitor_coach':
@@ -3747,27 +3730,69 @@
   }
 
   const scpPrefs = { filter: 'All', search: '', dimension: 'Total', units: 'QSOs' };
-  const scpReports = new Set(['scp_review', 'scp_activity', 'possible_errors', 'advanced_survival', 'multiplier_opportunities', 'ubn']);
+  const scpStatusReports = new Set(['all_callsigns', 'not_in_master', 'log', 'main', 'sh6_info']);
+  const scpReports = new Set([...scpStatusReports, 'scp_review', 'scp_activity', 'possible_errors', 'advanced_survival', 'multiplier_opportunities', 'ubn']);
   let scpModule, scpDb, scpLoading, scpReady = false;
   const scpFind = call => scpModule.lookup(scpDb, call, baseCall);
   const scpText = call => scpDb ? scpModule.describe(scpFind(call)) : '';
-  function loadScp() {
-    if (scpLoading) return scpLoading;
-    const status = document.getElementById('scpStatus');
-    if (status) status.textContent = 'Loading…';
+  const scpActivity = call => {
+    if (!scpDb) return scpReady ? 'Unavailable' : 'Loading…';
+    const info = scpFind(call);
+    return info.rate ?? scpModule.matchLabel(info);
+  };
+  const scpUnavailable = () => integrityStaticDepth ? 'SCP.DB unavailable at export time.' : scpReady ? 'SCP.DB unavailable. Retry from the data status panel.' : 'Loading SCP.DB…';
+  const scpFlag = call => !call || !scpDb || scpDb.calls.has(call) ? '' : scpFind(call).row ? 'SCP-BASE-ONLY' : 'NOT-IN-SCP';
+  function logFlags(q) {
+    if (q.isQtc) return 'QTC';
+    const marker = scpDb ? scpFlag(q.call) : `<span data-scp-call="${escapeAttr(q.call || '')}"></span>`;
+    return `${marker}${q.sourceDuplicate ? ' SOURCE-DUP' : ''}${q.isDupe ? ' DUPE' : ''}`.trim();
+  }
+
+  function refreshScpReport(id) {
+    if (state.mapViewActive) return;
+    if (id === 'log') {
+      // Preserve unfinished searches, scroll position and keyboard focus.
+      for (const cell of dom.viewContainer.querySelectorAll('[data-scp-call]')) {
+        cell.textContent = scpFlag(cell.dataset.scpCall);
+      }
+      for (const note of dom.viewContainer.querySelectorAll('[data-scp-status]')) {
+        note.textContent = scpDb ? 'SCP.DB loaded.' : scpUnavailable();
+      }
+    } else if (id !== 'ubn' && scpReports.has(id)) {
+      renderActiveReport();
+    }
+  }
+
+  let refreshUbnScp;
+  const missingScpCache = new WeakMap();
+  function missingScpCalls(derived) {
+    if (!scpDb || !derived?.allCallsList) return [];
+    const calls = derived.allCallsList;
+    if (!missingScpCache.has(calls)) {
+      missingScpCache.set(calls, calls.filter(row => !scpDb.calls.has(row.call))
+        .sort((a, b) => b.qsos - a.qsos || a.call.localeCompare(b.call)));
+    }
+    return missingScpCache.get(calls);
+  }
+
+  function loadScp(retry = false) {
+    if (scpLoading && (!retry || !scpReady || scpDb)) return scpLoading;
+    scpReady = false;
+    state.scpStatus = 'loading';
+    updateDataStatus();
     scpLoading = (async () => {
-      scpModule = await import('./modules/scp/model.js?v=6.15.0');
+      scpModule = await import('./modules/scp/model.js?v=6.15.1');
       const urls = ['https://azure.s53m.com/cors/scp.json', './data/scp.json'];
       for (const url of isLocalHost() ? buildLocalFirstUrls(urls) : urls) {
         try {
           const response = await fetch(url, {
-            signal: AbortSignal.timeout(8000), referrerPolicy: 'no-referrer', credentials: 'omit'
+            cache: retry ? 'reload' : 'default', signal: AbortSignal.timeout(8000), referrerPolicy: 'no-referrer', credentials: 'omit'
           });
           if (!response.ok || Number(response.headers.get('Content-Length')) > 16000000) continue;
           const text = await response.text();
           if (text.length > 16000000) continue;
           scpDb = scpModule.parse(JSON.parse(text));
-          if (status) status.title = url;
+          state.scpSource = url;
           return;
         } catch {
           // A timeout or invalid snapshot should not prevent trying the other source.
@@ -3775,7 +3800,10 @@
       }
     })().catch(() => { scpDb = null; }).finally(() => {
       scpReady = true;
-      if (status) status.textContent = scpDb ? formatNumberSh6(scpDb.calls.size) + ' · ' + scpDb.generated.slice(0, 10) : 'Unavailable';
+      state.scpStatus = scpDb ? 'ok' : 'error';
+      updateDataStatus();
+      refreshUbnScp?.();
+      if (retry) refreshScpReport(reports[state.activeIndex]?.id);
       updateReconstructionNotice();
     });
     return scpLoading;
@@ -3783,12 +3811,12 @@
 
   async function mountScp(host, id) {
     try {
-      const { mount } = await import('./modules/scp/report.js?v=6.15.0');
+      const { mount } = await import('./modules/scp/report.js?v=6.15.1');
       if (!host.isConnected) return;
       const logs = getFilteredCompareSnapshots(id).filter(entry => entry.ready).map(({ id, snapshot }) => {
         const meta = snapshot.derived.contestMeta;
         const qsos = snapshot.qsoData.qsos.filter(q => !q.isQtc && q.call);
-        return { id, type: snapshot.qsoData.type, master: state.masterStatus === 'ok', label: id + ' · ' + (meta?.stationCallsign || snapshot.logFile?.name || 'Log'),
+        return { id, type: snapshot.qsoData.type, label: id + ' · ' + (meta?.stationCallsign || snapshot.logFile?.name || 'Log'),
           reconstructed: getSlotById(id).logFile?.reconstructed, contest: meta?.contestId, qsos };
       });
       mount(host, logs, scpDb, scpFind, scpPrefs, id === 'scp_activity', scpEvidence);
@@ -3800,12 +3828,13 @@
 
   async function mountUbnReport(host) {
     try {
-      const { mountReport } = await import('./modules/ubn/workspace.js?v=6.15.0');
+      const { mountReport } = await import('./modules/ubn/workspace.js?v=6.15.1');
       if (!host.isConnected) return;
       const slots = getLoadedCompareSlots().map(({ id, slot }) => ({
         id, type: slot.qsoData.type, filename: slot.logFile?.name, qsos: (slot.fullQsoData || slot.qsoData).qsos
       }));
-      mountReport(host, slots, text => getAnalysisCore().parseLogFile(text, 'operators.adi').qsos, scpText, scpLoading);
+      refreshUbnScp = mountReport(host, slots, text => getAnalysisCore().parseLogFile(text, 'operators.adi').qsos,
+        scpActivity);
     } catch (error) {
       host.textContent = 'Could not load the UBN report. Select it again to retry.';
       console.error('UBN report unavailable', error);
@@ -6579,7 +6608,7 @@
   const dataRetryButtons = new Map();
 
   function setupDataRetries() {
-    const labels = { cty: 'cty.dat', master: 'MASTER.DTA', scoring: 'scoring rules', qth: 'QTH data',
+    const labels = { cty: 'cty.dat', scp: 'SCP.DB', scoring: 'scoring rules', qth: 'QTH data',
       cqApi: 'CQ API', spots: 'cluster spots', rbn: 'RBN spots', spotHunter: 'Spot hunter' };
     for (const [source, label] of Object.entries(labels)) {
       const indicator = document.getElementById(source + 'Status');
@@ -6615,7 +6644,8 @@
   }
 
   async function retryDataSource(source) {
-    if (['cty', 'master', 'scoring'].includes(source)) return loadReferenceData(source, true);
+    if (source === 'scp') return loadScp(true);
+    if (['cty', 'scoring'].includes(source)) return loadReferenceData(source, true);
     if (source === 'qth') {
       failedGridCalls.forEach(call => callsignGridPending.add(call));
       state.qthStatus = 'loading';
@@ -6692,19 +6722,13 @@
       ].filter(Boolean).join(' ');
     }
     setSourceIndicator(dom.ctySourceLabel, state.ctySource, state.ctyStatus);
-    if (dom.masterStatus) {
-      dom.masterStatus.textContent = formatStatus(state.masterStatus, state.masterSource);
-      dom.masterStatus.title = [state.masterSource, state.masterError].filter(Boolean).join(' ');
-      const proxy = isProxy(state.masterSource);
-      dom.masterStatus.className = [
-        'status-indicator',
-        state.masterStatus === 'ok' ? 'status-ok' : '',
-        state.masterStatus === 'loading' ? (proxy ? 'status-proxy-loading' : 'status-loading') : '',
-        state.masterStatus === 'qrx' ? 'status-qrx' : '',
-        state.masterStatus === 'error' ? 'status-error' : ''
-      ].filter(Boolean).join(' ');
+    if (dom.scpStatus) {
+      dom.scpStatus.textContent = scpDb ? formatNumberSh6(scpDb.calls.size) + ' · ' + scpDb.generated.slice(0, 10)
+        : state.scpStatus === 'error' ? 'unavailable' : state.scpStatus;
+      dom.scpStatus.title = state.scpSource || 'Super Check Partial';
+      dom.scpStatus.className = 'status-indicator status-' + state.scpStatus;
     }
-    setSourceIndicator(dom.masterSourceLabel, state.masterSource, state.masterStatus);
+    setSourceIndicator(dom.scpSourceLabel, state.scpSource, state.scpStatus);
     if (dom.qthStatus) {
       dom.qthStatus.textContent = formatStatus(state.qthStatus, state.qthSource);
       dom.qthStatus.title = [state.qthSource, state.qthError].filter(Boolean).join(' ');
@@ -7092,7 +7116,6 @@
     target.derived = prepared.derived;
     target.logPage = 0;
     if (target === state) {
-      state.notInMasterPage = 0;
       if (!permalinkLogPromptQueue.some(entry => entry.id === slotKey)) {
         state.allCallsignsSlot = '';
         state.allCallsignsCountryFilter = '';
@@ -7359,35 +7382,29 @@
   }
 
   function setupDataFileInputs() {
-    for (const source of ['cty', 'master']) {
-      dom[source + 'Input']?.addEventListener('change', async (evt) => {
-        const [file] = evt.target.files || [];
-        if (!file) return;
-        const attempt = referenceAttempts[source] = Symbol();
-        try {
-          const text = await file.text();
-          if (referenceAttempts[source] !== attempt) return;
-          const parsed = parseReferenceData(source, text);
-          if (source === 'cty') {
-            state.ctyDat = text;
-            state.ctyTable = parsed;
-            state.prefixCache = new Map();
-          } else {
-            state.masterDta = text;
-            state.masterSet = parsed;
-          }
-          state[source + 'Status'] = 'ok';
-          state[source + 'Error'] = null;
-        } catch (err) {
-          if (referenceAttempts[source] !== attempt) return;
-          state[source + 'Status'] = 'error';
-          state[source + 'Error'] = err.message || 'Load failed';
-        }
-        state[source + 'Source'] = 'local upload';
-        updateDataStatus();
-        if (state[source + 'Status'] === 'ok') await recomputeDerived(source);
-      });
-    }
+    const source = 'cty';
+    dom.ctyInput?.addEventListener('change', async (evt) => {
+      const [file] = evt.target.files || [];
+      if (!file) return;
+      const attempt = referenceAttempts[source] = Symbol();
+      try {
+        const text = await file.text();
+        if (referenceAttempts[source] !== attempt) return;
+        const parsed = parseReferenceData(source, text);
+        state.ctyDat = text;
+        state.ctyTable = parsed;
+        state.prefixCache = new Map();
+        state[source + 'Status'] = 'ok';
+        state[source + 'Error'] = null;
+      } catch (err) {
+        if (referenceAttempts[source] !== attempt) return;
+        state[source + 'Status'] = 'error';
+        state[source + 'Error'] = err.message || 'Load failed';
+      }
+      state[source + 'Source'] = 'local upload';
+      updateDataStatus();
+      if (state[source + 'Status'] === 'ok') await recomputeDerived(source);
+    });
   }
 
   async function recomputeDerivedNow(recomputeSeq, reasons) {
@@ -7472,7 +7489,7 @@
     if (!derivedRecomputeCoordinator) {
       derivedRecomputeCoordinator = (async () => {
         // Reference fetches commonly settle together. Coalesce their updates so
-        // CTY, MASTER, scoring, and callsign data do not launch parallel re-derives.
+        // CTY, scoring, and callsign data do not launch parallel re-derives.
         await new Promise((resolve) => setTimeout(resolve, 25));
         while (true) {
           const recomputeSeq = derivedRecomputeSeq;
@@ -7885,7 +7902,7 @@
     const loaded = competitorLogs();
     await Promise.all(roots.map(async root => {
       try {
-        const { showArchiveRows } = await import('./modules/archive/competitor-report.js?v=6.15.0');
+        const { showArchiveRows } = await import('./modules/archive/competitor-report.js?v=6.15.1');
         if (!root.isConnected) return;
         await showArchiveRows(root, {
           base: ARCHIVE_SH6_BASE + '/rankings', loaded, targetSlot: state.competitorTarget, lookup: lookupPrefix, escapeHtml,
@@ -7909,7 +7926,7 @@
         setActiveReportById('competitor_coach');
         return;
       }
-      const { openCompetitors } = await import('./modules/archive/competitors.js?v=6.15.0');
+      const { openCompetitors } = await import('./modules/archive/competitors.js?v=6.15.1');
       await openCompetitors({ base: ARCHIVE_SH6_BASE + '/rankings', loaded, targetSlot,
         referenceSlot: archiveSlot || 'A', lookup: lookupPrefix, escapeHtml,
         load: (entries, notify) => loadCompetitorSelection(entries, notify, archiveSlot || 'A') });
@@ -8424,13 +8441,6 @@
       if (!table?.length) throw new Error('Parsed 0 prefixes from cty.dat');
       return table;
     }
-    if (source === 'master') {
-      const calls = parseMasterDta(text);
-      if (!calls?.size || !Array.from(calls).some(call => /^[A-Z0-9/]+$/.test(call) && isCallsignToken(call))) {
-        throw new Error('Parsed 0 calls from MASTER.DTA');
-      }
-      return calls;
-    }
     const spec = JSON.parse(text);
     if (!Array.isArray(spec?.rule_sets) || !spec.rule_sets.length) throw new Error('Scoring spec has no rule_sets');
     return spec;
@@ -8438,7 +8448,7 @@
 
   async function loadReferenceData(source, retry = false) {
     const attempt = referenceAttempts[source] = Symbol();
-    const urls = source === 'cty' ? CTY_URLS : source === 'master' ? MASTER_URLS : buildScoringSpecUrls();
+    const urls = source === 'cty' ? CTY_URLS : buildScoringSpecUrls();
     const candidates = isLocalHost() ? buildLocalFirstUrls(urls) : buildFetchUrls(urls);
     const result = await fetchWithFallback(candidates, (status, url) => {
       if (referenceAttempts[source] !== attempt) return;
@@ -8453,9 +8463,6 @@
         state.ctyTable = result.parsed;
         state.ctyDat = result.text;
         state.prefixCache = new Map();
-      } else if (source === 'master') {
-        state.masterSet = result.parsed;
-        state.masterDta = result.text;
       } else {
         applyScoringSpec(result.parsed, result.url);
       }
@@ -8471,27 +8478,6 @@
 
   function parseCtyDat(text) {
     return getAnalysisCore().parseCtyDat(text);
-  }
-
-  function suggestMasterMatches(call, masterSet, limit = 5) {
-    if (!call || !masterSet || masterSet.size === 0) return [];
-    const suggestions = [];
-    const target = call.toUpperCase();
-    for (const m of masterSet) {
-      if (m.length !== target.length) continue;
-      let diff = 0;
-      for (let i = 0; i < target.length; i++) {
-        if (target[i] !== m[i]) diff += 1;
-        if (diff > 1) break;
-      }
-      if (diff === 1) suggestions.push(m);
-      if (suggestions.length >= limit) break;
-    }
-    return suggestions;
-  }
-
-  function parseMasterDta(text) {
-    return getAnalysisCore().parseMasterDta(text);
   }
 
   function setupPrevNext() {
@@ -8850,8 +8836,8 @@
     const countries = state.derived.countrySummary?.length || 0;
     const countryMults = countryMultiplierCount(state.derived.scoring);
     const fields = state.derived.fieldsSummary?.length || 0;
-    const notInMaster = state.derived.notInMasterList?.length || 0;
-    const notInMasterPct = uniques ? ((notInMaster / uniques) * 100).toFixed(2) : '0.00';
+    const missingCount = missingScpCalls(state.derived).length;
+    const missingPct = uniques ? ((missingCount / uniques) * 100).toFixed(2) : '0.00';
     const prefixes = state.derived.prefixSummary?.length || 0;
     const stationCallRaw = state.derived.contestMeta?.stationCallsign || '';
     const stationPrefix = stationCallRaw ? lookupPrefix(stationCallRaw) : null;
@@ -8944,7 +8930,7 @@
       ['Scoring confidence', `<span class="summary-chip ${confidenceClass}">${confidenceLabel}</span>`],
       ['Scoring assumptions', scoringAssumptions || 'None'],
       ['Software', software],
-      ['Callsigns not found in SH6.master', `${formatNumberSh6(notInMaster)} (${notInMasterPct}%)`],
+      ['Calls without an exact SCP.DB match', scpDb ? `${formatNumberSh6(missingCount)} (${missingPct}%)` : scpUnavailable()],
       ['Prefixes', formatNumberSh6(prefixes)],
       ['Club', club]
     ];
@@ -9290,7 +9276,7 @@
     button.disabled = true;
     try {
       if (!propagationUI) {
-        const module = await import('./modules/propagation-ui.js?v=6.15.0');
+        const module = await import('./modules/propagation-ui.js?v=6.15.1');
         propagationUI ??= module.createPropagationUI(updatePropagationStatus);
       }
       // An enrichment refresh can replace the button while the lazy module loads.
@@ -9407,8 +9393,7 @@
       case 'grid':
         return renderLogGeographyCell(q, columnId, options?.ruleId);
       case 'flags': {
-        const flags = q.isQtc ? 'QTC' : `${q.inMaster === false ? 'NOT-IN-MASTER' : ''}${q.sourceDuplicate ? ' SOURCE-DUP' : ''}${q.isDupe ? ' DUPE' : ''}`.trim();
-        return `<td class="tl">${escapeHtml(flags)}</td>`;
+        return `<td class="tl">${logFlags(q)}</td>`;
       }
       case 'radio': {
         const id = getRadioRuntime().getQsoRadioId(q);
@@ -9709,7 +9694,7 @@
       return selected;
     });
     const rows = compareData ? renderCompareLogRows(compareData.buckets, start, end, slotEntries, columnsBySlot, columnConfig) : '';
-    const dataNote = `<p>${(state.ctyTable && state.ctyTable.length) ? 'cty.dat loaded' : 'cty.dat missing or empty'}; ${(state.masterSet && state.masterSet.size) ? 'MASTER.DTA loaded' : 'MASTER.DTA missing or empty'}.</p>`;
+    const dataNote = `<p>${(state.ctyTable && state.ctyTable.length) ? 'cty.dat loaded' : 'cty.dat missing or empty'}; <span data-scp-status>${scpDb ? 'SCP.DB loaded.' : scpUnavailable()}</span></p>`;
     const safeBand = escapeHtml(filters.bandFilter ? formatBandLabel(filters.bandFilter) : 'All bands');
     const safeMode = escapeHtml(filters.modeFilter || '');
     const safeRadio = escapeHtml(filters.radioFilter === getRadioRuntime().RADIO_MISSING_FILTER ? 'Missing' : (filters.radioFilter ? getRadioRuntime().formatRadioLabel(filters.radioFilter) : ''));
@@ -9921,7 +9906,6 @@
       return renderPlaceholder({ id: 'log', title: 'Log' });
     }
     const ctyLoaded = state.ctyTable && state.ctyTable.length > 0;
-    const masterLoaded = state.masterSet && state.masterSet.size > 0;
     const filters = getLogFilters();
     const search = filters.search;
     const fieldFilter = filters.fieldFilter;
@@ -9953,14 +9937,15 @@
       ...radioIds.map((id) => `<option value="${escapeAttr(id)}"${radioFilter === id ? ' selected' : ''}>${escapeHtml(getRadioRuntime().formatRadioLabel(id))}</option>`),
       ...(hasMissingRadio ? [`<option value="${escapeAttr(getRadioRuntime().RADIO_MISSING_FILTER)}"${radioFilter === getRadioRuntime().RADIO_MISSING_FILTER ? ' selected' : ''}>Missing</option>`] : [])
     ].join('') : '';
-    const rowList = filtered.slice(start, end).map((q, idx) => {
+    const rowList = filtered.slice(start, end);
+    const renderLogRow = (q, idx) => {
       const call = escapeCall(q.call || '');
       const op = escapeHtml(q.op || '');
       const country = escapeCountry(q.country || '');
       const mode = escapeHtml(q.mode || '');
       const band = escapeHtml(formatBandLabel(q.band || ''));
       const cont = escapeHtml(q.continent || '');
-      const flags = escapeHtml(q.isQtc ? 'QTC' : `${q.inMaster === false ? 'NOT-IN-MASTER' : ''}${q.sourceDuplicate ? ' SOURCE-DUP' : ''}${q.isDupe ? ' DUPE' : ''}`.trim());
+      const flags = logFlags(q);
       const time = escapeHtml(q.time || '');
       const freq = escapeHtml(formatFrequency(q.freq));
       return `
@@ -9984,16 +9969,17 @@
         ${showPropagation ? propagationUI.cellHtml(q, 'A') : ''}
       </tr>
     `;
-    });
+    };
     setRetainedReportModel('log', {
       rows: rowList,
+      renderRow: renderLogRow,
       rowHeight: 28,
       overscan: 10,
       colspan: logColumnCount,
       emptyHtml: `<tr class="td1"><td colspan="${logColumnCount}">No QSOs match current filter.</td></tr>`
     });
     const note = `<p>Showing ${formatNumberSh6(start + 1)}-${formatNumberSh6(Math.min(end, filtered.length))} of ${formatNumberSh6(filtered.length)} QSOs (page ${page + 1} / ${totalPages}).</p>`;
-    const dataNote = `<p>${ctyLoaded ? 'cty.dat loaded' : 'cty.dat missing or empty'}; ${masterLoaded ? 'MASTER.DTA loaded' : 'MASTER.DTA missing or empty'}.</p>`;
+    const dataNote = `<p>${ctyLoaded ? 'cty.dat loaded' : 'cty.dat missing or empty'}; <span data-scp-status>${scpDb ? 'SCP.DB loaded.' : scpUnavailable()}</span></p>`;
     const emptyNote = filtered.length ? '' : '<p>No QSOs match current filter.</p>';
     const safeBand = escapeHtml(bandFilter ? formatBandLabel(bandFilter) : 'All bands');
     const safeMode = escapeHtml(modeFilter || '');
@@ -13404,6 +13390,9 @@
       });
       list = Array.from(byCall.values()).sort((a, b) => a.call.localeCompare(b.call));
     }
+    const info = i => scpDb ? scpFind(list[i].call) : null;
+    const match = i => scpDb ? scpModule.matchLabel(info(i)) : '—';
+    const modes = i => scpDb ? scpModule.modeLabel(info(i)) : '—';
     // Keep the original row numbers and derived list intact when a panel is sorted.
     const renderRow = (idx, position) => {
       const c = list[idx];
@@ -13419,8 +13408,11 @@
       <tr class="${position % 2 === 0 ? 'td1' : 'td0'}">
         <td>${formatNumberSh6(idx + 1)}</td>
         <td><a href="#" class="log-call" data-call="${callAttr}" data-country="${escapeAttr(countryFilter)}">${call}</a></td>
+        <td>${escapeHtml(match(idx))}</td>
+        <td>${info(idx)?.rate == null ? '—' : formatNumberSh6(info(idx).rate)}</td>
         ${bandCells}
         <td><a href="#" class="log-call" data-call="${callAttr}" data-country="${escapeAttr(countryFilter)}">${formatNumberSh6(c.qsos)}</a></td>
+        <td>${escapeHtml(modes(idx))}</td>
       </tr>
     `;
     };
@@ -13432,21 +13424,25 @@
     return `
       ${filterNote}
       ${note}
+      <p class="log-filter-note">${scpDb ? scpModule.activityHelp : scpUnavailable()}</p>
       ${renderRetainedVirtualTable('all_callsigns', {
         slotId,
         rows: list.map((_, index) => index),
         sortColumns: [
           index => index,
           index => list[index].call,
+          match,
+          index => info(index)?.rate ?? -1,
           ...bandCols.map(band => index => list[index].bandCounts?.get(band) || 0),
-          index => list[index].qsos
+          index => list[index].qsos,
+          modes
         ],
         renderRow,
         rowHeight: 28,
         overscan: 12,
-        columnCount: bandCols.length + 3,
-        emptyHtml: `<tr class="td1"><td colspan="${bandCols.length + 3}">No callsigns available.</td></tr>`,
-        headerHtml: `<tr class="thc"><th>#</th><th>Callsign</th>${bandHeaders}<th>All</th></tr>`
+        columnCount: bandCols.length + 6,
+        emptyHtml: `<tr class="td1"><td colspan="${bandCols.length + 6}">No callsigns available.</td></tr>`,
+        headerHtml: `<tr class="thc"><th>#</th><th>Callsign</th><th>SCP match</th><th>Yearly appearances</th>${bandHeaders}<th>All</th><th>SCP modes</th></tr>`
       })}
     `;
   }
@@ -13460,71 +13456,48 @@
     return state.compareEnabled ? renderAllCallsignsCompareContent() : renderAllCallsignsContent();
   }
 
-  function renderNotInMasterContent() {
-    if (!state.derived) return renderPlaceholder({ id: 'not_in_master', title: 'Not in master' });
-    if (!state.masterSet || state.masterSet.size === 0) return '<p>Master file not loaded.</p>';
-    const count = state.derived.notInMasterList.length;
-    const note = count === 0 ? '<p>All calls found in master.</p>' : '';
-    const list = state.derived.notInMasterList || [];
-    const pageSize = state.notInMasterPageSize || 500;
-    const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
-    const page = Math.min(Math.max(0, state.notInMasterPage || 0), totalPages - 1);
-    if (page !== state.notInMasterPage) state.notInMasterPage = page;
-    const start = page * pageSize;
-    const end = Math.min(start + pageSize, list.length);
-    const rowList = list.slice(start, end).map((c, idx) => {
-      const call = escapeHtml(c.call || '');
-      const callAttr = escapeAttr(c.call || '');
-      const qsos = formatNumberSh6(c.qsos || 0);
-      const first = c.firstTs ? formatDateSh6(c.firstTs) : '';
-      const last = c.lastTs ? formatDateSh6(c.lastTs) : '';
-      return `
-      <tr class="${(start + idx) % 2 === 0 ? 'td1' : 'td0'}">
-        <td>${formatNumberSh6(start + idx + 1)}</td>
-        <td><a href="#" class="log-call" data-call="${callAttr}">${call}</a></td>
-        <td>${qsos}</td>
-        <td>${first}</td>
-        <td>${last}</td>
-      </tr>
-    `;
-    });
-    const nav = list.length > pageSize ? `
-      <div class="not-master-controls">
-        <button type="button" class="not-master-btn" data-dir="prev" ${page <= 0 ? 'disabled' : ''}>&#9664; Prev ${formatNumberSh6(pageSize)}</button>
-        <span>Showing ${formatNumberSh6(start + 1)}-${formatNumberSh6(end)} of ${formatNumberSh6(list.length)}</span>
-        <button type="button" class="not-master-btn" data-dir="next" ${page >= totalPages - 1 ? 'disabled' : ''}>Next ${formatNumberSh6(pageSize)} &#9654;</button>
-      </div>
-    ` : '';
+  function renderMissingScpContent(slotId = '') {
+    if (!state.derived) return renderPlaceholder({ id: 'not_in_master', title: 'Not in SCP.DB' });
+    if (!scpDb) return '<p>' + scpUnavailable() + '</p>';
+    const list = missingScpCalls(state.derived);
+    const match = row => scpModule.matchLabel(scpFind(row.call));
     return `
-      <p>Calls not found in MASTER.DTA: ${formatNumberSh6(count)}</p>
-      ${note}
-      ${nav}
+      <p>${formatNumberSh6(list.length)} calls without an exact SCP.DB entry. A base call alone does not confirm a portable call. Missing entries can be valid callsigns.</p>
       ${renderRetainedVirtualTable('not_in_master', {
-        rows: rowList,
+        slotId,
+        rows: list.map((_, index) => index),
+        sortColumns: [i => i, i => list[i].call, i => match(list[i]), i => list[i].qsos, i => list[i].firstTs ?? -Infinity, i => list[i].lastTs ?? -Infinity],
+        renderRow(i, position) {
+          const row = list[i];
+          const link = value => `<a href="#" class="log-call" data-call="${escapeAttr(row.call)}">${value}</a>`;
+          return `<tr class="td${position % 2}">
+            <td>${formatNumberSh6(i + 1)}</td><td>${link(escapeHtml(row.call))}</td>
+            <td>${escapeHtml(match(row))}</td><td>${link(formatNumberSh6(row.qsos))}</td>
+            <td>${Number.isFinite(row.firstTs) ? formatDateSh6(row.firstTs) : ''}</td>
+            <td>${Number.isFinite(row.lastTs) ? formatDateSh6(row.lastTs) : ''}</td></tr>`;
+        },
         rowHeight: 28,
         overscan: 10,
-        columnCount: 5,
-        emptyHtml: '<tr class="td1"><td colspan="5">All calls found in master.</td></tr>',
-        headerHtml: '<tr class="thc"><th>#</th><th>Callsign</th><th>QSOs</th><th>First</th><th>Last</th></tr>'
-      })}
-      ${nav}
-    `;
+        columnCount: 6,
+        emptyHtml: '<tr class="td1"><td colspan="6">All calls have an exact SCP.DB entry.</td></tr>',
+        headerHtml: '<tr class="thc"><th>#</th><th>Callsign</th><th>SCP match</th><th>QSOs</th><th>First</th><th>Last</th></tr>'
+      })}`;
   }
 
-  function renderNotInMasterCompareContent() {
-    return renderRetainedComparePanels('not_in_master', () => renderNotInMasterContent());
+  function renderMissingScpCompareContent() {
+    return renderRetainedComparePanels('not_in_master', entry => renderMissingScpContent(entry.id), { virtualize: true });
   }
 
-  function renderNotInMasterReportContent() {
-    return state.compareEnabled ? renderNotInMasterCompareContent() : renderNotInMasterContent();
+  function renderMissingScpReportContent() {
+    return state.compareEnabled ? renderMissingScpCompareContent() : renderMissingScpContent();
   }
 
   function renderAllCallsigns() {
     return renderRetainedReportShell('all_callsigns', renderAllCallsignsReportContent());
   }
 
-  function renderNotInMaster() {
-    return renderRetainedReportShell('not_in_master', renderNotInMasterReportContent());
+  function renderMissingScp() {
+    return renderRetainedReportShell('not_in_master', renderMissingScpReportContent());
   }
 
   function renderCountriesByTimeRowsFromList(list, map, countryInfo, bandFilter) {
@@ -13720,7 +13693,7 @@
       let suggRaw = '';
       if (e.hasOtherIssue) {
         if (!callRaw || !e.callIssue) suggRaw = e.reason;
-        else if (!scpDb) suggRaw = suggestMasterMatches(callRaw, state.masterSet, 5).join(' ');
+        else if (!scpDb) suggRaw = e.reason;
         else if (scpFind(callRaw).row) suggRaw = scpText(callRaw);
         else suggRaw = scpModule.rank(scpDb, callRaw, e.sample?.mode, derived.contestMeta?.contestId, evidence(e.sample)).join(' ') || e.reason;
       }
@@ -13748,7 +13721,7 @@
         overscan: 10,
         columnCount,
         emptyHtml: `<tr class="td1"><td colspan="${columnCount}">No possible errors detected.</td></tr>`,
-        headerHtml: `<tr class="thc"><th>#</th><th>Callsign in log</th><th>QSOs</th>${showZones ? '<th>CQ zone (logged / CTY)</th>' : ''}<th>${scpDb ? 'SCP suggestions' : 'Callsign(s) in master database'}</th>${showRadio ? '<th>Radio</th>' : ''}</tr>`
+        headerHtml: `<tr class="thc"><th>#</th><th>Callsign in log</th><th>QSOs</th>${showZones ? '<th>CQ zone (logged / CTY)</th>' : ''}<th>${scpDb ? 'SCP suggestions' : 'Review reason'}</th>${showRadio ? '<th>Radio</th>' : ''}</tr>`
       })}
     `;
   }
@@ -14435,7 +14408,7 @@
       ['Render (last)', escapeHtml(lastRenderText)],
       ['Render hotspot', escapeHtml(hotspotText)],
       ['cty.dat', escapeHtml(state.ctyStatus || 'pending')],
-      ['MASTER.DTA', escapeHtml(state.masterStatus || 'pending')]
+      ['SCP.DB', escapeHtml(state.scpStatus || 'pending')]
     ];
     const rowHtml = rows.map(([label, value], idx) => `
       <tr class="${idx % 2 === 0 ? 'td1' : 'td0'}"><td>${label}</td><td>${value}</td></tr>
@@ -15109,7 +15082,7 @@
         case 'beam_heading': return renderBeamHeading();
         case 'breaks': return renderBreaks();
         case 'all_callsigns': return renderAllCallsigns();
-        case 'not_in_master': return renderNotInMaster();
+        case 'not_in_master': return renderMissingScp();
         case 'countries_by_time': return renderCountriesByTime(null);
         case 'possible_errors': return renderPossibleErrors();
         case 'comments': return renderComments();
@@ -15450,8 +15423,8 @@
     refreshOpportunityReport();
     try {
       const [service, transport] = await Promise.all([
-        import('./modules/multipliers/opportunity-propagation.js?v=6.15.0'),
-        import('./modules/propagation.js?v=6.15.0')
+        import('./modules/multipliers/opportunity-propagation.js?v=6.15.1'),
+        import('./modules/propagation.js?v=6.15.1')
       ]);
       if (opportunityPropagation !== job) return;
       opportunityPropagationClient ??= transport.createPropagationClient();
@@ -15749,7 +15722,7 @@
 
   async function bindCountryComparison(host) {
     try {
-      const { mount } = await import('./modules/reports/country-calls.js?v=6.15.0');
+      const { mount } = await import('./modules/reports/country-calls.js?v=6.15.1');
       if (!host.isConnected) return;
       const logs = getFilteredCompareSnapshots('countries')
         .filter(entry => entry.ready)
@@ -16347,7 +16320,7 @@
       return renderAllCallsigns();
     }
     if (report.id === 'not_in_master') {
-      return renderNotInMaster();
+      return renderMissingScp();
     }
     if (report.id === 'passed_qsos') {
       return renderPassedQsos();
@@ -16557,12 +16530,12 @@
     if(!integrityModules) {
       if(integrityLoadError) return `<p class="state-warning">Log integrity review unavailable: ${escapeHtml(integrityLoadError)}. Reload to retry.</p>`;
       if(!integrityLoading) integrityLoading=Promise.all([
-        import('./modules/integrity/model.js?v=6.15.0'),
-        import('./modules/integrity/view.js?v=6.15.0'),
-        import('./modules/integrity/evidence.js?v=6.15.0'),
-        import('./modules/integrity/impact.js?v=6.15.0'),
-        import('./modules/integrity/spots.js?v=6.15.0'),
-        import('./modules/integrity/spot-view.js?v=6.15.0')
+        import('./modules/integrity/model.js?v=6.15.1'),
+        import('./modules/integrity/view.js?v=6.15.1'),
+        import('./modules/integrity/evidence.js?v=6.15.1'),
+        import('./modules/integrity/impact.js?v=6.15.1'),
+        import('./modules/integrity/spots.js?v=6.15.1'),
+        import('./modules/integrity/spot-view.js?v=6.15.1')
       ]).then(([model,view,evidence,impact,spots,spotView])=>{integrityModules={...model,...view,...evidence,...impact,...spots,...spotView};renderActiveReport();})
         .catch(error=>{integrityLoading=null;integrityLoadError=error.message;renderActiveReport();});
       return '<p>Loading log integrity review…</p>';
@@ -16608,10 +16581,10 @@
   function showAdvancedReport(id) {
     if (advancedRuntime) return advancedRuntime.render(id, getLoadedCompareSlots());
     if (!advancedLoading) {
-      advancedLoading = import('./modules/advanced/runtime.js?v=6.15.0')
+      advancedLoading = import('./modules/advanced/runtime.js?v=6.15.1')
         .then(module => {
           advancedRuntime = module.createAdvancedReports({
-            scpText,
+            scpActivity,
             refresh: renderActiveReport, lookupPrefix, deriveStation, deriveRemoteLatLon,
             gridToLatLon, bearingDeg, sortBands, getCallsignGrid, getSpotStateBySource, loadRbnForCurrentLog, loadSpotsForCurrentLog,
             ensureSpotHistory: (source, logs) => getSpotsActionsRuntime().ensureSpotHistory(source, logs),
@@ -16636,8 +16609,8 @@
     if (scpReports.has(report.id) && !scpReady && !integrityStaticDepth) {
       loadScp().then(() => {
         if (reports[state.activeIndex]?.id !== report.id || !dom.viewContainer.querySelector('[data-scp-loading]')) return;
-        if (!report.id.startsWith('scp_') && (!scpDb || dom.viewContainer.contains(document.activeElement))) return;
-        renderActiveReport();
+        if (!report.id.startsWith('scp_') && !scpStatusReports.has(report.id) && (!scpDb || dom.viewContainer.contains(document.activeElement))) return;
+        refreshScpReport(report.id);
       });
       if (report.id.startsWith('scp_')) return '<p data-scp-loading role="status">Reading SCP.DB…</p>';
       if (report.id !== 'ubn') return '<span data-scp-loading hidden></span>' + renderReportBody(report);
@@ -16878,11 +16851,6 @@
     }));
     if (reportId === 'main' || reportId === 'competitor_coach') bindArchiveComparisons();
     invokeOptionalRuntime('investigation actions runtime', () => getInvestigationActionsRuntime().bindInvestigationActions(reportId));
-    if (reportId === 'not_in_master') invokeOptionalRuntime('bindMaster', () => reportFeatures.bindMaster(reportId, {
-      state,
-      renderReportWithLoading,
-      get reports() { return reports; }
-    }));
     if (reportId === 'export') invokeOptionalRuntime('bindExports', () => reportFeatures.bindExports(reportId, {
       openExportDialog,
       exportCbrForSlot
@@ -16929,7 +16897,7 @@
       dom.viewContainer.querySelector('.landing-start-link')?.addEventListener('click', startLogSelection);
       const map = dom.viewContainer.querySelector('.station-map');
       if (map) {
-        import('./modules/geography/land.js?v=6.15.0')
+        import('./modules/geography/land.js?v=6.15.1')
           .then(({ land }) => map.querySelector('.station-land').setAttribute('d', land))
           .catch(() => map.remove());
       }
@@ -17312,7 +17280,8 @@
     setupDataFileInputs();
     setupPrevNext();
     setupDataRetries();
-    for (const source of ['cty', 'master', 'scoring']) loadReferenceData(source);
+    loadScp();
+    for (const source of ['cty', 'scoring']) loadReferenceData(source);
     if (dom.bandRibbon) {
       dom.bandRibbon.addEventListener('click', (evt) => {
         const target = evt.target;
@@ -17456,7 +17425,7 @@
     const options = new URLSearchParams(location.search);
     if (!mapParams) {
       try {
-        const { createPreview } = await import('./preview/workspace.js?v=6.15.0');
+        const { createPreview } = await import('./preview/workspace.js?v=6.15.1');
         designPreview = createPreview({
           state,
           activityLogs: reportActivityLogs,

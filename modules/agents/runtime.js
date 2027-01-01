@@ -494,27 +494,27 @@ function buildRivalScout(snapshot) {
 function buildLogHygiene(snapshot) {
   const slot = snapshot.primary;
   const issues = (slot?.possibleErrors || []).length;
-  const notInMaster = Number(slot?.notInMasterCount || 0);
+  const scpEvidence = slot?.missingScpCount == null ? 'SCP.DB unavailable' : formatNumber(slot.missingScpCount) + ' calls without an exact SCP.DB match';
   const dupes = Number(slot?.dupeCount || 0);
   return {
     id: 'log-hygiene',
     agent: 'Log Hygiene',
-    level: issues >= 25 || notInMaster >= 10 ? 'high' : ((issues + notInMaster + dupes) > 0 ? 'medium' : 'info'),
+    level: issues >= 25 ? 'high' : ((issues + dupes) > 0 ? 'medium' : 'info'),
     confidence: 'high',
-    headline: `${formatNumber(issues)} possible errors, ${formatNumber(notInMaster)} not-in-master calls`,
-    summary: (issues + notInMaster + dupes) > 0
+    headline: `${formatNumber(issues)} possible errors, ${scpEvidence}`,
+    summary: (issues + dupes) > 0
       ? 'Clean these before treating scoring or rival gaps as pure operating problems.'
       : 'No major hygiene hotspot is visible from the derived error summaries.',
     evidence: [
       `Possible errors: ${formatNumber(issues)}`,
-      `Not in master: ${formatNumber(notInMaster)}`,
+      scpEvidence,
       `Dupes flagged: ${formatNumber(dupes)}`
     ],
-    actions: [buildAction('Open Possible errors', 'possible_errors'), buildAction('Open Not in master', 'not_in_master'), buildAction('Open Dupes', 'dupes')],
+    actions: [buildAction('Open Possible errors', 'possible_errors'), buildAction('Open Not in SCP.DB', 'not_in_master'), buildAction('Open Dupes', 'dupes')],
     provenance: {
       freshness: 'session',
       official: true,
-      source: 'derived validation and master checks'
+      source: 'derived validation and SCP checks'
     }
   };
 }
@@ -604,7 +604,7 @@ function buildOperatingStyleAnalyst(snapshot) {
 
 function buildSessionCurator(snapshot) {
   const recommendations = [];
-  const hygieneCount = Number(snapshot.primary?.possibleErrors?.length || 0) + Number(snapshot.primary?.notInMasterCount || 0);
+  const hygieneCount = Number(snapshot.primary?.possibleErrors?.length || 0);
   if (hygieneCount > 0) recommendations.push('Start with hygiene cleanup before score diagnosis.');
   if ((snapshot.compareSlots || []).length > 0) recommendations.push('Then compare against the nearest loaded rival.');
   recommendations.push('Finish with a time-based review of the weakest hour or longest break.');
@@ -664,7 +664,7 @@ function buildSessionCurator(snapshot) {
 function buildPostmortemWriter(snapshot) {
   const scoring = snapshot.primary?.scoring || {};
   const breakMinutes = Number(snapshot.primary?.breakSummary?.totalBreakMin || 0);
-  const hygiene = Number(snapshot.primary?.possibleErrors?.length || 0) + Number(snapshot.primary?.notInMasterCount || 0);
+  const hygiene = Number(snapshot.primary?.possibleErrors?.length || 0);
   const lines = [
     `Score review: ${formatNumber(scoring.computedScore)} computed vs ${formatNumber(scoring.claimedScoreHeader)} claimed.`,
     `Rate review: ${formatNumber(breakMinutes)} break minutes were detected across the session.`,
@@ -722,7 +722,7 @@ function buildDataProvenanceAgent(snapshot) {
   if (snapshot.primary?.spots?.status && !['ok', 'ready'].includes(String(snapshot.primary.spots.status))) issues.push(`Spots status is ${snapshot.primary.spots.status}.`);
   if (snapshot.primary?.rbn?.status && !['ok', 'ready'].includes(String(snapshot.primary.rbn.status))) issues.push(`RBN status is ${snapshot.primary.rbn.status}.`);
   if (dataStatus.ctyStatus && !['ok', 'ready'].includes(String(dataStatus.ctyStatus))) issues.push(`cty.dat status is ${dataStatus.ctyStatus}.`);
-  if (dataStatus.masterStatus && !['ok', 'ready'].includes(String(dataStatus.masterStatus))) issues.push(`MASTER.DTA status is ${dataStatus.masterStatus}.`);
+  if (dataStatus.scpStatus && !['ok', 'ready'].includes(String(dataStatus.scpStatus))) issues.push(`SCP.DB status is ${dataStatus.scpStatus}.`);
   if (dataStatus.qthStatus && !['ok', 'ready'].includes(String(dataStatus.qthStatus))) issues.push(`QTH status is ${dataStatus.qthStatus}.`);
   if (dataStatus.cqApiStatus && !['ok', 'ready', 'pending', 'idle'].includes(String(dataStatus.cqApiStatus))) issues.push(`CQ API status is ${dataStatus.cqApiStatus}.`);
   if (!(snapshot.compareSlots || []).length && snapshot.compareEnabled) issues.push('Compare mode is enabled but no rival logs are loaded.');

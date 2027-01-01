@@ -1,9 +1,9 @@
-import { analyzeSlot, comparable } from './model.js?v=6.15.0';
-import { validSpots, predictionSamples } from './evidence.js?v=6.15.0';
-import { reports } from './reports.js?v=6.15.0';
-import { mountReplay } from './replay.js?v=6.15.0';
-import { createDisplay, escape, action, select, note } from './display.js?v=6.15.0';
-import { createPropagationClient } from '../propagation.js?v=6.15.0';
+import { analyzeSlot, comparable } from './model.js?v=6.15.1';
+import { validSpots, predictionSamples } from './evidence.js?v=6.15.1';
+import { reports } from './reports.js?v=6.15.1';
+import { mountReplay } from './replay.js?v=6.15.1';
+import { createDisplay, escape, action, select, note } from './display.js?v=6.15.1';
+import { createPropagationClient } from '../propagation.js?v=6.15.1';
 
 const requiredPeer = new Set(['gap', 'overlap', 'signal']);
 const optionalPeer = new Set(['openings', 'changes', 'survival', 'map', 'plan']);
@@ -143,7 +143,7 @@ export function createAdvancedReports(api) {
       });
     const settings = options.get(key);
     const ui = createDisplay(key === 'overlap' ? 1000 : undefined);
-    const ctx = { scpText: api.scpText, key, settings, ui, geo, predictions, reportId, sortBands: api.sortBands };
+    const ctx = { scpActivity: api.scpActivity, key, settings, ui, geo, predictions, reportId, sortBands: api.sortBands };
     active = ctx;
     const wrap = (html) => `<section class="advanced-report" data-advanced="${key}">${html}</section>`;
     if (!available.length)

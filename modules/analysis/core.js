@@ -356,7 +356,6 @@
 
   const scoringIndexCache = new WeakMap();
   const ctyPrefixIndexCache = new WeakMap();
-  const masterSetCache = new WeakMap();
   const callsignGridMapCache = new WeakMap();
   let activeAnalysisEnv = null;
 
@@ -366,7 +365,6 @@
       ctyPrefixIndex: null,
       prefixCache: new Map(),
       countryPrefixMap: null,
-      masterSet: null,
       scoringSpec: null,
       scoringRuleMap: new Map(),
       scoringRuleByFolder: new Map(),
@@ -2528,52 +2526,6 @@
     if (PORTABLE_CALL_SUFFIXES.has(suffix)) return parts[0];
     const cand = parts.reduce((best, p) => (p.length > best.length ? p : best), '');
     return cand || call;
-  }
-
-  function parseMasterDta(text) {
-    let data = text;
-    if (typeof text !== 'string') {
-      try {
-        data = new TextDecoder('utf-8').decode(text);
-      } catch (e) {
-        data = '';
-      }
-    }
-    const set = new Set();
-    const lines = String(data || '').split(/\r?\n/);
-    for (const line of lines) {
-      const cleaned = line.replace(/\0/g, '').trim();
-      const call = normalizeCall(cleaned);
-      if (call) {
-        set.add(call);
-        const base = baseCall(call);
-        if (base) set.add(base);
-      }
-    }
-    if (set.size < 1000) {
-      let scan = data;
-      if (typeof text !== 'string') {
-        try {
-          scan = new TextDecoder('latin1').decode(text);
-        } catch (e) {
-          scan = data;
-        }
-      }
-      const re = /[A-Z0-9/]{3,12}/g;
-      let m;
-      while ((m = re.exec(scan)) !== null) {
-        const token = m[0];
-        if (!/^\w/.test(token)) continue;
-        if (!/[0-9]/.test(token)) continue;
-        const call = normalizeCall(token);
-        if (call) {
-          set.add(call);
-          const base = baseCall(call);
-          if (base) set.add(base);
-        }
-      }
-    }
-    return set;
   }
 
   function extractWpxPrefix(part) {
@@ -7015,16 +6967,6 @@
     return map;
   }
 
-  function toMasterSet(resources = {}) {
-    if (resources.masterSet instanceof Set) return resources.masterSet;
-    const calls = Array.isArray(resources.masterCalls) ? resources.masterCalls : [];
-    const cached = masterSetCache.get(calls);
-    if (cached) return cached;
-    const set = new Set(calls.map((call) => normalizeCall(call)).filter(Boolean));
-    masterSetCache.set(calls, set);
-    return set;
-  }
-
   function buildCtyPrefixIndex(ctyTable) {
     if (!Array.isArray(ctyTable) || ctyTable.length === 0) return null;
     const cached = ctyPrefixIndexCache.get(ctyTable);
@@ -7044,7 +6986,6 @@
     const env = makeEmptyAnalysisEnv();
     env.ctyTable = Array.isArray(resources.ctyTable) ? resources.ctyTable : [];
     env.ctyPrefixIndex = buildCtyPrefixIndex(env.ctyTable);
-    env.masterSet = toMasterSet(resources);
     env.analysisMode = normalizeAnalysisMode(resources.analysisMode || ANALYSIS_MODE_DEFAULT);
     env.scoringSpec = resources.scoringSpec && typeof resources.scoringSpec === 'object' ? resources.scoringSpec : null;
     env.scoringSource = String(resources.scoringSource || '');
@@ -7308,7 +7249,6 @@
     const wpxPrefixes = new Map();
     const wpxPrefixGroups = new Map();
     const callsignLengths = new Map();
-    const notInMasterCalls = new Map();
     const allCalls = new Map();
     const hoursCountries = new Map();
     const bandHourCountry = new Map();
@@ -7400,10 +7340,7 @@
       let callMeta = q.call ? callMetaCache.get(q.call) : null;
       if (!callMeta && q.call) {
         if (callMetaCache.size >= 25000) callMetaCache.clear();
-        const callKey = normalizeCall(q.call);
         callMeta = {
-          base: baseCall(callKey),
-          callKey,
           prefix: lookupPrefix(q.call),
           structure: classifyCallStructure(q.call),
           wpx: wpxPrefix(q.call)
@@ -7483,21 +7420,6 @@
         z.qsos += 1;
         if (q.country) z.countries.add(q.country);
         if (q.band) z.bandCounts.set(q.band, (z.bandCounts.get(q.band) || 0) + 1);
-      }
-
-      if (activeAnalysisEnv?.masterSet && activeAnalysisEnv.masterSet.size > 0) {
-        const callKey = callMeta?.callKey || '';
-        const base = callMeta?.base || '';
-        q.inMaster = (callKey && activeAnalysisEnv.masterSet.has(callKey)) || (base && activeAnalysisEnv.masterSet.has(base));
-        if (!q.inMaster && q.call) {
-          if (!notInMasterCalls.has(q.call)) notInMasterCalls.set(q.call, { qsos: 0, firstTs: q.ts, lastTs: q.ts });
-          const n = notInMasterCalls.get(q.call);
-          n.qsos += 1;
-          if (typeof q.ts === 'number') {
-            if (n.firstTs == null || q.ts < n.firstTs) n.firstTs = q.ts;
-            if (n.lastTs == null || q.ts > n.lastTs) n.lastTs = q.ts;
-          }
-        }
       }
 
       if (typeof q.ts === 'number' && !q.isDupe) {
@@ -7788,13 +7710,6 @@
       qsos: info.qsos
     })).sort((a, b) => a.len - b.len);
 
-    const notInMasterList = Array.from(notInMasterCalls.entries()).map(([call, info]) => ({
-      call,
-      qsos: info.qsos,
-      firstTs: info.firstTs,
-      lastTs: info.lastTs
-    })).sort((a, b) => b.qsos - a.qsos || a.call.localeCompare(b.call));
-
     const allCallsList = Array.from(allCalls.entries()).map(([call, info]) => ({
       call,
       qsos: info.qsos,
@@ -7943,7 +7858,6 @@
       prefixSummary,
       prefixGroups: wpxPrefixGroups,
       callsignLengthSummary,
-      notInMasterList,
       allCallsList,
       hoursCountries,
       bandHourCountry,
@@ -8031,7 +7945,6 @@
     isContestDuplicate,
     missingCategoryOptions,
     parseCtyDat,
-    parseMasterDta,
     parseLogFile,
     parseCabrillo,
     parseCabrilloFreqToken,

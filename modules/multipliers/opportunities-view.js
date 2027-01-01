@@ -155,13 +155,15 @@ export function createMultiplierOpportunitiesView(deps = {}) {
     const visible = candidates.slice(0, 500);
     return `<section class="mult-op-section" aria-labelledby="mult-op-table-title">
       <div class="mult-op-section-head"><h2 id="mult-op-table-title">Opportunity table</h2><p>${formatNumber(candidates.length)} entities${candidates.length > visible.length ? `; first ${formatNumber(visible.length)} shown` : ''}</p></div>
-      <p class="mult-op-limitation">For each DXCC multiplier, Propagation % shows the highest modeled chance of reception at ${escapeHtml(receiver)} under quiet conditions across the observed times.</p>
+      <p class="mult-op-limitation">Numbers beside candidate calls estimate their yearly appearances in contest logs submitted to Super Check Partial. For each DXCC multiplier, Propagation % shows the highest modeled chance of reception at ${escapeHtml(receiver)} under quiet conditions across the observed times.</p>
       <div class="table-wrap table-wrap--tall"><table class="sticky-head"><thead><tr>
         <th>DXCC / multiplier</th><th>Band</th><th>Value</th><th>Found by</th><th>Candidate calls</th><th>Evidence</th><th>Reference activity</th><th>Confidence</th><th>Propagation %</th><th>Details</th>
       </tr></thead><tbody>${visible.map((row) => `<tr>
         <td title="${escapeAttr(row.entityLabel)}">${escapeHtml(displayMultiplier(row))}</td><td>${escapeHtml(row.band)}</td><td>${formatNumber(row.weightedValue)}</td><td>${escapeHtml(row.creditedSlots.join(', ') || 'Spots')}</td><td>${escapeHtml(row.representativeCallsigns.slice(0, 3).map(call => {
-          const activity = deps.scpText?.(call);
-          return activity ? call + ' (SCP ' + activity + ')' : call;
+          const activity = deps.scpActivity?.(call);
+          if (activity == null) return call;
+          const label = typeof activity === 'number' ? formatNumber(activity) + ' per year' : activity;
+          return call + ' (' + label + ')';
         }).join(', ') || 'N/A')}</td>
         <td>${escapeHtml(row.strongestEvidenceSource)}${row.strongestEvidenceSource !== 'None' ? ` · ${formatNumber((row.factors?.distinctRbnSkimmers || 0) + (row.factors?.distinctClusterSpotters || 0))} rx` : ''}</td><td>${row.factors?.sameBandActivity ? 'Same band' : (row.factors?.referenceActive ? 'Other band' : 'Off time')}</td>
         <td><span class="mult-op-confidence mult-op-confidence--${escapeAttr(row.confidence.toLowerCase().replace(/\s+/g, '-'))}">${escapeHtml(row.confidence)}</span></td>

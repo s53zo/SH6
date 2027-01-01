@@ -7281,6 +7281,12 @@ sh6-propagation button {
     max-width: min(44ch, 50vw);
   }
 
+  /* Fixed-height virtual rows must stay aligned when the table scrolls. */
+  #viewContainer :is([data-virtual-body^="all_callsigns"], [data-virtual-body^="not_in_master"]) td:not([colspan]) {
+    white-space: nowrap;
+    max-width: none;
+  }
+
   #viewContainer [data-virtual-body="log"] td:nth-child(2) {
     min-width: 12ch;
   }

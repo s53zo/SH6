@@ -315,7 +315,6 @@ async function fingerprint(page, slots) {
         'hourPointSeries',
         'minutePointSeries',
         'tenMinuteSeries',
-        'notInMasterList',
         'allCallsList'
       ]) {
         const text = JSON.stringify(slot.derived[field], (_, v) => (v instanceof Map ? [...v] : v));

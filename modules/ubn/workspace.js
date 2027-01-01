@@ -1,7 +1,7 @@
-import { parseReport } from './parser.js?v=6.15.0';
-import { analyse, publicReportQuery } from './model.js?v=6.15.0';
+import { parseReport } from './parser.js?v=6.15.1';
+import { analyse, publicReportQuery } from './model.js?v=6.15.1';
 
-import { createDisplay } from '../advanced/display.js?v=6.15.0';
+import { createDisplay } from '../advanced/display.js?v=6.15.1';
 
 // Reattach the same form on navigation to preserve private files in this tab.
 let workspace;
@@ -11,7 +11,7 @@ function element(tag, text) {
   node.textContent = text;
   return node;
 }
-function render(root, report, scpText) {
+function render(root, report, scpActivity) {
   const title = [report.call, report.title || report.format].filter(Boolean).join(' · ');
   root.replaceChildren(element('h3', title));
   if (report.skipped || report.checks.some(([, a, b]) => a !== b)) {
@@ -57,6 +57,14 @@ function render(root, report, scpText) {
   const content = element('section', '');
   if (operators.length) toolbar.append(operator);
   toolbar.append(filter);
+  if (scpActivity && report.rows.some((row) => row.group === 'Error' && row.call)) {
+    root.append(
+      element(
+        'p',
+        'Yearly appearances estimate how often the reported call appears in contest logs submitted to Super Check Partial. The hourly count is from your matched log.'
+      )
+    );
+  }
   root.append(types, toolbar, content);
   const columns = [
     ['Error', (x) => x.type],
@@ -69,7 +77,7 @@ function render(root, report, scpText) {
     ['QSO #', (x) => x.q?.qsoNumber],
     ['Operator', (x) => x.operator],
     ['QSOs in UTC hour', (x) => x.hourCount],
-    ['SCP activity', (x) => (x.group === 'Error' && x.call ? scpText?.(x.call) : null)],
+    ['Yearly appearances', (x) => (x.group === 'Error' && x.call ? scpActivity?.(x.call) : null)],
     ['Radio', (x) => x.radio],
     ['Detail', (x) => x.detail]
   ].filter(([, read]) =>
@@ -107,6 +115,7 @@ function render(root, report, scpText) {
   }
   operator.onchange = filter.oninput = draw;
   draw();
+  return draw;
 }
 async function readFile(file) {
   if (file.size > 32 * 1024 * 1024) throw Error('Choose a file under 32 MiB.');
@@ -127,7 +136,7 @@ async function fromUrl(value) {
     throw Error('UA9QCQ importer unavailable. Save the original page as HTML and select File.');
   return response.text();
 }
-export function mountReport(host, slots, parseAdif, scpText, scpLoading) {
+export function mountReport(host, slots, parseAdif, scpActivity) {
   if (!workspace) {
     workspace = document.createElement('section');
     workspace.id = 'ubn';
@@ -170,6 +179,7 @@ export function mountReport(host, slots, parseAdif, scpText, scpLoading) {
   ) {
     form.token = null;
     workspace.selectedLog = null;
+    output.refreshScp = null;
     output.replaceChildren();
     importer.open = true;
     alert.textContent = 'The selected log changed. Analyse again to refresh the matches.';
@@ -192,6 +202,7 @@ export function mountReport(host, slots, parseAdif, scpText, scpLoading) {
   }
   function clear() {
     form.token = null;
+    output.refreshScp = null;
     output.replaceChildren();
     alert.textContent = '';
     update();
@@ -230,14 +241,12 @@ export function mountReport(host, slots, parseAdif, scpText, scpLoading) {
       const qsos = adi ? parseAdif(await readFile(adi)) : [];
       if (adi && !qsos.some((q) => q.call && Number.isFinite(q.ts)))
         throw Error('No dated ADIF contacts found.');
-      // Keep the form usable while the optional local reference loads.
-      if (scpLoading) await Promise.race([scpLoading, new Promise((resolve) => setTimeout(resolve, 500))]);
       if (form.token !== token) return;
       alert.textContent = '';
-      render(
+      output.refreshScp = render(
         output,
         analyse(report, log, qsos, { errorsOnly: true, cabrillo: slot?.type === 'CABRILLO' }),
-        scpText
+        scpActivity
       );
       importer.open = false;
     } catch (err) {
@@ -245,4 +254,5 @@ export function mountReport(host, slots, parseAdif, scpText, scpLoading) {
     }
   };
   update();
+  return () => output.refreshScp?.();
 }

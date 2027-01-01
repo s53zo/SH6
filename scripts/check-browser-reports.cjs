@@ -125,9 +125,19 @@ async function run(browser, name, fixtures, base) {
   page.on('pageerror', () => {
     pageError = true;
   });
+  let scpDownloads = 0;
   // Keep the fixture suite offline, including analytics.
   await page.route('**/*', (route) => {
     const url = new URL(route.request().url());
+    if (name === 'scp-smoke.html') {
+      if (/master\.dta$/i.test(url.pathname)) pageError = true;
+      if (url.pathname.endsWith('/data/scp.json')) {
+        scpDownloads++;
+        return route.fulfill({ json: {
+          generated: '2027-01-01T00:03:48Z', sha256: 'f'.repeat(64), rows: [['PZ5DX', 500, 1, 1, 1]]
+        } });
+      }
+    }
     if (url.origin === base.origin) return route.continue();
     if (name === reference) {
       const file = url.pathname.match(/\/(CQWW\/cw\/2025\/(?:ef8r|cq9a)\.log)$/)?.[1];
@@ -191,6 +201,7 @@ async function run(browser, name, fixtures, base) {
       await page.keyboard.press('Escape');
       if (await search.inputValue()) throw Error('Escape did not clear search');
     }
+    if (name === 'scp-smoke.html' && scpDownloads !== 1) pageError = true;
     if (status !== 'PASS' || pageError) {
       const detail = await failureDetail(page, name);
       console.error('FAIL', name, elapsed(), (pageError ? 'page exception' : 'assertion failed') + detail);

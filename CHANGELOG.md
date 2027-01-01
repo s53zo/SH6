@@ -2,6 +2,12 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.15.1 (2027-01-01)
+
+- Load SCP.DB automatically at startup and retire MASTER.DTA from SH6.
+- Show match type, estimated yearly appearances and modes in All callsigns. Keep the existing report link for Not in SCP.DB.
+- Distinguish portable calls with only a listed base from unknown calls. Preserve Log searches and refresh UBN activity when the reference arrives.
+
 ## v6.15.0 (2027-01-01)
 
 - Add SCP callsign review and activity comparisons with QSO drilldowns under Quality & Review.

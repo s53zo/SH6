@@ -15,15 +15,15 @@ import {
   survival,
   eligibleRepeats,
   planHours
-} from './model.js?v=6.15.0';
+} from './model.js?v=6.15.1';
 import {
   transmissionMode,
   matchSignals,
   signalsByDirection,
   openingWindows,
   spotImpact
-} from './evidence.js?v=6.15.0';
-import { escape, utc, radio, signed, number, metrics, note, select, action } from './display.js?v=6.15.0';
+} from './evidence.js?v=6.15.1';
+import { escape, utc, radio, signed, number, metrics, note, select, action } from './display.js?v=6.15.1';
 
 const pct = (n) => (Number.isFinite(n) ? number(100 * n) + '%' : '—');
 const duration = (a, b) => Math.round((b - a) / minute);
@@ -514,7 +514,7 @@ function operators({ a, ui }) {
   );
 }
 
-function survivalReport({ a, b, ui, scpText }) {
+function survivalReport({ a, b, ui, scpActivity }) {
   if (!a.source.supported) return note(a.source.reason);
   const list = survival(a);
   const peer =
@@ -534,7 +534,7 @@ function survivalReport({ a, b, ui, scpText }) {
       ['No later repeat', number(list.filter((r) => !r.later.length).length)]
     ]) +
     note(
-      'Repeats follow the scorer’s exact multiplier group and counting scope. Peer contacts are evidence of activity only. A missing repeat cannot establish that the multiplier was unavailable.'
+      'Yearly appearances estimate how often the first call appears in contest logs submitted to Super Check Partial. Repeats follow the scorer’s exact multiplier group and counting scope. Peer contacts are evidence of activity only. A missing repeat cannot establish that the multiplier was unavailable.'
     ) +
     ui.table(
       [
@@ -543,7 +543,7 @@ function survivalReport({ a, b, ui, scpText }) {
         'Type',
         'Scope',
         'First call',
-        'SCP activity',
+        'Yearly appearances',
         'Later QSOs',
         'Next, min',
         'Last UTC',
@@ -559,7 +559,7 @@ function survivalReport({ a, b, ui, scpText }) {
           c.group,
           c.scopeKey,
           ui.link(r.event.call, [r.event]),
-          scpText?.(r.event.call),
+          scpActivity?.(r.event.call),
           r.later.length
             ? ui.link(
                 r.later.length,

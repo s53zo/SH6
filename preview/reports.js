@@ -1,5 +1,5 @@
-import { slotOf, series as slotColor } from './tools.js?v=6.15.0';
-import { animate, Ola } from '../vendor/report-motion.js?v=6.15.0';
+import { slotOf, series as slotColor } from './tools.js?v=6.15.1';
+import { animate, Ola } from '../vendor/report-motion.js?v=6.15.1';
 
 const hour = 3600000;
 const motion = matchMedia('(prefers-reduced-motion: no-preference)');

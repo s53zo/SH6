@@ -1,5 +1,13 @@
-import { createDisplay, note, select, utc, number } from '../advanced/display.js?v=6.15.0';
-import { buckets, dimensions, distribution, review, rank } from './model.js?v=6.15.0';
+import { createDisplay, note, select, utc, number } from '../advanced/display.js?v=6.15.1';
+import {
+  activityHelp,
+  matchLabel,
+  buckets,
+  dimensions,
+  distribution,
+  review,
+  rank
+} from './model.js?v=6.15.1';
 
 function drill(ui, { id, type }, qsos, label) {
   return qsos.length
@@ -41,26 +49,23 @@ export function mount(root, logs, db, find, prefs, activity, evidence) {
     root.textContent = 'Load a log to review callsigns.';
     return;
   }
-  const source = db
-    ? 'SCP.DB · ' +
-      number(db.calls.size) +
-      ' calls · ' +
-      db.generated.slice(0, 10) +
-      ' UTC · Annual sightings for exact calls only.'
-    : 'SCP.DB unavailable. MASTER.DTA membership is shown when available. Activity and verification are unavailable.';
+  if (!db) {
+    root.innerHTML = note(
+      'SCP.DB unavailable. Retry from the data status panel. Your log is still available.'
+    );
+    return;
+  }
+  const source = 'SCP.DB · ' + number(db.calls.size) + ' calls · ' + db.generated.slice(0, 10) + ' UTC';
   const heading = logs
     .map((l) => l.label + (l.reconstructed ? ' · reconstructed, inferred QSOs' : ''))
     .join('  /  ');
   root.innerHTML =
     note(heading + ' · ' + source) +
+    note(activityHelp) +
     '<div class="adv-controls"></div><div class="advanced-report" data-output></div>';
   const controls = root.querySelector('.adv-controls'),
     output = root.querySelector('[data-output]');
   if (activity) {
-    if (!db) {
-      output.innerHTML = note('Open Not in master for the fallback review.');
-      return;
-    }
     controls.innerHTML =
       select('dimension', 'Group by', Object.keys(dimensions), prefs.dimension) +
       select('units', 'Show', ['QSOs', 'Share (%)'], prefs.units);
@@ -97,24 +102,22 @@ export function mount(root, logs, db, find, prefs, activity, evidence) {
     return;
   }
   const list = calls(logs, find);
-  const seen = db ? evidence(list.filter((r) => !r.info.row).map((r) => r.qsos[0])) : null;
+  const seen = evidence(list.filter((r) => !r.info.row).map((r) => r.qsos[0]));
   function suggestions(r) {
     if (r.info.row) return '';
     const sample = r.qsos[0];
     return (r.suggestions ??= rank(db, r.call, sample.mode, r.log.contest, seen(sample), 3).join(' '));
   }
-  const filters = db
-    ? [
-        'All',
-        'Exact',
-        'Base only',
-        'Unknown',
-        'Source listed',
-        'Low activity',
-        'Mode absent',
-        'Family absent'
-      ]
-    : ['All'];
+  const filters = [
+    'All',
+    'Exact',
+    'Base only',
+    'Unknown',
+    'Source listed',
+    'Low activity',
+    'Mode absent',
+    'Family absent'
+  ];
   const tabs = document.createElement('div');
   tabs.className = 'adv-controls scp-tabs';
   controls.append(tabs);
@@ -158,9 +161,7 @@ export function mount(root, logs, db, find, prefs, activity, evidence) {
       '<details><summary>How to read this table</summary>' +
       note(
         'One row per call per log. Select a count for QSOs. ' +
-          (db
-            ? 'Low activity means fewer than 100 estimated sightings per year in contributed logs. Mode and contest history are independent. Missing evidence does not establish an error. Suggestions are one-character alternatives for review only.'
-            : '')
+          'Low activity means fewer than 100 estimated sightings per year in contributed logs. Mode and contest history are independent. Missing evidence does not establish an error. Suggestions are one-character alternatives for review only.'
       ) +
       '</details>' +
       ui.table(
@@ -168,25 +169,25 @@ export function mount(root, logs, db, find, prefs, activity, evidence) {
           'Log',
           'Call',
           'QSOs',
-          'MASTER incl. base',
-          ...(db ? ['Match', 'Annual', 'Sources', 'Modes', 'Log family', 'Suggestions'] : [])
+          'Match',
+          'Yearly appearances',
+          'Sources',
+          'Modes',
+          'Log family',
+          'Suggestions'
         ],
         filtered,
         (r) => [
           r.log.id,
           r.call,
           drill(ui, r.log, r.qsos),
-          !r.log.master || r.qsos[0].inMaster == null ? '—' : r.qsos[0].inMaster ? 'Yes' : 'No',
-          ...(db
-            ? [
-                r.info.match + (r.info.bucket === 6 ? ' · ' + r.info.key : ''),
-                r.info.rate,
-                r.info.rate == null ? '—' : r.sources,
-                r.info.rate == null ? '—' : r.modes,
-                r.info.rate == null ? '—' : r.family,
-                suggestions(r)
-              ]
-            : [])
+
+          matchLabel(r.info),
+          r.info.rate,
+          r.info.rate == null ? '—' : r.sources,
+          r.info.rate == null ? '—' : r.modes,
+          r.info.rate == null ? '—' : r.family,
+          suggestions(r)
         ]
       );
     ui.mount(output);

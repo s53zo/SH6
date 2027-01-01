@@ -1,4 +1,4 @@
-import { hourCounts } from '../scp/model.js?v=6.15.0';
+import { hourCounts } from '../scp/model.js?v=6.15.1';
 
 const mode = (m) => ({ C: 'CW', PH: 'SSB', S: 'SSB', USB: 'SSB', LSB: 'SSB', RY: 'RTTY' })[m] || m;
 const key = (x) => [x.call.toUpperCase(), x.band.toLowerCase()].join('|');

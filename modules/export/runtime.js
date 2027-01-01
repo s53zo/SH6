@@ -1,8 +1,9 @@
-import { multiplierFocusedQsos, multiplierRadio } from '../multipliers/overview-model.js?v=6.15.0';
+import { multiplierFocusedQsos, multiplierRadio } from '../multipliers/overview-model.js?v=6.15.1';
 
 export function createExportRuntime(deps = {}) {
   const {
     getState,
+    scpFlag = () => '',
     reconstructionWarning = () => '',
     getReports,
     navSections = [],
@@ -95,7 +96,7 @@ export function createExportRuntime(deps = {}) {
       const mode = escapeHtml(q.mode || '');
       const band = escapeHtml(formatBandLabel(q.band || ''));
       const cont = escapeHtml(q.continent || '');
-      const flags = escapeHtml(q.isQtc ? 'QTC' : `${q.inMaster === false ? 'NOT-IN-MASTER' : ''}${q.sourceDuplicate ? ' SOURCE-DUP' : ''}${q.isDupe ? ' DUPE' : ''}`.trim());
+      const flags = escapeHtml(q.isQtc ? 'QTC' : `${scpFlag(q.call)}${q.sourceDuplicate ? ' SOURCE-DUP' : ''}${q.isDupe ? ' DUPE' : ''}`.trim());
       const time = escapeHtml(q.time || '');
       const freq = escapeHtml(formatFrequency(q.freq));
       return `

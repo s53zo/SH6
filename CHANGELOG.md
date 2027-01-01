@@ -2,6 +2,12 @@
 
 Milestone-style history for SH6, based on reviewing diffs between version bump commits.
 
+## v6.15.0 (2027-01-01)
+
+- Add SCP callsign review and activity comparisons with QSO drilldowns under Quality & Review.
+- Show historical callsign evidence in Possible errors, UBN, multiplier reports and reconstructed log notices. Keep base-only matches separate.
+- Load validated SCP data from ZRS with local and MASTER.DTA fallbacks.
+
 ## v6.14.2 (2026-12-29)
 
 - Load QRZ operator photos through the same ZRS lookup API used for grid locators. Remove legacy photo cache entries and request fresh images when Operators opens.

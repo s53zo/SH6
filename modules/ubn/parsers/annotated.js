@@ -1,4 +1,4 @@
-import { contact, number, count, band, add } from './common.js?v=6.14.2';
+import { contact, number, count, band, add } from './common.js?v=6.15.0';
 const codes = {
   WC: 'Call',
   WRE: 'Exchange',

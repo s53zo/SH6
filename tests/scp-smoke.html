@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>SCP regression</title>
+<p id="status">RUNNING</p><pre id="result"></pre><iframe src="../index.html" style="width:100%;height:90vh;border:0"></iframe>
+<script type="module">
+const frame = document.querySelector('iframe');
+const win = frame.contentWindow;
+const doc = () => frame.contentDocument;
+const statusNode = document.querySelector('#status');
+const stage = name => { statusNode.dataset.stage = name; };
+const ready = () => doc()?.querySelector('#viewContainer')?.getAttribute('aria-busy') !== 'true';
+const framePaint = () => new Promise(resolve => win.requestAnimationFrame(resolve));
+async function wait(read) {
+  const deadline = Date.now() + 30000;
+  while (Date.now() < deadline) {
+    // Titles and summary counts can change before virtual rows and handlers settle.
+    // Re-query after paint so callers never click a row replaced in that frame.
+    if (ready() && read()) {
+      await framePaint();
+      await framePaint();
+      const value = ready() && read();
+      if (value) return value;
+    }
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  statusNode.dataset.timeout = 'true';
+  throw Error('Timed out waiting for ' + read);
+}
+async function report(title) {
+  (await wait(() => [...doc().querySelectorAll('#navList [data-index]')].find(el => el.textContent.trim() === title))).click();
+  await wait(() => doc().querySelector('#viewTitle')?.textContent.trim() === title);
+}
+const text = [
+  'START-OF-LOG: 3.0', 'CONTEST: CQ-WW-CW', 'CALLSIGN: TK0C', 'CATEGORY-OPERATOR: SINGLE-OP',
+  'QSO: 21015 CW 2026-11-28 1530 TK0C 599 15 PZ5DX 599 09',
+  'QSO: 21020 CW 2026-11-29 1420 TK0C 599 15 PZ5TW 599 09',
+  'QSO: 14020 CW 2026-11-29 1425 TK0C 599 15 PZ5DX 599 09',
+  'QSO: 14020 CW 2026-12-06 1425 TK0C 599 15 PZ5DX/P 599 09',
+  'END-OF-LOG:'
+].join('\n');
+async function load(id, fixture = text) {
+  const transfer = new win.DataTransfer();
+  const source = id === 'B' ? fixture.replace('2026-11-29 1425', '2026-11-30 1425') : fixture;
+  const previous = win.SH6.getSlotById(id)?.derived;
+  transfer.items.add(new win.File([source], 'TK0C-' + id + '.log'));
+  const input = doc().getElementById(id === 'A' ? 'fileInput' : 'fileInputB');
+  input.files = transfer.files;
+  input.dispatchEvent(new win.Event('change', {bubbles:true}));
+  await wait(() => {
+    const derived = win.SH6.getSlotById(id)?.derived;
+    return derived !== previous && derived?.countrySummary?.length;
+  });
+}
+try {
+  await wait(()=>win.SH6 && doc().querySelector('#viewTitle')?.textContent.trim()==='Start');
+  const native=win.fetch.bind(win);
+  let downloads=0;
+  win.fetch=(url,...args)=>{
+    if(!String(url).endsWith('/data/scp.json')) return native(url,...args);
+    downloads++;
+    return win.Response.json({generated:'2027-01-01T00:03:48Z',sha256:'f'.repeat(64),rows:[['PZ5DX',500,1,1,1]]});
+  };
+  await load('A');
+  doc().querySelector('[name="compareCount"][value="2"]').click();
+  await load('B');
+  await report('SCP callsign review');
+  const rows=()=>[...doc().querySelectorAll('[data-scp-report] tbody tr')];
+  await wait(()=>rows().length===6);
+  doc().querySelector('.scp-tabs [value="Base only"]').click();
+  if(rows().length!==2||!rows().every(row=>row.textContent.includes('PZ5DX/P')))throw Error('Portable identity');
+  rows()[1].querySelector('button').click();
+  const dialog=await wait(()=>doc().querySelector('.adv-dialog'));
+  if(!dialog.textContent.includes('Log B')||dialog.querySelectorAll('tbody tr').length!==1)throw Error('Drilldown');
+  dialog.close();
+  await report('SCP activity distribution');
+  await wait(()=>rows().length===2);
+  if(!rows().every(r=>[...r.cells].slice(2).map(c=>c.textContent).join()==='4,0,0,2,0,0,0,1,1'))throw Error('Distribution');
+  const dimension=doc().querySelector('[data-adv-setting=dimension]');
+  dimension.value='Band';
+  dimension.dispatchEvent(new win.Event('change',{bubbles:true}));
+  if(rows().length!==4||downloads!==1)throw Error('Grouping or repeated fetch');
+  doc().querySelector('#bandRibbon [data-band="15M"]').click();
+  await wait(()=>rows().length===2&&rows().every(r=>r.cells[2].textContent==='2'));
+  statusNode.textContent='PASS';
+} catch(error){
+  statusNode.textContent='FAIL';
+  document.querySelector('#result').textContent=error.stack;
+}
+</script></html>

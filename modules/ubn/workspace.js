@@ -1,7 +1,7 @@
-import { parseReport } from './parser.js?v=6.14.2';
-import { analyse, publicReportQuery } from './model.js?v=6.14.2';
+import { parseReport } from './parser.js?v=6.15.0';
+import { analyse, publicReportQuery } from './model.js?v=6.15.0';
 
-import { createDisplay } from '../advanced/display.js?v=6.14.2';
+import { createDisplay } from '../advanced/display.js?v=6.15.0';
 
 // Reattach the same form on navigation to preserve private files in this tab.
 let workspace;
@@ -11,7 +11,7 @@ function element(tag, text) {
   node.textContent = text;
   return node;
 }
-function render(root, report) {
+function render(root, report, scpText) {
   const title = [report.call, report.title || report.format].filter(Boolean).join(' · ');
   root.replaceChildren(element('h3', title));
   if (report.skipped || report.checks.some(([, a, b]) => a !== b)) {
@@ -68,6 +68,8 @@ function render(root, report) {
     ['Match', (x) => x.status],
     ['QSO #', (x) => x.q?.qsoNumber],
     ['Operator', (x) => x.operator],
+    ['QSOs in UTC hour', (x) => x.hourCount],
+    ['SCP activity', (x) => (x.group === 'Error' && x.call ? scpText?.(x.call) : null)],
     ['Radio', (x) => x.radio],
     ['Detail', (x) => x.detail]
   ].filter(([, read]) =>
@@ -125,7 +127,7 @@ async function fromUrl(value) {
     throw Error('UA9QCQ importer unavailable. Save the original page as HTML and select File.');
   return response.text();
 }
-export function mountReport(host, slots, parseAdif) {
+export function mountReport(host, slots, parseAdif, scpText, scpLoading) {
   if (!workspace) {
     workspace = document.createElement('section');
     workspace.id = 'ubn';
@@ -213,7 +215,8 @@ export function mountReport(host, slots, parseAdif) {
       const source = fields.source.value;
       const file = fields.file.files[0],
         adi = fields.adi.files[0];
-      const log = slots.find((x) => x.id === fields.slot.value)?.qsos || [];
+      const slot = slots.find((x) => x.id === fields.slot.value);
+      const log = slot?.qsos || [];
       workspace.selectedLog = fields.slot.value ? log : null;
       alert.textContent = 'Reading report…';
       const text =
@@ -227,9 +230,15 @@ export function mountReport(host, slots, parseAdif) {
       const qsos = adi ? parseAdif(await readFile(adi)) : [];
       if (adi && !qsos.some((q) => q.call && Number.isFinite(q.ts)))
         throw Error('No dated ADIF contacts found.');
+      // Keep the form usable while the optional local reference loads.
+      if (scpLoading) await Promise.race([scpLoading, new Promise((resolve) => setTimeout(resolve, 500))]);
       if (form.token !== token) return;
       alert.textContent = '';
-      render(output, analyse(report, log, qsos, { errorsOnly: true }));
+      render(
+        output,
+        analyse(report, log, qsos, { errorsOnly: true, cabrillo: slot?.type === 'CABRILLO' }),
+        scpText
+      );
       importer.open = false;
     } catch (err) {
       if (form.token === token) alert.textContent = err.message;

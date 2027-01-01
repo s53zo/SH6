@@ -1,3 +1,5 @@
+import { hourCounts } from '../scp/model.js?v=6.15.0';
+
 const mode = (m) => ({ C: 'CW', PH: 'SSB', S: 'SSB', USB: 'SSB', LSB: 'SSB', RY: 'RTTY' })[m] || m;
 const key = (x) => [x.call.toUpperCase(), x.band.toLowerCase()].join('|');
 function stamp(q) {
@@ -60,7 +62,7 @@ function checkStation(report, qsos) {
   if (dates.size && qsos.length && !qsos.some((q) => Number.isFinite(q.ts) && dates.has(stamp(q).date)))
     throw Error('Contest dates do not overlap. Check the report and log year.');
 }
-export function analyse(report, log = [], adif = [], { errorsOnly = false } = {}) {
+export function analyse(report, log = [], adif = [], { errorsOnly = false, cabrillo = false } = {}) {
   checkStation(report, log);
   checkStation(report, adif);
   if (log.length && adif.length) checkStation({ call: station(log[0]), rows: [] }, adif);
@@ -72,6 +74,7 @@ export function analyse(report, log = [], adif = [], { errorsOnly = false } = {}
     .map((q) => {
       const match = log.length && adif.length ? lookup({ ...q, ...stamp(q) }) : null;
       const attrs = attributes(q);
+      if (cabrillo && log.length) attrs.operator = '';
       if (match?.status === 'Exact') {
         enriched++;
         const extra = attributes(match.q);
@@ -91,7 +94,11 @@ export function analyse(report, log = [], adif = [], { errorsOnly = false } = {}
     const { q, status } = find(row);
     return { ...row, status, q, operator: q?.operator, radio: q?.radio };
   });
-  if (errorsOnly) return { ...report, rows, loaded: qsos.length };
+  if (errorsOnly) {
+    const count = hourCounts(qsos);
+    for (const row of rows) if (row.q) row.hourCount = count(row.q);
+    return { ...report, rows, loaded: qsos.length };
+  }
   const totals = [];
   for (const dimension of ['operator', 'band', 'radio', 'station', 'style', 'time', 'operatorBand']) {
     const groups = new Map();

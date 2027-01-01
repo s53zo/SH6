@@ -48,6 +48,6 @@
 }
 #ubn .adv-scroll td {
   text-align: left;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   max-width: 42ch;
 }

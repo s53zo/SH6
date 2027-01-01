@@ -15,15 +15,15 @@ import {
   survival,
   eligibleRepeats,
   planHours
-} from './model.js?v=6.14.2';
+} from './model.js?v=6.15.0';
 import {
   transmissionMode,
   matchSignals,
   signalsByDirection,
   openingWindows,
   spotImpact
-} from './evidence.js?v=6.14.2';
-import { escape, utc, radio, signed, number, metrics, note, select, action } from './display.js?v=6.14.2';
+} from './evidence.js?v=6.15.0';
+import { escape, utc, radio, signed, number, metrics, note, select, action } from './display.js?v=6.15.0';
 
 const pct = (n) => (Number.isFinite(n) ? number(100 * n) + '%' : '—');
 const duration = (a, b) => Math.round((b - a) / minute);
@@ -514,7 +514,7 @@ function operators({ a, ui }) {
   );
 }
 
-function survivalReport({ a, b, ui }) {
+function survivalReport({ a, b, ui, scpText }) {
   if (!a.source.supported) return note(a.source.reason);
   const list = survival(a);
   const peer =
@@ -543,6 +543,7 @@ function survivalReport({ a, b, ui }) {
         'Type',
         'Scope',
         'First call',
+        'SCP activity',
         'Later QSOs',
         'Next, min',
         'Last UTC',
@@ -558,6 +559,7 @@ function survivalReport({ a, b, ui }) {
           c.group,
           c.scopeKey,
           ui.link(r.event.call, [r.event]),
+          scpText?.(r.event.call),
           r.later.length
             ? ui.link(
                 r.later.length,

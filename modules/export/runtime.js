@@ -1,4 +1,4 @@
-import { multiplierFocusedQsos, multiplierRadio } from '../multipliers/overview-model.js?v=6.14.2';
+import { multiplierFocusedQsos, multiplierRadio } from '../multipliers/overview-model.js?v=6.15.0';
 
 export function createExportRuntime(deps = {}) {
   const {
@@ -32,7 +32,7 @@ export function createExportRuntime(deps = {}) {
     escapeAttr
   } = deps;
 
-  const EXPORT_EXCLUDE_IDS = new Set(['load_logs', 'export', 'ubn']);
+  const EXPORT_EXCLUDE_IDS = new Set(['load_logs', 'export', 'ubn', 'scp_review', 'scp_activity']);
   const canExport = id => !EXPORT_EXCLUDE_IDS.has(id) && !id.startsWith('advanced_');
 
   function getStateSafe() {

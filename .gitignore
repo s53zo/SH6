@@ -14,3 +14,4 @@ __pycache__/
 
 # Local development tools
 node_modules/
+/data/scp.json*

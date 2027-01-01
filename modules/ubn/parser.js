@@ -1,8 +1,8 @@
-import { cq } from './parsers/cq.js?v=6.14.2';
-import { darc } from './parsers/darc.js?v=6.14.2';
-import { uba } from './parsers/uba.js?v=6.14.2';
-import { uk } from './parsers/ukeicc.js?v=6.14.2';
-import { ua, rrtc } from './parsers/annotated.js?v=6.14.2';
+import { cq } from './parsers/cq.js?v=6.15.0';
+import { darc } from './parsers/darc.js?v=6.15.0';
+import { uba } from './parsers/uba.js?v=6.15.0';
+import { uk } from './parsers/ukeicc.js?v=6.15.0';
+import { ua, rrtc } from './parsers/annotated.js?v=6.15.0';
 export function parseReport(input) {
   const s = input.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   const selected = [
